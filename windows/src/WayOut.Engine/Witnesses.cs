@@ -278,7 +278,7 @@ public static class Witnesses
         };
         using var client = new HttpClient(handler)
             { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("WayOut");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Berim");
         using var response = await client.GetAsync(
             $"https://{host}{path}",
             HttpCompletionOption.ResponseHeadersRead, deadline.Token)

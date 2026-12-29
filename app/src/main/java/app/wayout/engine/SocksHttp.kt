@@ -96,7 +96,7 @@ object SocksHttp {
         host: String,
         path: String,
         timeoutMs: Int = 30_000,
-        userAgent: String = "WayOut",
+        userAgent: String = "Berim",
         connectTimeoutMs: Int = timeoutMs,
         socksUsername: String? = null,
         socksPassword: String? = null,
@@ -212,7 +212,7 @@ object SocksHttp {
                 val out = socket.getOutputStream()
                 val hostHeader = if (port == 443) host else "$host:$port"
                 val request =
-                    "GET $target HTTP/1.1\r\nHost: $hostHeader\r\nUser-Agent: WayOut\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+                    "GET $target HTTP/1.1\r\nHost: $hostHeader\r\nUser-Agent: Berim\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
                 deadline.arm(socket)
                 out.write(request.toByteArray(Charsets.UTF_8))
                 out.flush()

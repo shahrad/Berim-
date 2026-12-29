@@ -10,9 +10,7 @@
 //
 // Menu text wears the app fonts, the Android bodyFont rule:
 // Persian Vazirmatn and English Rajdhani SemiBold from the same
-// embedded TTF resources the window uses, Chinese and Russian the
-// platform menu font because Rajdhani carries no CJK or Cyrillic
-// glyphs and GDI does no reliable fallback inside a private font.
+// embedded TTF resources the window uses.
 // Font size is in points, so under the PerMonitorV2 manifest the
 // menu measures at the DPI of the monitor it opens on; the
 // Opening handler reassigns a fresh font instance when the cursor
@@ -82,7 +80,7 @@ public sealed class Tray : IDisposable
             causedByUser: true);
     }
 
-    // The designed WayOut bird (same Assets/WayOut.png the window
+    // The Berim mark (same Assets/Berim.png the window
     // icon uses, decoded from assets/icon by scripts/decode-icon.py)
     // with a small state dot overlaid at the bottom-right corner:
     // the bird says which app, the dot color still encodes the
@@ -96,7 +94,7 @@ public sealed class Tray : IDisposable
         try
         {
             var info = System.Windows.Application.GetResourceStream(
-                new Uri("pack://application:,,,/Assets/WayOut.png"));
+                new Uri("pack://application:,,,/Assets/Berim.png"));
             if (info is null) return null;
             using var stream = info.Stream;
             using var loaded = new Bitmap(stream);
@@ -227,9 +225,8 @@ public sealed class Tray : IDisposable
             font = new Font(embedded, baseSize * 14f / 12f,
                 FontStyle.Regular, GraphicsUnit.Point);
         else
-            // Chinese, Russian, or an embedded face that failed
-            // to load: the platform menu font, whose CJK and
-            // Cyrillic faces read natively.
+            // An embedded face that failed to load: the
+            // platform menu font.
             font = new Font(system?.FontFamily.Name ?? "Segoe UI",
                 baseSize, FontStyle.Regular, GraphicsUnit.Point);
         _menuFonts[cacheKey] = font;
@@ -362,8 +359,8 @@ public sealed class Tray : IDisposable
             // Latin product name and colon keep their order in
             // the shell tooltip instead of flipping sides.
             _icon.Text = L10n.IsRtl
-                ? "WayOut: \u2067" + _stateText + "\u2069"
-                : "WayOut: " + _stateText;
+                ? "Berim: \u2067" + _stateText + "\u2069"
+                : "Berim: " + _stateText;
         }
         // The menu's own inputs only: Connected and Jammed share
         // one menu, Error and Disconnected share another, so a
@@ -381,7 +378,7 @@ public sealed class Tray : IDisposable
             RebuildMenu();
         }
         if (changed && !causedByUser)
-            _icon.ShowBalloonTip(4000, "WayOut", _stateText,
+            _icon.ShowBalloonTip(4000, "Berim", _stateText,
                 ToolTipIcon.Info);
     }
 
@@ -400,20 +397,6 @@ public sealed class Tray : IDisposable
             (L10n.Persian, "Proxy only") => "ف",
             (L10n.Persian, "Open") => "ب",
             (L10n.Persian, "Quit") => "ر",
-            (L10n.Chinese, "Connect") => "连",
-            (L10n.Chinese, "Disconnect") => "断",
-            (L10n.Chinese, "Next exit") => "下",
-            (L10n.Chinese, "Connection mode") => "模",
-            (L10n.Chinese, "Proxy only") => "仅",
-            (L10n.Chinese, "Open") => "打",
-            (L10n.Chinese, "Quit") => "退",
-            (L10n.Russian, "Connect") => "П",
-            (L10n.Russian, "Disconnect") => "О",
-            (L10n.Russian, "Next exit") => "С",
-            (L10n.Russian, "Connection mode") => "Р",
-            (L10n.Russian, "Proxy only") => "Т",
-            (L10n.Russian, "Open") => "к",
-            (L10n.Russian, "Quit") => "В",
             (_, "Connect") => "C",
             (_, "Disconnect") => "D",
             (_, "Next exit") => "N",
@@ -447,7 +430,7 @@ public sealed class Tray : IDisposable
             ShowImageMargin = false,
             ShowCheckMargin = true,
             Renderer = renderer,
-            AccessibleName = "WayOut",
+            AccessibleName = "Berim",
         };
         // A menu measured on one monitor and opened on another
         // keeps the first monitor's pixel metrics; reassigning a

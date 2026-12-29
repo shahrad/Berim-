@@ -28,13 +28,9 @@ class L10nAuditTest {
     @Test
     fun tablesCarryExactlyTheSameKeys() {
         val fa = L10n.table(L10n.PERSIAN)
-        val zh = L10n.table(L10n.CHINESE)
-        val ru = L10n.table(L10n.RUSSIAN)
         assertTrue(fa.isNotEmpty())
-        assertEquals(fa.keys, zh.keys)
-        assertEquals(fa.keys, ru.keys)
         assertEquals(fa.keys, L10n.tableKeys(L10n.PERSIAN))
-        for (table in listOf(fa, zh, ru)) {
+        for (table in listOf(fa)) {
             for ((key, value) in table) {
                 assertTrue("blank key", key.isNotEmpty())
                 assertTrue("blank value for $key", value.isNotBlank())
@@ -49,9 +45,9 @@ class L10nAuditTest {
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage(" fa_IR ", "en-US"))
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage("fas", "en-US"))
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage("per", "en-US"))
-        assertEquals(L10n.RUSSIAN, L10n.resolveLanguage("RUS", "fa-IR"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage("zho", "fa-IR"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage("chi", "fa-IR"))
+        assertEquals(L10n.ENGLISH, L10n.resolveLanguage("RUS", "fa-IR"))
+        assertEquals(L10n.ENGLISH, L10n.resolveLanguage("zho", "fa-IR"))
+        assertEquals(L10n.ENGLISH, L10n.resolveLanguage("chi", "fa-IR"))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage("eng", "fa-IR"))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage("de", "fa-IR"))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage("zh-Hant", "fa-IR"))
@@ -62,69 +58,21 @@ class L10nAuditTest {
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage(null, "fa-IR"))
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage("", "FA"))
         assertEquals(L10n.PERSIAN, L10n.resolveLanguage("  ", "fas"))
-        assertEquals(L10n.RUSSIAN, L10n.resolveLanguage(null, "ru_RU"))
+        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "ru_RU"))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "de-DE"))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, null))
         assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, ""))
     }
 
-    @Test
-    fun chineseScriptDecidesBeforeRegion() {
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "zh-Hans"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "zh-Hans-TW"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "ZH-hans-hk"))
-        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "zh-Hant"))
-        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "zh-Hant-CN"))
-        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "zh-TW"))
-        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "zh-HK"))
-        assertEquals(L10n.ENGLISH, L10n.resolveLanguage(null, "zh-MO"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "zh-CN"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "zh-SG"))
-        assertEquals(L10n.CHINESE, L10n.resolveLanguage(null, "zh"))
-    }
 
     @Test
     fun localeForReadsTheSameTagShapes() {
         assertEquals("fa", L10n.localeFor("FA").language)
-        assertEquals("zh", L10n.localeFor("zho").language)
-        assertEquals("ru", L10n.localeFor("rus").language)
+        assertEquals("en", L10n.localeFor("zho").language)
+        assertEquals("en", L10n.localeFor("rus").language)
         assertEquals("en", L10n.localeFor("de").language)
     }
 
-    @Test
-    fun russianHugeCountsPluralizeByTail() {
-        val huge = "999999999999999999"
-        assertTrue(
-            L10n.translate("${huge}21 configs", L10n.RUSSIAN)
-                .endsWith("конфиг"),
-        )
-        assertTrue(
-            L10n.translate("${huge}22 configs", L10n.RUSSIAN)
-                .endsWith("конфига"),
-        )
-        assertTrue(
-            L10n.translate("${huge}11 configs", L10n.RUSSIAN)
-                .endsWith("конфигов"),
-        )
-        assertTrue(
-            L10n.translate("${huge}21 valid entries", L10n.RUSSIAN)
-                .endsWith("верная запись"),
-        )
-        assertTrue(
-            L10n.translate("${huge}22 selected", L10n.RUSSIAN)
-                .endsWith("приложения"),
-        )
-        assertTrue(
-            L10n.translate("${huge}25 flagged", L10n.RUSSIAN)
-                .endsWith("отметок"),
-        )
-        assertTrue(
-            L10n.translate(
-                "Only the first ${huge}21 links were added",
-                L10n.RUSSIAN,
-            ).endsWith("ссылка"),
-        )
-    }
 
     private val routingText =
         "Iranian and local sites and addresses open directly, and so does " +
@@ -132,7 +80,7 @@ class L10nAuditTest {
             "Names for the direct sites are resolved by this phone's own DNS, " +
             "directly; other names are resolved through your connection. The " +
             "rest goes through your connection. Changes apply on the next " +
-            "connection or exit switch. Limit: WayOut listens on two local " +
+            "connection or exit switch. Limit: Berim listens on two local " +
             "SOCKS ports on this phone, 10808 for the full " +
             "connection and 10809 for the entry alone, both " +
             "with no password. Another app that knows a port can dial it " +
@@ -145,16 +93,11 @@ class L10nAuditTest {
         assertTrue(fa.contains("10808"))
         assertTrue(fa.contains("10809"))
         assertTrue(!fa.contains("Iranian and local"))
-        val zh = L10n.translate(routingText, L10n.CHINESE)
-        assertTrue(zh.contains("10808"))
-        assertTrue(!zh.contains("Iranian and local"))
     }
 
     @Test
     fun longPatternExtraContentStandsEnglish() {
         val extra = "$routingText One more sentence the table never saw."
-        assertEquals(extra, L10n.translate(extra, L10n.CHINESE))
-        assertEquals(extra, L10n.translate(extra, L10n.RUSSIAN))
         val fa = L10n.translate(extra, L10n.PERSIAN)
         assertTrue(fa.contains("One more sentence"))
         assertTrue(fa.contains("Iranian and local"))
@@ -163,8 +106,7 @@ class L10nAuditTest {
     @Test
     fun longPatternMissingPortsStandsEnglish() {
         val noPorts = routingText.replace("10808 ", "").replace("10809 ", "")
-        assertEquals(noPorts, L10n.translate(noPorts, L10n.CHINESE))
-        assertEquals(noPorts, L10n.translate(noPorts, L10n.RUSSIAN))
+        assertEquals(noPorts, L10n.translate(noPorts, L10n.ENGLISH))
     }
 
     @Test
@@ -190,8 +132,6 @@ class L10nAuditTest {
         assertEquals("3d", L10n.ago(259_200, L10n.ENGLISH))
         assertTrue(L10n.ago(259_200, L10n.PERSIAN).contains("۳"))
         assertTrue(L10n.ago(259_200, L10n.PERSIAN).contains("روز"))
-        assertTrue(L10n.ago(259_200, L10n.CHINESE).contains("天"))
-        assertTrue(L10n.ago(259_200, L10n.RUSSIAN).contains("д"))
     }
 
     @Test

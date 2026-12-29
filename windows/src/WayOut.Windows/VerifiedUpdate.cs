@@ -29,7 +29,7 @@ public static class VerifiedUpdate
         Architecture.X64 => "win-x64",
         Architecture.Arm64 => "win-arm64",
         var other => throw new PlatformNotSupportedException(
-            $"No WayOut Windows build for {other}."),
+            $"No Berim Windows build for {other}."),
     };
 
     // Two Windows assets per arch, one per install road: the
@@ -38,10 +38,10 @@ public static class VerifiedUpdate
     // registration a zip swap would orphan. The checker must
     // never offer one road the other road's asset.
     public static string AssetName(string version, string arch) =>
-        $"WayOut-{version}-{arch}.zip";
+        $"Berim-{version}-{arch}.zip";
 
     public static string SetupAssetName(string version, string arch) =>
-        $"WayOut-{version}-{arch}-setup.exe";
+        $"Berim-{version}-{arch}-setup.exe";
 
     public static string AssetNameFor(
         string version, string arch, bool portable) =>
@@ -54,7 +54,7 @@ public static class VerifiedUpdate
 
     public static bool IsOurAsset(
         string fileName, string arch, bool portable) =>
-        fileName.StartsWith("WayOut-v", StringComparison.Ordinal)
+        fileName.StartsWith("Berim-v", StringComparison.Ordinal)
         && fileName.EndsWith(
             portable ? $"-{arch}.zip" : $"-{arch}-setup.exe",
             StringComparison.Ordinal)

@@ -443,7 +443,7 @@ public sealed class SpeedTestRunner
             IsPrivateProviderHost(uri.Host))
             throw new Blocked();
         var request = new HttpRequestMessage(method, uri);
-        request.Headers.TryAddWithoutValidation("User-Agent", "WayOut");
+        request.Headers.TryAddWithoutValidation("User-Agent", "Berim");
         request.Headers.TryAddWithoutValidation("Accept", "*/*");
         request.Headers.TryAddWithoutValidation(
             "Accept-Encoding", "identity");

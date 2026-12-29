@@ -98,9 +98,10 @@ public class RoutingDnsSettingsTests
     [Fact]
     public void L10nTablesCarrySameKeySet()
     {
+        // Berim ships Persian and English only.
         var fa = L10n.TableKeys(L10n.Persian).ToHashSet();
-        Assert.Equal(fa, L10n.TableKeys(L10n.Chinese).ToHashSet());
-        Assert.Equal(fa, L10n.TableKeys(L10n.Russian).ToHashSet());
+        Assert.Empty(L10n.TableKeys("zh"));
+        Assert.Empty(L10n.TableKeys("ru"));
         Assert.Contains("Routing and DNS", fa);
         Assert.Contains("Manual bypass", fa);
         Assert.Contains("Unknown app", fa);
@@ -109,8 +110,7 @@ public class RoutingDnsSettingsTests
 
     [Theory]
     [InlineData("fa", "مسیریابی و DNS")]
-    [InlineData("zh", "分流和 DNS")]
-    [InlineData("ru", "Маршрутизация и DNS")]
+    [InlineData("en", "Routing and DNS")]
     public void DnsStaysDnsInEveryLanguage(
         string lang, string want)
     {

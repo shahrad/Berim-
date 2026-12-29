@@ -203,7 +203,7 @@ for path in xaml_files:
 # gate is the only pre-device check on them.
 iss = read(os.path.join(root, "packaging/WayOut.iss"))
 # Encoding contract, founded on Inno Setup translation rules:
-# the .iss carries Persian, Chinese and Russian custom
+# the .iss carries Persian custom
 # messages, so it is UTF-8 with BOM, the marker ISCC uses to
 # read it as UTF-8 instead of the system code page. The
 # vendored .isl is the opposite road: official translations
@@ -247,33 +247,27 @@ for bmp_name, want_w, want_h in (
             f"want {want_w}x{want_h} 24bpp")
 
 
-# Installer languages: four entries, official Russian and
-# Simplified Chinese vendored like Persian (the runner
-# compiler lacks ChineseSimplified.isl, proven 2026-12-22),
-# all three with pinned hashes, and every custom message in
-# all four languages with the same placeholders. A missing
+# Installer languages: two entries, English and Persian
+# (Berim ships Persian and English only), the Persian file
+# vendored with a pinned hash, and every custom message in
+# both languages with the same placeholders. A missing
 # translation would silently fall back to English chrome
 # around a translated wizard, the exact half-localized
 # installer this gate exists to refuse.
 for token in ('Name: "english"; MessagesFile: "compiler:Default.isl"',
               'Name: "persian"; MessagesFile: "languages\\Farsi.isl"',
-              'Name: "chinesesimplified"; MessagesFile: '
-              '"languages\\ChineseSimplified.isl"',
-              'Name: "russian"; MessagesFile: '
-              '"languages\\Russian.isl"',
-              "{cm:CreateDesktopShortcut}", "{cm:LaunchWayOut}",
+              "{cm:CreateDesktopShortcut}", "{cm:LaunchBerim}",
               "CustomMessage('DowngradeRefused')",
               "{cm:StrandedRecovery}", "{cm:KeepData}"):
     if token not in iss:
         fails.append(f"WayOut.iss: {token} missing")
 custom = {}
 for lang, key, value in re.findall(
-        r"^(english|persian|chinesesimplified|russian)"
+        r"^(english|persian)"
         r"\.(\w+)=(.*)$", iss, re.M):
     custom.setdefault(key, {})[lang] = value
 for key, by_lang in sorted(custom.items()):
-    if set(by_lang) != {"english", "persian",
-                        "chinesesimplified", "russian"}:
+    if set(by_lang) != {"english", "persian"}:
         fails.append(
             f"WayOut.iss: custom message {key} languages "
             f"{sorted(by_lang)}, want all four")
@@ -298,15 +292,7 @@ for isl_name, isl_pin, isl_tokens in (
          "16ba0f8ae1147aecc05153fff",
          ("LanguageID=$0429", "LanguageCodePage=1256",
           "RightToLeft=yes", "Peyman Mohammadi")),
-        ("ChineseSimplified.isl",
-         "e0b0b350e2245f3c5e65586dfe43d574f6e7f06f"
-         "2261149aba284954b3fc9a8d",
-         ("LanguageID=$0804", "LanguageCodePage=936")),
-        ("Russian.isl",
-         "0def13d0a979bd3d062ef7ce960264df17f908fb"
-         "62af46bb81970e2abee53919",
-         ("LanguageID=$0419", "LanguageCodePage=1251",
-          "Dmitry Kann"))):
+):
     isl_path = os.path.join(
         root, "packaging/languages", isl_name)
     if not os.path.exists(isl_path):
@@ -763,8 +749,8 @@ for token in ("IsPortableInstall()",
 # first Android-only publish run deadlocked on exactly
 # that, so the coordinator group stands apart by name.
 _coord = wf_texts["build.yml"]
-for token in ("name: Build WayOut",
-              "group: wayout-release-coordinator",
+for token in ("name: Build Berim",
+              "group: berim-release-coordinator",
               "options: [android, both]",
               "  mode:\n",
               "  android:\n    needs: mode\n"
@@ -792,7 +778,7 @@ for _name, _own in (("android.yml", "'app/**'"),
         if token not in _text:
             fails.append(
                 f"{wf_label}/{_name}: {token} missing")
-    if "wayout-release-coordinator" in _text:
+    if "berim-release-coordinator" in _text:
         fails.append(
             f"{wf_label}/{_name}: shares the coordinator "
             "concurrency group, publish deadlocks")
@@ -800,14 +786,14 @@ for _name, _own in (("android.yml", "'app/**'"),
 # one shared group serializes a both-platform publish
 # behind whichever platform starts first, undoing the
 # separation the coordinator exists for.
-if "'wayout-release-windows'" not in wf_texts["windows.yml"]:
+if "'berim-release-windows'" not in wf_texts["windows.yml"]:
     fails.append(
         f"{wf_label}/windows.yml: release concurrency "
-        "group is not wayout-release-windows")
-if "'wayout-release'" not in wf_texts["android.yml"]:
+        "group is not berim-release-windows")
+if "'berim-release'" not in wf_texts["android.yml"]:
     fails.append(
         f"{wf_label}/android.yml: release concurrency "
-        "group is not wayout-release")
+        "group is not berim-release")
 for token in ("SHA256SUMS.txt carries CRLF",
               "--staging --installed",
               "sha256sum --strict -c",
@@ -1008,7 +994,7 @@ if "if (_settings.LanOn) _guestBindCheckPending = true;" \
         "AppController: address event arms the guest check "
         "while sharing is off")
 
-# Donation card (2026-12-21): visible card under the first
+# Donation card: Berim shows no donation card. The upstream
 # About card and above Project and Updates, old hidden row
 # and its URL road gone, Arman's four checksum-verified
 # entries exact, glow gated on About visibility, window
@@ -1022,6 +1008,12 @@ if not (0 <= _donation_xaml.find('x:Name="AboutExplainCard"')
     fails.append(
         "AboutPanel: donation card is not between the "
         "explanation and project cards")
+if 'x:Name="AboutDonationCard"' in _donation_xaml and \
+        'Visibility="Collapsed"' not in _donation_xaml[
+            _donation_xaml.find('x:Name="AboutDonationCard"'):
+            _donation_xaml.find('x:Name="AboutDonationCard"') + 300]:
+    fails.append(
+        "AboutPanel: donation card is not collapsed in Berim")
 if not (0 <= _donation_xaml.find('x:Name="DialoguePanel"')
         < _donation_xaml.find('x:Name="DonationPanel"')
         < _donation_xaml.find('x:Name="UpdatePanel"')):
@@ -1052,7 +1044,7 @@ for _token in ("Donations.ShouldAnimate(",
                "TimeSpan.FromMilliseconds(50)",
                "Donations.ValidEntries()",
                "Check the network before sending. ",
-               "WayOut is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation.",
+               "Berim is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation.",
                "Donations.CopyText(entry)"):
     if _token not in _main:
         fails.append(f"Donation: {_token} missing")
@@ -1064,7 +1056,7 @@ for _gone in ("Donations.QrPayload",
               "_donationQrGeneration"):
     if _gone in _main or _gone in _donations:
         fails.append(f"Donation: QR road {_gone} remains")
-if not (0 <= _main.find("WayOut is free and independent, made")
+if not (0 <= _main.find("Berim is free and independent, made")
         < _main.find("DonationEntryCard(entries[i], i, blockTop)")
         < _main.find("Check the network before sending. ")):
     fails.append(

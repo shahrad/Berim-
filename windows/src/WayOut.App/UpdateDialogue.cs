@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bilingual update dialogue, ported line by line from Android
 // ReleaseNotes.kt: the release body carries English under
-// "## English" and Persian under "## پارسی", Chinese and Russian
-// sections are honored when a release carries them, and a
+// "## English" and Persian under "## پارسی"; Berim ships no
+// other language section, and a
 // missing or blank section falls back to English, then Persian,
 // then the first nonempty section, never a blank card. The
 // parser is markdown-lite and safe by construction: headings,
@@ -40,18 +40,14 @@ public static class ReleaseNotes
 {
     public const string EnglishHeading = "## English";
     public const string PersianHeading = "## پارسی";
-    public const string ChineseHeading = "## 简体中文";
-    public const string RussianHeading = "## Русский";
     public const int MaxCharsPerLanguage = 12000;
 
     private static readonly string[] Headings =
-        { EnglishHeading, PersianHeading, ChineseHeading, RussianHeading };
+        { EnglishHeading, PersianHeading };
 
     private static string HeadingFor(string lang) => lang switch
     {
         "fa" => PersianHeading,
-        "zh" => ChineseHeading,
-        "ru" => RussianHeading,
         _ => EnglishHeading,
     };
 
@@ -107,7 +103,6 @@ public static class ReleaseNotes
         foreach (var wanted in new[]
                  {
                      HeadingFor(lang), EnglishHeading, PersianHeading,
-                     ChineseHeading, RussianHeading,
                  }.Distinct())
         {
             var text = headed.FirstOrDefault(s => s.Heading == wanted)
@@ -125,7 +120,7 @@ public static class ReleaseNotes
     // and capped; the preamble and repeated sections are
     // dropped, which loses nothing the app could show, since
     // Select never reaches them, and keeps a hostile body of
-    // repeated headings bounded at four capped notes. A body
+    // repeated headings bounded at two capped notes. A body
     // with no language heading is one note and caps whole. A cap
     // never splits a surrogate pair, and never leaves a
     // truncated last line standing as a language heading the

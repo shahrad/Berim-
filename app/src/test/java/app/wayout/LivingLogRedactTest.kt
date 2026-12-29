@@ -150,6 +150,25 @@ class LivingLogRedactTest {
     }
 
     @Test
+    fun persianSecretLabelsAreRedacted() {
+        // Berim fork addition: Persian labels from the first
+        // Berim app's log export, words before the colon too.
+        assertAbsent(
+            LivingLog.redact("رمز اشتراک محلی: fakepass123456"),
+            "fakepass123456",
+        )
+        assertAbsent(
+            LivingLog.redact("کلید خصوصی: fakeprivatekeyvalue"),
+            "fakeprivatekeyvalue",
+        )
+        // A plain mention with no colon is prose, not a secret.
+        assertEquals(
+            "ساخت هویت رایگان WARP",
+            LivingLog.redact("ساخت هویت رایگان WARP"),
+        )
+    }
+
+    @Test
     fun proxyLinksKeepSchemeOnly() {
         val links = listOf(
             "trojan://trojansecret@trojan.example.com:443#Name" to "trojansecret",

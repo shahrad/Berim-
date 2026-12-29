@@ -9,8 +9,8 @@ assets/geo-seed/
 # Fonts materialize at build time from app/font chunks
 assets/fonts/*.ttf
 dist/
-src/WayOut.App/Assets/WayOut.ico
-src/WayOut.App/Assets/WayOut.png
+src/WayOut.App/Assets/Berim.ico
+src/WayOut.App/Assets/Berim.png
 
 # Signing material and decode temps never enter git
 *.pfx

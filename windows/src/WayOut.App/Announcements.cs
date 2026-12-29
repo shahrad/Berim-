@@ -124,10 +124,8 @@ public enum AnnouncementAction
 /// <summary>One announcement, the Android Announcement value with
 /// the same fields in the same order. Title, Body and LinkLabel
 /// pick by language with the copied fallback: the asked language
-/// first, then English, then Persian, then Chinese, then
-/// Russian, first nonempty wins, so an announcement written in
-/// one language still shows in every app language instead of
-/// vanishing.</summary>
+/// first, then the other shipped language (Persian/English),
+/// first nonempty wins. Berim shows no other language.</summary>
 public sealed record Announcement(
     string Id,
     string TitleFa,
@@ -181,13 +179,11 @@ public sealed record Announcement(
         string? language, string fa, string en, string zh, string ru)
     {
         var lang = NormalizeLanguage(language);
-        string[] ordered = lang switch
-        {
-            "fa" => new[] { fa, en, zh, ru },
-            "zh" => new[] { zh, en, fa, ru },
-            "ru" => new[] { ru, en, fa, zh },
-            _ => new[] { en, fa, zh, ru },
-        };
+        // Berim speaks Persian and English only: zh/ru fields
+        // may still parse from a remote file, but they never
+        // show; an entry with neither fa nor en shows nothing.
+        string[] ordered = lang == "fa"
+            ? new[] { fa, en } : new[] { en, fa };
         foreach (var text in ordered)
             if (!string.IsNullOrEmpty(text)) return text;
         return "";
@@ -243,7 +239,7 @@ public static class Announcements
 {
     /// <summary>Where the caller fetches, through the tunnel.</summary>
     public const string Url =
-        "https://raw.githubusercontent.com/justVisiting992/WayOut/main/announcements.json";
+        "https://raw.githubusercontent.com/shahrad/Berim-/main/announcements.json";
 
     public const int MaxBodyChars = 256 * 1024;
     public const int MaxEntries = 20;
@@ -290,62 +286,32 @@ public static class Announcements
     /// entry with this id overrides BundledDonation.</summary>
     public const string BundledDonationId = "2026-12-21-support-wayout";
 
-    /// <summary>The donation entry bundled with the build,
-    /// word for word the entry announcements.json carries:
-    /// gated at ten successful proven connections, dismissal
-    /// held five seconds, Support beside Not now. It stands
-    /// in the merged queue from the first launch of an
-    /// updated install, before any fetch could bring it, so
-    /// a counter already at the gate meets it before
-    /// connecting instead of after an eleventh connection.
-    /// </summary>
-    public static readonly Announcement BundledDonation = new(
-        Id: BundledDonationId,
-        TitleFa: "از من حمایت کنید",
-        TitleEn: "Support Me",
-        BodyFa:
-            "WayOut رایگان و مستقل است و یک توسعه‌دهنده آن را می‌سازد. زنده نگه داشتنش وقت و تلاش زیادی می‌خواهد. اگر به کارتان آمده، لطفاً کمک مالی را در نظر بگیرید.",
-        BodyEn:
-            "WayOut is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation.",
-        LinkUrl: "",
-        LinkLabelFa: "",
-        LinkLabelEn: "",
-        TitleZh: "支持我",
-        BodyZh:
-            "WayOut 免费且独立，由一位开发者制作。维护它需要很多时间和精力。如果它帮到了你，请考虑捐赠支持。",
-        TitleRu: "Поддержите меня",
-        BodyRu:
-            "WayOut бесплатный и независимый, его делает один разработчик. Поддерживать проект требует много времени и сил. Если он вам помог, пожалуйста, подумайте о пожертвовании.",
-        MinSuccessfulConnections: 10,
-        DismissDelaySeconds: 5,
-        Action: AnnouncementAction.Donation);
+    /// <summary>Berim carries no donation announcement: the
+    /// upstream bundled entry is gone and any donation-action
+    /// entry arriving from cache or a remote file is filtered
+    /// out of the queue, so no support/donation dialogue can
+    /// open. The enum and parser stay, internal only, exactly
+    /// as Android kept its donation code unreachable.</summary>
+    // The bundled seed: the Android Coffee channel invite,
+    // exactly as announcements.json carries it, parsed
+    // through the same road as a fetched file. A fetched
+    // entry with the same id overrides it whole.
+    private const string BundledJson = """
+        {"announcements":[{"id":"2026-12-29-android-coffee-telegram","title_fa":"به کانال تلگرام کافه اندروید بپیوندید","title_en":"Join the Android Coffee Telegram channel","body_fa":"برای بریم یک کانال تلگرام داریم: کافه اندروید. لطفاً عضو بشید تا در مورد امکانات و قابلیت‌های جدید خبردار بشید، باگ‌ها و مشکلات رو گزارش کنید و ویژگی‌های درخواستی خودتون رو به ما منتقل کنید.\nممنون ♥️\nhttps://t.me/androidcoffe","body_en":"We have a Telegram channel for Berim: Android Coffee. Please join to hear about new features and capabilities, report bugs and issues, and send us your feature requests.\nThank you ♥️\nhttps://t.me/androidcoffe","link_label_fa":"پیوستن به کانال","link_label_en":"Join channel","link_url":"https://t.me/androidcoffe","min_successful_connections":5}]}
+        """;
 
-    /// <summary>Pure merge, unit-tested: the queue with the
-    /// bundled donation entry standing in it. A queue already
-    /// holding an entry with the bundled id (persisted from
-    /// an earlier fetch, or freshly fetched) stands exactly
-    /// as it is, that entry overriding the bundled copy in
-    /// its own position, duplicates included. Otherwise the
-    /// bundled copy joins at the newest end, the position it
-    /// holds in announcements.json after the older entries,
-    /// so it shows before them and drains ahead of them. It
-    /// rides past the parser's entry cap rather than evicting
-    /// a fetched entry to fit: the cap bounds what one remote
-    /// file may claim, and dropping a real entry to seat the
-    /// bundle would lose it for good. Dismissal, expiry,
-    /// version targeting and the connection gate still decide
-    /// whether it may show, exactly as for a fetched entry.
-    /// </summary>
     public static IReadOnlyList<Announcement> WithBundledDonation(
         IReadOnlyList<Announcement>? entries)
     {
-        var queue = entries is null
-            ? new List<Announcement>()
-            : entries.Where(entry => entry is not null).ToList();
-        if (queue.Any(entry => entry.Id == BundledDonationId))
-            return queue;
-        queue.Add(BundledDonation);
-        return queue;
+        var kept = (entries ?? Array.Empty<Announcement>())
+            .Where(entry => entry is not null &&
+                entry.Action != AnnouncementAction.Donation &&
+                entry.Id != BundledDonationId &&
+                entry.Id != "2026-12-18-telegram-channel-invite").ToList();
+        var bundled = Parse(BundledJson);
+        kept.AddRange(bundled.Where(seed =>
+            kept.All(entry => entry.Id != seed.Id)));
+        return kept;
     }
 
     private static readonly Regex IdShape = new(

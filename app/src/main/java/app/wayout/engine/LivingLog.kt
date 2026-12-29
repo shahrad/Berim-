@@ -510,6 +510,16 @@ object LivingLog {
             """(\\?"(?:\\.|[^"\\])*\\?"|\\?'(?:\\.|[^'\\])*\\?'|\[[^\]]*](?::\d{1,5})?|[^\s"',;|)\]}>&]+)""",
     )
 
+    // Persian secret labels (Berim fork addition, carried from
+    // the first Berim app's LogExport): a label may carry a few
+    // words before the colon, e.g. a LAN-sharing password line
+    // in Persian. A colon or equals is still required, so plain
+    // mentions stay readable.
+    private val persianSecretReg = Regex(
+        """(کلید خصوصی|کلید عمومی|رمز عبور|گذرواژه|رمز|توکن|هویت)([^\n:=]{0,30}?[:=]\s*)""" +
+            """("[^"\n]*"|'[^'\n]*'|[^\s,;)\]}&]+)""",
+    )
+
     private val destinationReg = Regex(
         """\b(tcp|udp):(\[[^\]]+]|[^\s:"']+):(\d{1,5})\b""",
     )
@@ -723,6 +733,18 @@ object LivingLog {
                     else ->
                         match.value.substring(0, match.value.length - rawValue.length) +
                             quote + "[redacted]" + quote
+                }
+            }
+        }
+        if (':' in result || '=' in result) {
+            result = persianSecretReg.replace(result) { match ->
+                val value = match.groupValues[3]
+                if (value == "[redacted]" || value == "[redacted" ||
+                    value.lowercase(Locale.ROOT) in proseValues
+                ) {
+                    match.value
+                } else {
+                    match.groupValues[1] + match.groupValues[2] + "[redacted]"
                 }
             }
         }
@@ -1927,7 +1949,7 @@ object LivingLog {
         if (reason != null) {
             append(",\"exportReason\":\"").append(escape(reason)).append("\"")
         }
-        append(",\"app\":\"WayOut ").append(escape(app.wayout.BuildConfig.VERSION_NAME)).append("\"")
+        append(",\"app\":\"Berim ").append(escape(app.wayout.BuildConfig.VERSION_NAME)).append("\"")
         append(",\"code\":\"").append(app.wayout.BuildConfig.VERSION_CODE).append("\"")
         append(",\"build\":\"")
             .append(escape(app.wayout.BuildConfig.BUILD_COMMIT.take(12))).append("\"")

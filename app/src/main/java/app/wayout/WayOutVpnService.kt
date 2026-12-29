@@ -654,7 +654,7 @@ class WayOutVpnService : VpnService() {
                 Engine.alwaysOnActive = true
                 LivingLog.log(
                     "APP",
-                    "stop refused, always-on VPN is on, Android would restart WayOut",
+                    "stop refused, always-on VPN is on, Android would restart Berim",
                 )
                 refreshNotification(serviceGen.get())
                 return START_STICKY
@@ -1933,7 +1933,7 @@ class WayOutVpnService : VpnService() {
             LivingLog.log("TUN", "bypass lan overridden by kill switch, full routes")
         }
         val builder = Builder()
-            .setSession("WayOut")
+            .setSession("Berim")
             .setMetered(false)
             .setMtu(TUN_MTU)
             .addAddress(TUN_ADDRESS, 30)
@@ -2683,7 +2683,7 @@ class WayOutVpnService : VpnService() {
                 getSystemService(PowerManager::class.java)
                     ?.newWakeLock(
                         PowerManager.PARTIAL_WAKE_LOCK,
-                        "WayOut:lan-sharing",
+                        "Berim:lan-sharing",
                     )
                     ?.apply {
                         setReferenceCounted(false)
@@ -2952,7 +2952,7 @@ class WayOutVpnService : VpnService() {
     /** ZedSecure's channel discipline: low importance, no badge, no vibration, no sound. */
     private fun createNotificationChannel() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(CHANNEL_ID, "WayOut", NotificationManager.IMPORTANCE_LOW).apply {
+        val channel = NotificationChannel(CHANNEL_ID, "Berim", NotificationManager.IMPORTANCE_LOW).apply {
             description = L10n.t("Connection status and live speeds")
             setShowBadge(false)
             enableVibration(false)
@@ -2984,7 +2984,7 @@ class WayOutVpnService : VpnService() {
      * duration as a running chronometer. The user never sees the serving
      * config's identity here (or anywhere in the app): the exit config
      * is internal plumbing behind the MASQUE entry, so the connected
-     * title is the proven exit's country name ("WayOut" until an exit is
+     * title is the proven exit's country name ("Berim" until an exit is
      * proven) and the sub text is the exit IP, both behind
      * unlock only: the lockscreen public version carries the
      * phase word alone. Two actions while connected, Stop and
@@ -3049,7 +3049,7 @@ class WayOutVpnService : VpnService() {
     private fun publicNotification(word: String): Notification =
         Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_power)
-            .setContentTitle("WayOut")
+            .setContentTitle("Berim")
             .setContentText(word)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -3082,7 +3082,7 @@ class WayOutVpnService : VpnService() {
                     val word = phaseWord(Engine.phase)
                     val notification = Notification.Builder(this, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_stat_power)
-                        .setContentTitle("WayOut")
+                        .setContentTitle("Berim")
                         .setContentText(word)
                         .setContentIntent(openAppIntent())
                         .setOngoing(true)
@@ -3146,7 +3146,7 @@ class WayOutVpnService : VpnService() {
             Engine.Phase.CONNECTED -> {
                 val speeds = pollSpeeds(expectedGen)
                 val countryName = Engine.exitCountry.takeIf { it.isNotEmpty() }?.let { Countries.nameOf(it) }
-                title = countryName ?: "WayOut"
+                title = countryName ?: "Berim"
                 text = speeds.first
                 sub = exitSubText(titleIsCountry = countryName != null)
                 bigText = "${speeds.first}\n${speeds.second}"
@@ -3157,7 +3157,7 @@ class WayOutVpnService : VpnService() {
                 ).joinToString("|")
             }
             Engine.Phase.FAILED -> {
-                title = "WayOut"
+                title = "Berim"
                 val reason = L10n.t(Engine.statusLine.ifBlank { "Failed" })
                 if (Engine.blockingHold) {
                     // Windscribe's blocking failure: say traffic
@@ -3178,7 +3178,7 @@ class WayOutVpnService : VpnService() {
             else -> {
                 // OFF only in the instant before prepare enters ENTRY;
                 // it reads as the first phase, which prepare sets at once.
-                title = "WayOut"
+                title = "Berim"
                 text = phaseWord(phase)
                 sub = null
                 bigText = null
@@ -3400,7 +3400,7 @@ class WayOutVpnService : VpnService() {
     /**
      * The proven exit as the sub text. When the title already carries the
      * country, the sub text is the exit IP alone ("47.253.226.114"); when
-     * the title is "WayOut", it is country and IP together
+     * the title is "Berim", it is country and IP together
      * ("United States · 47.253.226.114"). Blank until the exit is proven.
      */
     private fun exitSubText(titleIsCountry: Boolean): String? {

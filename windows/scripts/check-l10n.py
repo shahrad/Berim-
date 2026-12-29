@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-# Completeness check for the four app languages. The Fa, Zh and Ru
-# tables in L10n.cs must carry exactly the same keys with no empty
-# values, every L10n.T("...") literal in the app sources must be a
-# table key, the footer must read exactly in all four languages,
-# and the picker must offer en/fa/zh/ru under their native names.
-# When the Android tree is present, shared keys must also match the
-# Android ZH/RU values verbatim, so the two apps speak one language.
+# Completeness check for the two app languages. Berim speaks
+# Persian and English only: the Fa table in L10n.cs must carry
+# every L10n.T("...") literal in the app sources with no empty
+# values, the footer and the connect words must read exactly in
+# both languages, and the picker must offer en/fa under their
+# native names with no zh/ru road left. When the Android tree is
+# present, shared keys must also match the Android FA values
+# verbatim, so the two apps speak one language.
 # Usage: check-l10n.py [android-project-dir]
 import codecs
 import glob
@@ -53,19 +54,22 @@ def cs_table(name):
     return table
 
 
-fa, zh, ru = cs_table('Fa'), cs_table('Zh'), cs_table('Ru')
-for name, table in (('Zh', zh), ('Ru', ru)):
-    for key in sorted(set(fa) - set(table)):
-        fails.append(f'L10n.cs {name}: missing key {key!r}')
-    for key in sorted(set(table) - set(fa)):
-        fails.append(f'L10n.cs {name}: extra key {key!r}')
-for name, table in (('Fa', fa), ('Zh', zh), ('Ru', ru)):
-    for key, value in table.items():
-        if not value.strip():
-            fails.append(f'L10n.cs {name}: empty value for {key!r}')
+fa = cs_table('Fa')
+for key, value in fa.items():
+    if not value.strip():
+        fails.append(f'L10n.cs Fa: empty value for {key!r}')
+
+# No removed-language road may stand: no zh/ru tables, constants
+# or picker names.
+for gone in ('Dictionary<string, string> Zh',
+             'Dictionary<string, string> Ru',
+             'Chinese = "zh"', 'Russian = "ru"',
+             '"简体中文"', '"Русский"'):
+    if gone in l10n:
+        fails.append(f'L10n.cs: removed language road {gone} remains')
 
 # Every displayed literal the code translates must be a table key,
-# or that language silently falls back to English.
+# or Persian silently falls back to English.
 for path in glob.glob(os.path.join(root, 'src/**/*.cs'), recursive=True):
     for lit in re.findall(r'L10n\.T\(\s*(' + STR + r')', read(path)):
         if unq(lit) not in fa:
@@ -106,25 +110,19 @@ for lit in re.findall(r'Error\s*=.*?(' + STR + r')',
         fails.append(f'SpeedTest.cs: error key {unq(lit)!r} '
                      f'is not a table key')
 
-footer_key = 'Made with love ♥️ in Iran'
-footer = {
-    'en': footer_key,
-    'fa': 'ساخته شده با عشق ♥️ در ایران',
-    'zh': '在伊朗用爱制作 ♥️',
-    'ru': 'Сделано с любовью ♥️ в Иране',
-}
-for lang, table in (('fa', fa), ('zh', zh), ('ru', ru)):
-    if table.get(footer_key) != footer[lang]:
-        fails.append(f'footer {lang}: {table.get(footer_key)!r} '
-                     f'!= {footer[lang]!r}')
-    if '\n' in footer[lang]:
-        fails.append(f'footer {lang}: not one line')
+footer_key = 'Made by Sh.T with love ♥️ in Iran'
+if fa.get(footer_key) != 'ساخته شده توسط ش.ط با عشق ♥️ در ایران':
+    fails.append(f'footer fa: {fa.get(footer_key)!r}')
+connect = {"Let's go?": 'بریم؟', 'On our way': 'راه افتادیم',
+           "Let's head back": 'برگردیم'}
+for key, want in connect.items():
+    if fa.get(key) != want:
+        fails.append(f'connect word {key!r}: {fa.get(key)!r} != {want!r}')
 
-for native in ('"English"', '"پارسی"', '"简体中文"', '"Русский"'):
+for native in ('"English"', '"پارسی"'):
     if native not in l10n:
         fails.append(f'L10n.cs: native picker name {native} missing')
-for const in ('English = "en"', 'Persian = "fa"',
-              'Chinese = "zh"', 'Russian = "ru"'):
+for const in ('English = "en"', 'Persian = "fa"'):
     if const not in l10n:
         fails.append(f'L10n.cs: language constant {const} missing')
 
@@ -141,19 +139,17 @@ if len(sys.argv) > 1 and not os.path.exists(kt_path):
         f'{android}: {kt_path}')
 if os.path.exists(kt_path):
     kt = read(kt_path)
-
-    def kt_map(name, next_name=None):
-        start = kt.index(f'private val {name}:')
-        end = kt.index(f'private val {next_name}:', start) \
-            if next_name else kt.index('// Long explanations with', start)
-        return {unq(k): unq(v) for k, v in re.findall(
-            r'(' + STR + r')\s+to\s+(' + STR + r')', kt[start:end])}
-
-    for name, win, andr in (('Zh', zh, kt_map('ZH', 'RU')),
-                            ('Ru', ru, kt_map('RU'))):
-        for key in sorted(set(win) & set(andr)):
-            if win[key] != andr[key]:
-                fails.append(f'{name} {key!r}: Windows {win[key]!r} '
+    start = kt.find('private val FA:')
+    if start < 0:
+        fails.append('Android L10n.kt: no FA table')
+    else:
+        end = kt.find('// Long explanations with', start)
+        seg = kt[start:end if end > start else len(kt)]
+        andr = {unq(k): unq(v) for k, v in re.findall(
+            r'(' + STR + r')\s+to\s+(' + STR + r')', seg)}
+        for key in sorted(set(fa) & set(andr)):
+            if fa[key] != andr[key]:
+                fails.append(f'Fa {key!r}: Windows {fa[key]!r} '
                              f'!= Android {andr[key]!r}')
 
 if fails:
@@ -161,5 +157,5 @@ if fails:
     for fail in fails:
         print(' -', fail)
     sys.exit(1)
-print(f'check-l10n ok: {len(fa)} keys in fa/zh/ru '
-      f'(en is the key itself), footer exact in 4 languages')
+print(f'check-l10n ok: {len(fa)} keys in fa '
+      f'(en is the key itself), footer and connect words exact')

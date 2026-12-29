@@ -920,7 +920,7 @@ public static class GeoData
                 : null;
             var client = socksClient ?? PooledHttp.DirectRedirect;
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.UserAgent.ParseAdd("WayOut-Windows");
+            request.Headers.UserAgent.ParseAdd("Berim-Windows");
             using var response = await client.SendAsync(request,
                 HttpCompletionOption.ResponseHeadersRead, deadline.Token)
                 .ConfigureAwait(false);

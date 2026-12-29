@@ -73,7 +73,7 @@
          executes it from nativeLibraryDir. supportsRtl for
          the Persian interface. -->
     <application
-        android:label="WayOut"
+        android:label="Berim"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.WayOut"
@@ -148,7 +148,7 @@
             android:name=".WayOutTileService"
             android:exported="true"
             android:icon="@drawable/ic_stat_power"
-            android:label="WayOut"
+            android:label="Berim"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

@@ -81,85 +81,16 @@ class DonationsTest {
         )
     }
 
-    @Test
-    fun cardStandsBetweenExplanationAndProjectLinks() {
-        val main = source(
-            "app/src/main/java/app/wayout/MainActivity.kt",
-        )
-        val explanation = main.indexOf(
-            "content.addView(explanation, topMarginParams())",
-        )
-        val card = main.indexOf("content.addView(donation, topMarginParams())")
-        val links = main.indexOf("val links = LinearLayout(this)")
-        assertTrue(explanation in 0 until card)
-        assertTrue(card in 0 until links)
-        // The old hidden row and its URL gate are gone.
-        assertTrue(!main.contains("DONATION_URL"))
-        assertTrue(!main.contains("donationUrl"))
-        // The card face, exactly as ordered: bigger title,
-        // smaller subtitle, heart on the physical left
-        // spanning both lines in every language.
-        assertTrue(main.contains("L10n.t(\"Support Me\")"))
-        assertTrue(main.contains("L10n.t(\"WayOut needs your love\")"))
-        assertTrue(
-            main.contains("layoutDirection = View.LAYOUT_DIRECTION_LTR"),
-        )
-        assertTrue(
-            main.contains("LinearLayout.LayoutParams.MATCH_PARENT"),
-        )
-        // Tap opens the floating dialogue, capped like the
-        // announcement dialogue, never fullscreen.
-        assertTrue(main.contains("fun showDonationDialog(fromAnnouncement: Boolean = false)"))
-        assertTrue(main.contains("OverlayKind.DONATION"))
-        // Empty state is honest. No QR codes in the dialogue
-        // (user order 2026-12-21): address and copy button
-        // only, copy carrying the bare exact address, never a
-        // label or invented payment URI. The message stands
-        // first and the network caution last, after the
-        // entry list.
-        assertTrue(
-            main.contains("Donation addresses are coming soon."),
-        )
-        assertTrue(
-            !main.contains("QR code for the donation address"),
-        )
-        assertTrue(!main.contains("wayout-donation-qr"))
-        val message = main.indexOf(
-            "WayOut is free and independent, made by one " +
-                "developer.",
-        )
-        val entryLoop = main.indexOf("for (entry in entries) {")
-        val caution = main.indexOf(
-            "Check the network before sending. ",
-        )
-        assertTrue(message in 0 until entryLoop)
-        assertTrue(entryLoop in 0 until caution)
-        assertTrue(
-            main.contains(
-                "entry.coin + \" \" + entry.network,\n" +
-                    "                        entry.address,",
-            ),
-        )
-    }
+
 
     @Test
-    fun glowPausesWithTheCardAndHonorsReducedMotion() {
-        val card = source(
-            "app/src/main/java/app/wayout/DonationCardView.kt",
-        )
-        assertTrue(card.contains("ValueAnimator.areAnimatorsEnabled()"))
-        assertTrue(card.contains("onDetachedFromWindow"))
-        assertTrue(card.contains("onWindowVisibilityChanged"))
-        assertTrue(card.contains("fun stopGlow()"))
-        assertTrue(card.contains("fun startGlow()"))
+    fun aboutCarriesNoDonationCard() {
+        // Berim 0.3.1: no donation request in About.
         val main = source(
             "app/src/main/java/app/wayout/MainActivity.kt",
         )
-        // About leaving and the dialogue covering the card
-        // both freeze the flow.
-        assertTrue(main.contains("donation.stopGlow()"))
-        assertTrue(main.contains("card?.stopGlow()"))
-        assertTrue(main.contains("card?.startGlow()"))
+        assertTrue(!main.contains("content.addView(donation"))
+        assertTrue(main.contains("R.mipmap.ic_launcher"))
     }
 
     @Test
@@ -179,7 +110,7 @@ class DonationsTest {
         )
         for (key in keys) {
             for (language in listOf(
-                L10n.PERSIAN, L10n.CHINESE, L10n.RUSSIAN,
+                L10n.PERSIAN,
             )) {
                 assertNotEquals(
                     "$key in $language",

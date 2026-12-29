@@ -153,7 +153,11 @@ object Subscriptions {
         var configs: List<String>,
         var fetchedAt: Long,
         val addedAt: Long,
-        var autoUpdate: Boolean = true,
+        // Berim ruling: configs update only when the user taps
+        // update. Auto update is opt-in per subscription (the
+        // toggle on its card), never the default for a new or
+        // migrated entry.
+        var autoUpdate: Boolean = false,
         var updateIntervalMinutes: Long = DEFAULT_UPDATE_INTERVAL_MINUTES,
     ) {
         /** Parsed single detail, computed once: all() runs on menu open. */
@@ -184,7 +188,7 @@ object Subscriptions {
     private const val MAX_HEADER_LINES = 200
     private const val MAX_HEADER_BYTES = 256 * 1024
     private const val MAX_LINE_BYTES = 64 * 1024
-    private const val USER_AGENT = "v2rayNG/WayOut"
+    private const val USER_AGENT = "v2rayNG/Berim"
     // PattNG SubscriptionItem.updateInterval seat with WayOut's
     // standing 12 hour cadence, the internal list's own age.
     const val DEFAULT_UPDATE_INTERVAL_MINUTES = 720L
@@ -1463,12 +1467,13 @@ object Subscriptions {
                         fetchedAt = fetchedAt,
                         addedAt = item.optLong("addedAt", 0L),
                         // Entries stored before the PattNG seats
-                        // existed migrate to auto update on at
-                        // the standing 12 hour cadence.
+                        // existed migrate to auto update OFF
+                        // (Berim ruling: update only by button
+                        // unless the user turns the toggle on).
                         autoUpdate = if (item.has("autoUpdate")) {
-                            item.optBoolean("autoUpdate", true)
+                            item.optBoolean("autoUpdate", false)
                         } else {
-                            true
+                            false
                         },
                         updateIntervalMinutes = item
                             .optLong(

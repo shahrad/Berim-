@@ -349,7 +349,7 @@ public partial class MainWindow : Window
     private FontFamily? _rajdhaniBoldFont;
     private FontFamily? _rajdhaniFont;
     private static readonly FontFamily SegoeFont = new("Segoe UI");
-    // Platform sans bold road for Chinese and Russian, Android
+    // Platform sans bold road, Android
     // usesPlatformSans: Segoe UI Semibold is the Windows bold
     // display face of the platform sans, and its CJK fallback
     // lands on the bold YaHei face. Rajdhani carries no CJK or
@@ -579,8 +579,7 @@ public partial class MainWindow : Window
         IntPtr hwnd, int attribute, ref int value, int size);
 
     // Display face per language, Android shape: Persian wears
-    // Vazirmatn Bold, English Rajdhani Bold, Chinese and
-    // Russian the platform sans bold road. Same sizes and
+    // Vazirmatn Bold, English Rajdhani Bold. Same sizes and
     // weights everywhere, so no surface shifts.
     private FontFamily DisplayFont() => L10n.Language == L10n.Persian
         ? _vazirBoldFont ??= (FontFamily)FindResource("VazirBold")
@@ -590,7 +589,7 @@ public partial class MainWindow : Window
                 (FontFamily)FindResource("RajdhaniBold");
 
     // Android rajdhaniSemiBold spots: Rajdhani SemiBold in
-    // English, platform sans bold for Chinese and Russian,
+    // English,
     // Vazirmatn Medium in Persian, the exact Android face.
     private FontFamily SemiDisplayFont() =>
         L10n.Language == L10n.Persian
@@ -775,7 +774,7 @@ public partial class MainWindow : Window
 
     // Mnemonics ride Alt plus a Latin letter in every language:
     // the letter is the physical key position, so Persian,
-    // Chinese and Russian layouts keep the same road, and no
+    // No
     // visible underline ever deviates from the Android surface.
     // The window key road dispatches them per open overlay, so
     // a letter can mean Save in Settings and Saved in the
@@ -1231,11 +1230,16 @@ public partial class MainWindow : Window
             Hero.Palette = palette;
             Hero.Rtl = L10n.IsRtl;
             Hero.FontFamily = display;
+            // Berim connect words, shape unchanged: Let's go?
+            // before, On our way while connecting, Let's head
+            // back once connected (or jammed, where the tap
+            // still disconnects).
             Hero.Label = L10n.T(state.State switch
             {
-                ConnectionState.Connecting or ConnectionState.Connected
-                    or ConnectionState.Jammed => "Disconnect",
-                _ => "Connect",
+                ConnectionState.Connecting => "On our way",
+                ConnectionState.Connected
+                    or ConnectionState.Jammed => "Let's head back",
+                _ => "Let's go?",
             });
             Hero.StateLabel = L10n.T(state.State switch
             {
@@ -1278,7 +1282,7 @@ public partial class MainWindow : Window
                 CountryValueText.Text);
             SetAccess(CountryButton, "Alt+E",
                 L10n.T("Exit country. Tap to choose."));
-            SetText(FooterText, L10n.T("Made with love ♥️ in Iran"));
+            SetText(FooterText, L10n.T("Made by Sh.T with love ♥️ in Iran"));
             FitFooter();
             // Hidden panels do not rebuild on traffic ticks. Each
             // open handler renders its panel before showing it, and
@@ -2598,11 +2602,9 @@ public partial class MainWindow : Window
         }
         _settingsRowsLanguage = L10n.Language;
         LanguageRows.Children.Clear();
-        // Android picker order exact: Persian, English,
-        // Simplified Chinese, Russian, each named in its own
-        // language, L10n.Supported order.
-        foreach (var lang in new[] { L10n.Persian, L10n.English,
-                     L10n.Chinese, L10n.Russian })
+        // Picker order: Persian, English, each named in its
+        // own language, L10n.Supported order.
+        foreach (var lang in new[] { L10n.Persian, L10n.English })
         {
             var picked = lang;
             // Bundled flag drawings at the lion-and-sun box;
@@ -2611,9 +2613,7 @@ public partial class MainWindow : Window
             UIElement leading = FlagElement(lang switch
             {
                 L10n.Persian => "IR",
-                L10n.English => "GB",
-                L10n.Chinese => "CN",
-                _ => "RU",
+                _ => "GB",
             }, 34.5, 23);
             LanguageRows.Children.Add(RadioRow(L10n.NativeName(lang),
                 _stagedLanguage == lang,
@@ -3532,12 +3532,12 @@ public partial class MainWindow : Window
         ModeExplain.Text = L10n.T(
             "VPN covers the whole computer. Proxy only also sets the system proxy. SOCKS only serves the SOCKS proxy alone. All can share the SOCKS proxy on your local network while connected, set below. Mode and sharing apply at once; the port applies on the next connection.");
         LanExplain.Text = L10n.T(
-            "Other devices on this network, or on your hotspot, can use WayOut as their SOCKS proxy while connected. Tap the share button at the top for the QR. Applies at once while connected.");
+            "Other devices on this network, or on your hotspot, can use Berim as their SOCKS proxy while connected. Tap the share button at the top for the QR. Applies at once while connected.");
         KillSwitchToggle.Content = L10n.T("Kill switch");
         KillSwitchToggle.IsEnabled = _stagedMode == ConnectionMode.Tun;
         KillSwitchToggle.Opacity = KillSwitchToggle.IsEnabled ? 1 : 0.45;
         KillSwitchText.Text = L10n.T(
-            "Blocks other apps' traffic while WayOut searches or has failed, until you retry or disconnect. Split tunneling is off while this is on. Captive portal sign-in is blocked too. VPN mode only. Applies on the next connection.");
+            "Blocks other apps' traffic while Berim searches or has failed, until you retry or disconnect. Split tunneling is off while this is on. Captive portal sign-in is blocked too. VPN mode only. Applies on the next connection.");
         KillSwitchText.Opacity = KillSwitchToggle.Opacity;
         // Named Windows adaptation: Android Always-on VPN is
         // an operating system switch that keeps the VPN up and
@@ -3549,7 +3549,7 @@ public partial class MainWindow : Window
         // crashed app. The function stays.
         AlwaysOnToggle.Content = L10n.T("Always-on VPN");
         AlwaysOnText.Text = L10n.T(
-            "Windows starts WayOut when you sign in and connects it at once. This turns on Start on login and Connect on start together.");
+            "Windows starts Berim when you sign in and connects it at once. This turns on Start on login and Connect on start together.");
         RoutingExplain.Text = L10n.T(
             "Iranian and local sites and addresses open directly, and so does BitTorrent traffic. Ads are blocked, and UDP to port 443 is blocked. The rest goes through your connection. Changes apply on the next connection or exit switch.");
         RoutingToggle.Content = L10n.T("Routing");
@@ -3570,7 +3570,7 @@ public partial class MainWindow : Window
         ManualBypassFormatNote.Text = L10n.T(
             "One per line: an IP, a CIDR range, a domain or an SNI name. Prefixes: domain: full: keyword: regexp: geosite: geoip: ip: cidr: sni:. A pasted URL or host:port is read as its host, and *.example.com covers subdomains. For an international domain, use its punycode form (xn--...). Blank lines, # comments and duplicates are fine.");
         ManualBypassDirectNote.Text = L10n.T(
-            "These go direct, outside the tunnel, including any private or reserved address you add. Applies on the next connection or exit switch. Guests on your local network never use this list, and programs split tunneling leaves out already go direct. The kill switch still blocks traffic while WayOut searches or has failed.");
+            "These go direct, outside the tunnel, including any private or reserved address you add. Applies on the next connection or exit switch. Guests on your local network never use this list, and programs split tunneling leaves out already go direct. The kill switch still blocks traffic while Berim searches or has failed.");
         ManualBypassHintText.Text = ManualBypassHint;
         ManualBypassHintText.Visibility =
             ManualBypassBox.Text.Length == 0
@@ -3597,7 +3597,7 @@ public partial class MainWindow : Window
         SetAccess(DnsTestButton, "Alt+D", L10n.T("Test DNS"));
         if (_settingsOpen) BuildDnsDropdowns();
         SplitExplain.Text = L10n.T(
-            "Choose which apps use WayOut. Changes apply on the next connection.");
+            "Choose which apps use Berim. Changes apply on the next connection.");
         SplitToggle.Content = L10n.T("Split tunneling");
         SplitBypassToggle.Content = L10n.T("Bypass mode");
         SplitAppsTitle.Text = L10n.T("Apps");
@@ -4221,8 +4221,8 @@ public partial class MainWindow : Window
         var split = SplitToggle.IsChecked == true;
         var bypass = SplitBypassToggle.IsChecked == true;
         SplitNoteText.Text = L10n.T(bypass
-            ? "Selected apps skip WayOut and use your network directly."
-            : "Only selected apps use WayOut. Others use your network directly.");
+            ? "Selected apps skip Berim and use your network directly."
+            : "Only selected apps use Berim. Others use your network directly.");
         var dim = split ? 1 : 0.45;
         SplitBypassToggle.IsEnabled = split;
         SplitBypassToggle.Opacity = dim;
@@ -4698,7 +4698,7 @@ public partial class MainWindow : Window
         var userInfo = Convert.ToBase64String(
             System.Text.Encoding.UTF8.GetBytes(pair)).TrimEnd('=');
         return $"socks://{Uri.EscapeDataString(userInfo)}" +
-            $"@{host}:{state.SocksPort}#WayOut";
+            $"@{host}:{state.SocksPort}#Berim";
     }
 
     // Android share panel exact: the address stands on
@@ -4767,9 +4767,9 @@ public partial class MainWindow : Window
                 ConnectionState.Connected => "Ready to scan.",
                 ConnectionState.Disconnected or
                     ConnectionState.Error =>
-                    "WayOut is not connected. Connect first, then scan.",
+                    "Berim is not connected. Connect first, then scan.",
                 _ =>
-                    "WayOut is connecting. Wait for Connected, then scan.",
+                    "Berim is connecting. Wait for Connected, then scan.",
             });
         ShareStatusText.Visibility = ShareStatusText.Text.Length > 0
             ? Visibility.Visible : Visibility.Collapsed;
@@ -5118,8 +5118,6 @@ public partial class MainWindow : Window
         SetAccess(AboutGitHubButton, "Alt+G", L10n.T("GitHub"));
         SetAccess(AboutReleasesButton, "Alt+R",
             L10n.T("Releases"));
-        SetAccess(AboutTelegramButton, "Alt+T",
-            L10n.T("Telegram channel"));
         SetAccess(AboutUpdateButton, "Alt+U",
             L10n.T("Check for updates"));
         SetAccess(AboutUpstreamButton, "Alt+O",
@@ -5149,9 +5147,9 @@ public partial class MainWindow : Window
         _aboutSignature = signature;
         AboutPanelTitle.Text = L10n.T("About");
         AboutPanelTitle.FontFamily = display;
-        // Android version line exact: literal WayOut plus the
+        // Android version line exact: literal Berim plus the
         // version name, Detail variant, dp2 top padding.
-        AboutVersionText.Text = "WayOut " +
+        AboutVersionText.Text = "Berim " +
             UpdateCheck.CurrentVersion();
         var cardTop = new Thickness(0, ClientHeight * 0.014, 0, 0);
         AboutExplainCard.Margin = cardTop;
@@ -5161,11 +5159,11 @@ public partial class MainWindow : Window
         // Section labels: Label bold display primary; the
         // explanation label pads start dp2 bottom dp8, project
         // and provenance start dp18 bottom dp4, logical sides.
-        AboutTitle.Text = Spaced(L10n.T("ABOUT WAYOUT"));
+        AboutTitle.Text = Spaced(L10n.T("ABOUT BERIM"));
         AboutTitle.FontFamily = display;
         AboutTitle.Margin = new Thickness(2.3, 0, 0, 9.2);
         AboutText.Text = L10n.T(
-            "WayOut chains your configs through an Aether WARP MASQUE entry, so traffic reaches the exit config through the tunnel and never beside it. Pick a country, a saved exit, your own subscription, or let Automatic choose. The first config that answers and proves its exit serves, spares stay ready, and a stalled exit is switched without dropping the tunnel.");
+            "Berim chains your configs through an Aether WARP MASQUE entry, so traffic reaches the exit config through the tunnel and never beside it. Pick a country, a saved exit, your own subscription, or let Automatic choose. The first config that answers and proves its exit serves, spares stay ready, and a stalled exit is switched without dropping the tunnel.");
         // Donation card words, constant above the glow: the
         // same title and subtitle the old hidden row carried,
         // now always visible, heart badge and chevron in the
@@ -5174,7 +5172,7 @@ public partial class MainWindow : Window
         DonationCardTitle.Text = L10n.T("Support Me");
         DonationCardTitle.FontFamily = display;
         DonationCardSubtitle.Text = L10n.T(
-            "WayOut needs your love");
+            "Berim needs your love");
         // Heart stands physically left in every language,
         // RTL included (user order 2026-12-21): the card grid
         // is pinned LeftToRight in XAML, the badge spans both
@@ -5210,7 +5208,7 @@ public partial class MainWindow : Window
         DonationGradientBorder.BorderBrush =
             AlphaBrush(palette.OnPrimary, 89);
         SetName(AboutDonationCard, L10n.T("Support Me")
-            + ". " + L10n.T("WayOut needs your love"));
+            + ". " + L10n.T("Berim needs your love"));
         ProjectTitle.Text = Spaced(L10n.T("PROJECT AND UPDATES"));
         ProjectTitle.FontFamily = display;
         ProjectTitle.Margin = new Thickness(20.7, 0, 0, 4.6);
@@ -5225,13 +5223,6 @@ public partial class MainWindow : Window
             L10n.T("Download the latest builds"), external: true);
         SetName(AboutReleasesButton, L10n.T("Releases") + ". " +
             L10n.T("Download the latest builds"));
-        AboutTelegramButton.Content = AboutRowContent(
-            AboutShareIcon, L10n.T("Telegram channel"),
-            L10n.T("Discuss the app, report issues, request features"),
-            external: true);
-        SetName(AboutTelegramButton, L10n.T("Telegram channel")
-            + ". " + L10n.T(
-                "Discuss the app, report issues, request features"));
         var updateSubtitle = _updateChecking
             ? L10n.T("Checking...")
             : _updateStatusVersion.Length > 0
@@ -5334,7 +5325,7 @@ public partial class MainWindow : Window
 
     private void OnAboutGitHub(object sender, RoutedEventArgs e)
     {
-        if (!OpenUrl("https://github.com/justVisiting992/WayOut"))
+        if (!OpenUrl("https://github.com/shahrad/Berim-"))
         {
             _aboutTransientButton = AboutGitHubButton;
             _aboutTransientUntil = DateTime.UtcNow.AddSeconds(3.5);
@@ -5350,17 +5341,6 @@ public partial class MainWindow : Window
             _aboutTransientButton = AboutReleasesButton;
             _aboutTransientUntil = DateTime.UtcNow.AddSeconds(3.5);
             AboutReleasesButton.Content = L10n.T("Failed");
-            ArmTransientTimer();
-        }
-    }
-
-    private void OnAboutTelegram(object sender, RoutedEventArgs e)
-    {
-        if (!OpenUrl("https://t.me/WayOut_Proxy"))
-        {
-            _aboutTransientButton = AboutTelegramButton;
-            _aboutTransientUntil = DateTime.UtcNow.AddSeconds(3.5);
-            AboutTelegramButton.Content = L10n.T("Failed");
             ArmTransientTimer();
         }
     }
@@ -5418,7 +5398,7 @@ public partial class MainWindow : Window
         DonationBody.Children.Add(new TextBlock
         {
             Text = L10n.T(
-                "WayOut is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation."),
+                "Berim is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation."),
             FontSize = 16,
             LineHeight = 20,
             TextWrapping = TextWrapping.Wrap,
@@ -7618,7 +7598,7 @@ public partial class MainWindow : Window
         if (_app.Settings.FirstRunNoticeShown) return;
         ShowDialogue(
             L10n.T("First connection"),
-            L10n.T("The first tries can take longer. WayOut tests every way to find a way out, then downloads the config list and routing rules through the tunnel. One or two slow or failed first tries are normal."),
+            L10n.T("The first tries can take longer. Berim tests every way to find a way out, then downloads the config list and routing rules through the tunnel. One or two slow or failed first tries are normal."),
             L10n.T("Got it"), dismissed: dismissed);
         // Android writes the flag when the panel actually opens.
         _app.Settings.FirstRunNoticeShown = true;

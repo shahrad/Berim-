@@ -339,7 +339,7 @@ def pe_resources(data: bytes):
 def ico_payloads(ico: bytes):
     """{size: sha256} of the designed ICO entries."""
     if len(ico) < 6 or ico[:4] != b"\0\0\x01\0":
-        raise ValueError("WayOut.ico is not an ICO")
+        raise ValueError("Berim.ico is not an ICO")
     count = struct.unpack_from("<H", ico, 4)[0]
     out = {}
     for i in range(count):
@@ -386,7 +386,7 @@ def check_icon(data: bytes, label: str, want: dict):
         if got == want:
             return None
     return (f"verify-exe: {label} icon is not the designed "
-            f"WayOut.ico (sizes or payload hashes differ)")
+            f"Berim.ico (sizes or payload hashes differ)")
 
 
 def _version_strings(blob: bytes):
@@ -482,7 +482,7 @@ def check_version(data: bytes, label: str, version: str,
     strings = _version_strings(blob)
     for field, expected in (
             ("CompanyName", "justVisiting992"),
-            ("ProductName", "WayOut")):
+            ("ProductName", "Berim")):
         if strings.get(field) != expected:
             return (f"verify-exe: {label} {field} "
                     f"{strings.get(field)!r} is not {expected!r}")
@@ -517,7 +517,7 @@ def check_version(data: bytes, label: str, version: str,
         # OriginalFilename spelling .NET apphosts use, so
         # reading the .NET spelling here read empty forever.
         original = strings.get("OriginalFileName", "")
-        want_original = f"WayOut-{version}-{arch}-setup.exe"
+        want_original = f"Berim-{version}-{arch}-setup.exe"
         if original != want_original:
             return (f"verify-exe: {label} OriginalFileName "
                     f"{original!r} is not {want_original!r}")
@@ -532,7 +532,7 @@ def check_version(data: bytes, label: str, version: str,
 def designed_ico():
     path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..",
-        "src", "WayOut.App", "Assets", "WayOut.ico")
+        "src", "WayOut.App", "Assets", "Berim.ico")
     with open(path, "rb") as f:
         return ico_payloads(f.read())
 
@@ -662,7 +662,7 @@ def check_deps(names, read, arch):
     foreign-arch native library passes every file-presence
     check and dies at first launch, so it fails here.
     Resource (satellite) assets are not gated: packaging
-    trims satellites to en, ru and zh-Hans while deps.json
+    trims satellites to en while deps.json
     may still list locales that never shipped.
     Managed runtime dlls are not machine-checked: IL-only
     assemblies carry the I386 machine whatever the RID.
@@ -928,12 +928,12 @@ def check(names, read, arch, portable, version, signed=False,
     if problem:
         print(problem)
         return 1, 0
-    # Satellite folders: only en, ru, zh-Hans ship
+    # Satellite folders: only en ships
     # (SatelliteResourceLanguages in package-windows.ps1).
     for name in names:
         parts = name.split("/")
         if len(parts) == 2 and parts[1].endswith(".resources.dll"):
-            if parts[0] not in ("en", "ru", "zh-Hans"):
+            if parts[0] not in ("en",):
                 print(f"verify-exe: satellite folder {parts[0]} must not ship")
                 return 1, 0
     # Exactly one portable marker, at the root of the zip:
@@ -1060,7 +1060,7 @@ def check(names, read, arch, portable, version, signed=False,
     try:
         want_icon = designed_ico()
     except (OSError, ValueError) as ex:
-        print(f"verify-exe: designed WayOut.ico unreadable: {ex}")
+        print(f"verify-exe: designed Berim.ico unreadable: {ex}")
         return 1, 0
     for binary in ("WayOut.exe", "WayOut.Helper.exe"):
         data = read(binary)
@@ -1131,9 +1131,9 @@ def main() -> int:
         # the asset name must carry version and arch like
         # the zip name does.
         if os.path.basename(args.path) != \
-                f"WayOut-{args.version}-{args.arch}-setup.exe":
+                f"Berim-{args.version}-{args.arch}-setup.exe":
             print(f"verify-exe: setup name must be "
-                  f"WayOut-{args.version}-{args.arch}-setup.exe")
+                  f"Berim-{args.version}-{args.arch}-setup.exe")
             return 1
         with open(args.path, "rb") as f:
             data = f.read()
@@ -1143,7 +1143,7 @@ def main() -> int:
         try:
             want_icon = designed_ico()
         except (OSError, ValueError) as ex:
-            print(f"verify-exe: designed WayOut.ico unreadable: {ex}")
+            print(f"verify-exe: designed Berim.ico unreadable: {ex}")
             return 1
         problem = check_icon(data, "setup", want_icon) or \
             check_version(data, "setup", args.version,

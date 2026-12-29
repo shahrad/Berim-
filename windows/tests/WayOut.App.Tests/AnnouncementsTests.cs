@@ -64,8 +64,10 @@ public class AnnouncementsParseTests
         Assert.Equal("2026-12-20-note", entry.Id);
         Assert.Equal("سلام", entry.Body(isFa: true));
         Assert.Equal("Hello", entry.Body(isFa: false));
-        Assert.Equal("正文", entry.Body("zh"));
-        Assert.Equal("Текст", entry.Body("ru"));
+        // Berim shows Persian/English only: zh/ru fields parse
+        // but never show; asking for them reads English.
+        Assert.Equal("Hello", entry.Body("zh"));
+        Assert.Equal("Hello", entry.Body("ru"));
         Assert.Equal("https://example.com/page", entry.LinkUrl);
         Assert.Equal("باز کردن", entry.LinkLabel("fa"));
         Assert.Equal("0.9.17-beta", entry.MinVersion);
@@ -495,41 +497,38 @@ public class AnnouncementLanguageTests
         var entry = Entry("fa-title", "en-title", "zh-title", "ru-title");
         Assert.Equal("fa-title", entry.Title("fa"));
         Assert.Equal("en-title", entry.Title("en"));
-        Assert.Equal("zh-title", entry.Title("zh"));
-        Assert.Equal("ru-title", entry.Title("ru"));
+        // Removed languages read English, never zh/ru text.
+        Assert.Equal("en-title", entry.Title("zh"));
+        Assert.Equal("en-title", entry.Title("ru"));
     }
+
 
     [Fact]
     public void FallbackOrderIsCopied()
     {
-        // fa asks: fa, en, zh, ru.
+        // fa asks: fa, en. zh/ru text never stands in.
         Assert.Equal("en", Entry(titleEn: "en", titleZh: "zh").Title("fa"));
-        Assert.Equal("zh", Entry(titleZh: "zh", titleRu: "ru").Title("fa"));
-        Assert.Equal("ru", Entry(titleRu: "ru").Title("fa"));
-        // zh asks: zh, en, fa, ru.
+        Assert.Equal("", Entry(titleZh: "zh", titleRu: "ru").Title("fa"));
+        // Anything else asks English first: en, fa.
         Assert.Equal("en", Entry(titleFa: "fa", titleEn: "en").Title("zh"));
-        Assert.Equal("fa", Entry(titleFa: "fa", titleRu: "ru").Title("zh"));
-        // ru asks: ru, en, fa, zh. No Russian, English or
-        // Persian title: the Chinese title stands in, never
-        // blank while any title exists.
-        Assert.Equal("zh", Entry(titleZh: "zh").Title("ru"));
-        Assert.Equal("fa", Entry(titleFa: "fa", titleZh: "zh").Title("ru"));
-        // Anything else asks English first: en, fa, zh, ru.
+        Assert.Equal("fa", Entry(titleFa: "fa", titleRu: "ru").Title("ru"));
         Assert.Equal("fa", Entry(titleFa: "fa", titleZh: "zh").Title("de"));
-        Assert.Equal("zh", Entry(titleZh: "zh", titleRu: "ru").Title(null));
+        Assert.Equal("", Entry(titleZh: "zh", titleRu: "ru").Title(null));
         Assert.Equal("", Entry().Title("fa"));
     }
+
 
     [Fact]
     public void LanguageTagsNormalize()
     {
         var entry = Entry("fa-title", "en-title", "zh-title", "ru-title");
         Assert.Equal("fa-title", entry.Title("fa-IR"));
-        Assert.Equal("zh-title", entry.Title("zh_Hans"));
-        Assert.Equal("ru-title", entry.Title("RU-ru"));
+        Assert.Equal("en-title", entry.Title("zh_Hans"));
+        Assert.Equal("en-title", entry.Title("RU-ru"));
         Assert.Equal("en-title", entry.Title(""));
         Assert.Equal("en-title", entry.Title("  "));
     }
+
 
     [Fact]
     public void LanguageFallsBackToTheOther()
@@ -542,19 +541,19 @@ public class AnnouncementLanguageTests
     }
 
     [Fact]
-    public void ChineseAndRussianFieldsParseAndFallBack()
+    public void ChineseAndRussianFieldsParseButNeverShow()
     {
         var parsed = Announcements.Parse(
             "{\"announcements\":[{\"id\":\"note\"," +
             "\"title_zh\":\"标题\",\"body_zh\":\"正文\"," +
             "\"body_ru\":\"Текст\",\"body_en\":\"Body\"}]}");
         var entry = Assert.Single(parsed);
-        Assert.Equal("正文", entry.Body("zh"));
-        Assert.Equal("标题", entry.Title("zh"));
-        Assert.Equal("Текст", entry.Body("ru"));
-        Assert.Equal("标题", entry.Title("ru"));
+        Assert.Equal("Body", entry.Body("zh"));
+        Assert.Equal("", entry.Title("zh"));
+        Assert.Equal("Body", entry.Body("ru"));
         Assert.Equal("Body", entry.Body("fa"));
     }
+
 }
 
 public class AnnouncementExpiryAndVersionTests
@@ -1194,119 +1193,44 @@ public class AnnouncementPowerBlockTests
     }
 }
 
-public class BundledDonationMergeTests
+public class NoDonationAnnouncementTests
 {
+    // Berim carries no donation announcement; the bundled
+    // seed is the Android Coffee channel invite, and
+    // donation-action entries from cache or a remote file
+    // are filtered out of the queue.
     [Fact]
-    public void BundledEntryIsTheRemoteEntryWordForWord()
-    {
-        // The same entry announcements.json carries: every
-        // language, the gate, the delay and the action. A
-        // drift between bundle and file would show two
-        // different asks under one id.
-        var entry = Announcements.BundledDonation;
-        Assert.Equal("2026-12-21-support-wayout", entry.Id);
-        Assert.Equal(
-            Announcements.BundledDonationId, entry.Id);
-        Assert.Equal("از من حمایت کنید", entry.TitleFa);
-        Assert.Equal("Support Me", entry.TitleEn);
-        Assert.Equal("支持我", entry.TitleZh);
-        Assert.Equal("Поддержите меня", entry.TitleRu);
-        Assert.Equal(
-            "WayOut رایگان و مستقل است و یک توسعه‌دهنده آن را می‌سازد. زنده نگه داشتنش وقت و تلاش زیادی می‌خواهد. اگر به کارتان آمده، لطفاً کمک مالی را در نظر بگیرید.",
-            entry.BodyFa);
-        Assert.Equal(
-            "WayOut is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation.",
-            entry.BodyEn);
-        Assert.Equal(
-            "WayOut 免费且独立，由一位开发者制作。维护它需要很多时间和精力。如果它帮到了你，请考虑捐赠支持。",
-            entry.BodyZh);
-        Assert.Equal(
-            "WayOut бесплатный и независимый, его делает один разработчик. Поддерживать проект требует много времени и сил. Если он вам помог, пожалуйста, подумайте о пожертвовании.",
-            entry.BodyRu);
-        Assert.Equal("", entry.LinkUrl);
-        Assert.Null(entry.ExpiresAtMs);
-        Assert.Equal("", entry.MinVersion);
-        Assert.Equal("", entry.MaxVersion);
-        Assert.Equal(10, entry.MinSuccessfulConnections);
-        Assert.Equal(5, entry.DismissDelaySeconds);
-        Assert.Equal(AnnouncementAction.Donation, entry.Action);
-    }
-
-    [Fact]
-    public void MergeSeatsTheBundleNewestWhenAbsent()
+    public void BundledSeedIsAndroidCoffee()
     {
         Assert.Equal(
-            Announcements.BundledDonationId,
-            Assert.Single(
-                Announcements.WithBundledDonation(null)).Id);
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            Assert.Single(Announcements.WithBundledDonation(
-                Array.Empty<Announcement>())).Id);
+            new[] { "2026-12-29-android-coffee-telegram" },
+            Announcements.WithBundledDonation(null)
+                .Select(e => e.Id));
         var older = Announcements.Parse(
             "[{\"id\":\"older\",\"body_en\":\"x\"}]");
         Assert.Equal(
-            new[] { "older", Announcements.BundledDonationId },
+            new[] { "older", "2026-12-29-android-coffee-telegram" },
             Announcements.WithBundledDonation(older)
                 .Select(e => e.Id));
     }
 
     [Fact]
-    public void MergeLetsTheSameIdOverrideInPosition()
+    public void DonationEntriesAreFilteredOut()
     {
         var queue = Announcements.Parse(
             "[{\"id\":\"" + Announcements.BundledDonationId +
-            "\",\"body_en\":\"override words\"}," +
-            "{\"id\":\"newer\",\"body_en\":\"x\"}]");
-        var merged = Announcements.WithBundledDonation(queue);
+            "\",\"body_en\":\"support words\"," +
+            "\"action\":\"donation\"}," +
+            "{\"id\":\"newer\",\"body_en\":\"x\"}," +
+            "{\"id\":\"other-ask\",\"body_en\":\"y\"," +
+            "\"action\":\"donation\"}]");
         Assert.Equal(
-            new[]
-            {
-                Announcements.BundledDonationId, "newer",
-            },
-            merged.Select(e => e.Id));
-        Assert.Equal("override words", merged[0].BodyEn);
-        // Duplicate same-id entries stand as parsed; the
-        // bundle adds no third copy.
-        var duplicates = Announcements.Parse(
-            "[{\"id\":\"" + Announcements.BundledDonationId +
-            "\",\"body_en\":\"one\"},{\"id\":\"" +
-            Announcements.BundledDonationId +
-            "\",\"body_en\":\"two\"}]");
-        Assert.Equal(
-            2,
-            Announcements.WithBundledDonation(duplicates).Count);
-    }
-
-    [Fact]
-    public void MergeEvictsNothingAtTheParserCap()
-    {
-        var full = Announcements.Parse(
-            "[" + string.Join(",", Enumerable.Range(0, 20)
-                .Select(i =>
-                    "{\"id\":\"e" + i +
-                    "\",\"body_en\":\"x\"}")) +
-            "]");
-        var merged = Announcements.WithBundledDonation(full);
-        Assert.Equal(21, merged.Count);
-        Assert.Equal("e0", merged[0].Id);
-        Assert.Equal(
-            Announcements.BundledDonationId, merged[^1].Id);
-    }
-
-    [Fact]
-    public void BundledGateAndDismissalDecideShowing()
-    {
-        var merged = Announcements.WithBundledDonation(null);
+            new[] { "newer", "2026-12-29-android-coffee-telegram" },
+            Announcements.WithBundledDonation(queue)
+                .Select(e => e.Id));
         Assert.Null(Announcements.Eligible(
-            merged, Array.Empty<string>(), "1.0", 0, 9));
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            Announcements.Eligible(
-                merged, Array.Empty<string>(), "1.0", 0, 10)?.Id);
-        Assert.Null(Announcements.Eligible(
-            merged,
-            new[] { Announcements.BundledDonationId },
+            Announcements.WithBundledDonation(queue),
+            new[] { "newer", "2026-12-29-android-coffee-telegram" },
             "1.0", 0, 25));
     }
 }
@@ -1342,12 +1266,9 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.False(store.WelcomeSeen);
         Assert.Null(store.NextCheckAt);
         Assert.Empty(store.DismissedIds);
-        // The bundled donation entry stands in the merged
-        // queue from the first launch, gated at ten, so a
-        // fresh counter meets nothing yet.
-        var bundled = Assert.Single(store.CachedEntries);
-        Assert.Equal(
-            Announcements.BundledDonationId, bundled.Id);
+        // Berim bundles no announcement: a fresh store has an
+        // empty queue.
+        Assert.Empty(store.CachedEntries);
         Assert.Null(store.NextEligible("en", "1.0", Now));
     }
 
@@ -1573,80 +1494,48 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
         var reopened = Open();
-        // The fetched entry overrides the bundled copy with
-        // the same id: one copy stands, never two.
-        var entry = Assert.Single(reopened.CachedEntries);
-        Assert.Equal(
-            "WayOut needs your love", entry.BodyEn);
-        Assert.Equal(AnnouncementAction.Donation, entry.Action);
-        Assert.Equal(5, entry.DismissDelaySeconds);
-        Assert.Equal(10, entry.MinSuccessfulConnections);
+        // Berim filters donation announcements out of the
+        // queue, fetched or cached: nothing stands.
+        Assert.Empty(reopened.CachedEntries);
+        Assert.Null(reopened.NextEligible("en", "1.0", Now));
     }
 
     [Fact]
     public void LaunchGateReadsPreviousSessionsCount()
     {
-        // The updated install: ten proven connections in
-        // previous sessions, a persisted queue that predates
-        // the donation entry, and no fetch yet. The bundled
-        // entry stands at launch before any connect, newest
-        // in the merged queue, ahead of the older persisted
-        // invite, which drains after it. Nine connections:
-        // it waits. Dismissed in a previous session stays
-        // dismissed at launch, Support and Not now alike.
+        // The launch road: a persisted queue is offered before
+        // connecting, gated on the previous sessions' count.
+        // No bundled donation entry joins it in Berim.
         var telegram = "\"cached_announcements\":[{" +
             "\"id\":\"2026-12-18-telegram-channel-invite\"," +
             "\"body_en\":\"join\"," +
             "\"min_successful_connections\":5}]";
         Seed("{\"successful_connections\":10," + telegram + "}");
         var store = Open();
-        var entry = store.NextEligible("en", "1.0", Now);
-        Assert.Equal(
-            Announcements.BundledDonationId, entry?.Id);
-        Assert.Equal(AnnouncementAction.Donation, entry?.Action);
-        Assert.Equal(10, entry?.MinSuccessfulConnections);
-        Assert.Equal(5, entry?.DismissDelaySeconds);
-        Assert.Equal(
-            new[]
-            {
-                "2026-12-18-telegram-channel-invite",
-                Announcements.BundledDonationId,
-            },
-            store.CachedEntries.Select(e => e.Id));
-        Assert.True(store.Dismiss(
-            Announcements.BundledDonationId));
         Assert.Equal(
             "2026-12-18-telegram-channel-invite",
             store.NextEligible("en", "1.0", Now)?.Id);
-
-        // Past the gate with no persisted queue at all, the
-        // bundled entry still stands before connecting.
-        Seed("{\"successful_connections\":25}");
         Assert.Equal(
-            Announcements.BundledDonationId,
-            Open().NextEligible("fa", "1.0", Now)?.Id);
+            new[] { "2026-12-18-telegram-channel-invite" },
+            store.CachedEntries.Select(e => e.Id));
+        Seed("{\"successful_connections\":25}");
+        Assert.Null(Open().NextEligible("fa", "1.0", Now));
         Seed("{\"successful_connections\":9," + telegram + "}");
         Assert.Equal(
             "2026-12-18-telegram-channel-invite",
             Open().NextEligible("en", "1.0", Now)?.Id);
-        Seed("{\"successful_connections\":9}");
-        Assert.Null(Open().NextEligible("en", "1.0", Now));
-        Seed("{\"successful_connections\":10," +
-            "\"dismissed_ids\":[\"" +
-            Announcements.BundledDonationId + "\"]}");
+        Seed("{\"successful_connections\":4," + telegram + "}");
         Assert.Null(Open().NextEligible("en", "1.0", Now));
     }
+
 
     [Fact]
     public void MigrationPreservesCounterAndDismissals()
     {
-        // A store file an earlier version wrote, counter well
-        // past the gate, loads whole: counter, dismissed ids
-        // and welcome flag preserved exactly, the bundled
-        // entry merged over its queue, and the first mutation
-        // writes the same counter back. The bundled copy
-        // itself never enters the store file, so no older
-        // build's words can shadow a later build's bundle.
+        // A store file an earlier version wrote loads whole:
+        // counter, dismissed ids and welcome flag preserved
+        // exactly, and the first mutation writes the same
+        // counter back.
         Seed("{\"successful_connections\":17," +
             "\"dismissed_ids\":[\"old-note\"]," +
             "\"welcome_seen\":true," +
@@ -1659,10 +1548,10 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.True(store.WelcomeSeen);
         Assert.Equal(new[] { "old-note" }, store.DismissedIds);
         Assert.Equal(
-            Announcements.BundledDonationId,
+            "2026-12-18-telegram-channel-invite",
             store.NextEligible("en", "1.0", Now)?.Id);
         Assert.True(store.Dismiss(
-            Announcements.BundledDonationId));
+            "2026-12-18-telegram-channel-invite"));
         var reopened = Open();
         Assert.Equal(17, reopened.SuccessfulConnections);
         Assert.True(reopened.WelcomeSeen);
@@ -1670,12 +1559,10 @@ public sealed class AnnouncementStoreTests : IDisposable
             new[]
             {
                 "old-note",
-                Announcements.BundledDonationId,
+                "2026-12-18-telegram-channel-invite",
             },
             reopened.DismissedIds);
-        Assert.Equal(
-            "2026-12-18-telegram-channel-invite",
-            reopened.NextEligible("en", "1.0", Now)?.Id);
+        Assert.Null(reopened.NextEligible("en", "1.0", Now));
         using var doc = JsonDocument.Parse(
             File.ReadAllText(StorePath));
         Assert.Equal(
@@ -1683,21 +1570,15 @@ public sealed class AnnouncementStoreTests : IDisposable
             doc.RootElement
                 .GetProperty("successful_connections")
                 .GetInt32());
-        Assert.DoesNotContain(
-            doc.RootElement
-                .GetProperty("cached_announcements")
-                .EnumerateArray(),
-            item => item.GetProperty("id").GetString() ==
-                Announcements.BundledDonationId);
     }
 
+
     [Fact]
-    public void PersistedSameIdOverridesTheBundledEntry()
+    public void PersistedDonationEntryIsFilteredOut()
     {
-        // A queue fetched before the update already carries
-        // the entry, in the maintainer's later words: those
-        // words stand at launch, one copy, in queue position,
-        // and the bundled copy never resurrects beside them.
+        // A queue persisted by an older build may carry the
+        // upstream donation entry: Berim filters it out and
+        // the rest of the queue stands.
         Seed("{\"successful_connections\":10," +
             "\"cached_announcements\":[{" +
             "\"id\":\"" + Announcements.BundledDonationId +
@@ -1708,26 +1589,17 @@ public sealed class AnnouncementStoreTests : IDisposable
             "\"body_en\":\"after it\"}]}");
         var store = Open();
         Assert.Equal(
-            new[]
-            {
-                Announcements.BundledDonationId, "newer",
-            },
+            new[] { "newer" },
             store.CachedEntries.Select(e => e.Id));
-        Assert.True(store.Dismiss("newer"));
         Assert.Equal(
-            "persisted words",
+            "after it",
             store.NextEligible("en", "1.0", Now)?.BodyEn);
     }
 
+
     [Fact]
-    public async Task RemoteSameIdOverridesTheBundledEntry()
+    public async Task RemoteDonationEntryIsFilteredOut()
     {
-        // The fetch after connecting brings the same id in
-        // new words, regated and redelayed: the remote entry
-        // stands whole, the bundled copy gone, and it
-        // persists as the override for the next launch. The
-        // counter the update migrated is untouched by the
-        // fetch.
         Seed("{\"successful_connections\":10}");
         var store = Open();
         AnnouncementFetch fetch = _ => Task.FromResult<string?>(
@@ -1741,27 +1613,15 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        var entry = Assert.Single(store.CachedEntries);
-        Assert.Equal("remote words", entry.BodyEn);
-        Assert.Equal(3, entry.MinSuccessfulConnections);
-        Assert.Equal(2, entry.DismissDelaySeconds);
-        Assert.Equal(
-            "remote words",
-            store.NextEligible("en", "1.0", Now)?.BodyEn);
-        var reopened = Open();
-        Assert.Equal(10, reopened.SuccessfulConnections);
-        Assert.Equal(
-            "remote words",
-            Assert.Single(reopened.CachedEntries).BodyEn);
+        Assert.Empty(store.CachedEntries);
+        Assert.Null(store.NextEligible("en", "1.0", Now));
+        Assert.Equal(10, Open().SuccessfulConnections);
     }
 
+
     [Fact]
-    public async Task RemoteRegateRetiresTheBundledEntry()
+    public async Task RemoteDonationRegateStillFilteredOut()
     {
-        // The maintainer regates the same id past this
-        // machine's counter from the file: the override
-        // stands and the bundled copy, gate ten and all,
-        // never resurrects under it.
         Seed("{\"successful_connections\":10}");
         var store = Open();
         AnnouncementFetch fetch = _ => Task.FromResult<string?>(
@@ -1773,19 +1633,17 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        Assert.Single(store.CachedEntries);
+        Assert.Empty(store.CachedEntries);
         Assert.Null(store.NextEligible("en", "1.0", Now));
         Assert.Null(Open().NextEligible("en", "1.0", Now));
     }
 
+
     [Fact]
-    public async Task FetchWithoutTheEntryKeepsTheBundledOne()
+    public async Task FetchWithoutDonationEntryStandsAlone()
     {
-        // A fetched file with no donation entry does not
-        // silence the bundle: it merges newest over the
-        // fetched queue, shows first at the gate, drains to
-        // the fetched entry, and stands again next launch
-        // from the bundle alone until dismissed.
+        // A fetched file stands as fetched: no bundled entry
+        // merges over it in Berim.
         Seed("{\"successful_connections\":10}");
         var store = Open();
         AnnouncementFetch fetch = _ => Task.FromResult<string?>(
@@ -1795,21 +1653,15 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
         Assert.Equal(
-            new[] { "note", Announcements.BundledDonationId },
+            new[] { "note" },
             store.CachedEntries.Select(e => e.Id));
         Assert.Equal(
-            Announcements.BundledDonationId,
-            store.NextEligible("en", "1.0", Now)?.Id);
-        var reopened = Open();
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            reopened.NextEligible("en", "1.0", Now)?.Id);
-        Assert.True(reopened.Dismiss(
-            Announcements.BundledDonationId));
-        Assert.Equal(
             "note",
-            Open().NextEligible("en", "1.0", Now)?.Id);
+            store.NextEligible("en", "1.0", Now)?.Id);
+        Assert.True(Open().Dismiss("note"));
+        Assert.Null(Open().NextEligible("en", "1.0", Now));
     }
+
 
     [Fact]
     public void PersistedQueueReparsesAndDropsBrokenEntries()
@@ -1821,12 +1673,10 @@ public sealed class AnnouncementStoreTests : IDisposable
             "{\"id\":\"bad-delay\",\"body_en\":\"x\"," +
             "\"dismiss_delay_seconds\":61}]}");
         Assert.Equal(
-            new[] { "good", Announcements.BundledDonationId },
+            new[] { "good" },
             Open().CachedEntries.Select(e => e.Id));
         Seed("{\"cached_announcements\":\"not a list\"}");
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            Assert.Single(Open().CachedEntries).Id);
+        Assert.Empty(Open().CachedEntries);
     }
 
     [Fact]
@@ -1834,15 +1684,13 @@ public sealed class AnnouncementStoreTests : IDisposable
     {
         var store = Open();
         store.ReplaceCache(Announcements.Parse(
-            "[{\"id\":\"queued\",\"body_en\":\"x\"," +
-            "\"action\":\"donation\"}]"));
+            "[{\"id\":\"queued\",\"body_en\":\"x\"}]"));
         var entries = Open().CachedEntries;
         Assert.Equal(
-            new[] { "queued", Announcements.BundledDonationId },
+            new[] { "queued" },
             entries.Select(e => e.Id));
-        Assert.Equal(
-            AnnouncementAction.Donation, entries[0].Action);
     }
+
 
     [Fact]
     public async Task FetchSuccessStampsTheHourAndFillsCache()
@@ -1887,10 +1735,8 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
         Assert.Equal("new", store.NextEligible("en", "1.0", Now)?.Id);
-        // The fetched queue replaced the old one; the bundled
-        // entry merges over it, gated past this counter.
         Assert.Equal(
-            new[] { "new", Announcements.BundledDonationId },
+            new[] { "new" },
             store.CachedEntries.Select(e => e.Id));
     }
 
@@ -1903,11 +1749,8 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        // The broken file fetched an empty queue; the bundled
-        // entry alone stands in the merged queue, gated.
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            Assert.Single(store.CachedEntries).Id);
+        // The broken file fetched an empty queue.
+        Assert.Empty(store.CachedEntries);
         Assert.Null(store.NextEligible("en", "1.0", Now));
         Assert.Equal(Now.AddHours(1), store.NextCheckAt);
     }
@@ -1951,9 +1794,7 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Refused,
             await store.FetchIfDueAsync(fetch, Now));
         Assert.Equal(Now.AddMinutes(15), store.NextCheckAt);
-        Assert.Equal(
-            Announcements.BundledDonationId,
-            Assert.Single(store.CachedEntries).Id);
+        Assert.Empty(store.CachedEntries);
     }
 
     [Fact]

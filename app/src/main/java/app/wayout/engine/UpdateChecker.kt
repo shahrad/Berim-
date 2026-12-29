@@ -14,7 +14,8 @@ import java.net.URL
 /**
  * Update checker, copied from HWA Converter's UpdateChecker.kt and
  * adapted at the seams (named adaptations):
- * - Repository is justVisiting992/WayOut, User-Agent WayOut.
+ * - Repository is shahrad/Berim- (the Berim fork; upstream is
+ *   justVisiting992/WayOut), User-Agent Berim.
  * - No coroutines in WayOut: check() is blocking, callers run it on
  *   a background thread.
  * - Network road: HWA talks direct, its app has no tunnel. WayOut
@@ -87,7 +88,7 @@ sealed interface UpdateCheckResult {
 }
 
 object UpdateChecker {
-    const val REPO_URL = "https://github.com/justVisiting992/WayOut"
+    const val REPO_URL = "https://github.com/shahrad/Berim-"
     const val RELEASES_URL = "$REPO_URL/releases"
     // The list, not /releases/latest: latest excludes
     // prereleases, and beta releases are prereleases the
@@ -95,7 +96,7 @@ object UpdateChecker {
     // published releases are plenty to hold the highest
     // version, and the body stays small on Iranian data.
     private const val RELEASES_PATH =
-        "/repos/justVisiting992/WayOut/releases?per_page=10"
+        "/repos/shahrad/Berim-/releases?per_page=10"
     private const val MAX_BODY_BYTES = 1024 * 1024
     private val KNOWN_ABIS = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
@@ -367,7 +368,7 @@ object UpdateChecker {
             val response = SocksHttp.get(
                 socksPort, "api.github.com", RELEASES_PATH,
                 UpdateCheckPolicy.TUNNEL_TOTAL_TIMEOUT_MS,
-                userAgent = "WayOut",
+                userAgent = "Berim",
                 connectTimeoutMs = UpdateCheckPolicy.TUNNEL_CONNECT_TIMEOUT_MS,
             )
             if (response.body.length > MAX_BODY_BYTES) throw IOException("body too large")
@@ -396,7 +397,7 @@ object UpdateChecker {
         try {
             connection.connectTimeout = UpdateCheckPolicy.DIRECT_CONNECT_TIMEOUT_MS
             connection.readTimeout = UpdateCheckPolicy.DIRECT_READ_TIMEOUT_MS
-            connection.setRequestProperty("User-Agent", "WayOut")
+            connection.setRequestProperty("User-Agent", "Berim")
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             // The engine may have started while this check was
             // being set up: re-ask before any byte goes direct.

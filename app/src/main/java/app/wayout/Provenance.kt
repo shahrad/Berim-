@@ -20,6 +20,11 @@ import java.security.MessageDigest
  * same, because forks and their users are not punished.
  */
 object Provenance {
+    // Berim fork fields (FORKING.md): own name, own source,
+    // own signing key and endpoints. The upstream line below
+    // them is kept exactly, so ancestry stays visible.
+    const val FORK_NAME = "Berim"
+    const val FORK_SOURCE_URL = "https://github.com/shahrad/Berim-"
     const val UPSTREAM_NAME = "WayOut"
     const val SOURCE_URL = "https://github.com/justVisiting992/WayOut"
     const val LICENSE_ID = "AGPL-3.0-only"
@@ -30,12 +35,13 @@ object Provenance {
     // the real addresses. Nothing donation-shaped belongs in
     // the passport.
 
-    // Official release signing certificate, SHA-256. The same
-    // pin scripts/pins.env enforces before publishing and both
+    // Berim release signing certificate, SHA-256. The same
+    // pin scripts/pins.env enforces before publishing and the
     // READMEs publish, so the three can be checked against
-    // each other.
+    // each other. (Upstream WayOut builds carry a different
+    // key; that is the point of a fork passport.)
     const val OFFICIAL_CERT_SHA256 =
-        "b18406d4cdbc2b867b85dbdcbcc92dbd7b06c5254342b87b16f77bc8f4754df6"
+        "4cd623c01298494254ebb167003a56d22c3cdab9dadd6c21847415d2eab43cb0"
 
     /** Pure compare, unit-tested: case and separators ignored. */
     fun isOfficialCert(fingerprint: String?): Boolean {

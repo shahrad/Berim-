@@ -74,14 +74,12 @@ class BatteryRoadPolicyTest {
     fun launcherFrameBleedsToMaskEdge() {
         // Unit tests run from the app module directory in CI;
         // accept the repo root too so the check is honest in
-        // both. The frame is the background gradient bleeding
-        // to the 108dp canvas edge, cut by each launcher mask;
-        // there must be no fixed-inset ring vector, which is
-        // what clipped on Samsung and gapped on Xiaomi. The
-        // artwork plate spans 20.4..87.6dp (18.9% inset),
-        // larger than the 66dp safe-zone shrink, leaving
-        // about 2.4dp of frame at each side of the 72dp
-        // masked viewport on every launcher.
+        // both. Berim icon: the deep-teal background bleeds
+        // to the 108dp canvas edge, cut by each launcher mask,
+        // and the double chevron foreground carries its safe
+        // zone inside its own PNG, so no extra inset and no
+        // fixed-inset ring vector (what clipped on Samsung
+        // and gapped on Xiaomi upstream).
         val drawableDirs = listOf(
             File("src/main/res/drawable"),
             File("app/src/main/res/drawable"),
@@ -90,10 +88,9 @@ class BatteryRoadPolicyTest {
             ?: error("drawable dir not found from ${File(".").absolutePath}")
         assertFalse(File(dir, "ic_launcher_ring.xml").exists())
         val background = File(dir, "ic_launcher_background.xml").readText()
-        assertTrue(background.contains("#12C2C8"))
-        assertTrue(background.contains("#FF8A3D"))
+        assertTrue(background.contains("#0B2E2A"))
         val inset = File(dir, "ic_launcher_foreground_inset.xml").readText()
-        assertTrue(inset.contains("android:inset=\"18.9%\""))
+        assertTrue(inset.contains("android:inset=\"0%\""))
         val framed = File(dir, "ic_launcher_foreground_framed.xml").readText()
         assertFalse(framed.contains("ic_launcher_ring"))
         // Themed icons: every launcher that tints icons
@@ -103,7 +100,7 @@ class BatteryRoadPolicyTest {
         // themes the detailed artwork into mud instead.
         val mono = File(dir, "ic_launcher_monochrome_inset.xml").readText()
         assertTrue(mono.contains("@mipmap/ic_launcher_monochrome"))
-        assertTrue(mono.contains("android:inset=\"18.9%\""))
+        assertTrue(mono.contains("android:inset=\"0%\""))
         val anydpi = File(dir.parentFile, "mipmap-anydpi-v26")
         for (name in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
             assertTrue(File(anydpi, name).readText().contains("<monochrome"))

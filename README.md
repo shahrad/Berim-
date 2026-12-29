@@ -1,18 +1,22 @@
 <div align="center">
 
-[English 🇬🇧](README.md) · [<img src="docs/lion-and-sun-flag.svg" width="22" alt="Lion and sun flag"> پارسی](README.fa.md) · [简体中文 🇨🇳](README.zh-CN.md) · [Русский 🇷🇺](README.ru.md)
+[English 🇬🇧](README.md) · [<img src="docs/lion-and-sun-flag.svg" width="22" alt="Lion and sun flag"> پارسی](README.fa.md)
 
-<img src="docs/icon.png" width="128" alt="WayOut icon">
+<img src="docs/icon.png" width="128" alt="Berim icon">
 
-# WayOut
+# Berim
 
 **Seamless connection, one tap.**
+
+Berim adds a tools sheet (network test with recommendations,
+clean-IP scan, DNS finder, exit and leak check), copy-log, and
+manual-only subscription updates by default.
 
 A WARP entry over MASQUE, your proxy config chained behind it as the
 exit. The exit is never dialed directly. Everything passes through
 the entry first.
 
-[![Version](https://img.shields.io/badge/version-v0.9.20.2--beta-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/justVisiting992/WayOut/releases/tag/v0.9.20.2-beta)
+[![Version](https://img.shields.io/badge/version-v0.3.2--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.2-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -20,16 +24,16 @@ the entry first.
 ![Checked first](https://img.shields.io/badge/CHECKED--FIRST-THEN_SERVED-7B1FA2?style=for-the-badge&labelColor=404040)
 
 ![Android](https://img.shields.io/badge/Android-arm64--v8a_%2B_armeabi--v7a-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=404040)
-![Languages](https://img.shields.io/badge/LANGUAGES-ENGLISH_%C2%B7_PARSI_%C2%B7_ZH_%C2%B7_RU-1E88E5?style=for-the-badge&labelColor=404040)
+![Languages](https://img.shields.io/badge/LANGUAGES-ENGLISH_%C2%B7_PARSI-1E88E5?style=for-the-badge&labelColor=404040)
 ![Updates](https://img.shields.io/badge/UPDATES-VIA_GITHUB-FF9800?style=for-the-badge&labelColor=404040)
 
-**[⬇️ Download](#download) · [📸 Screenshots](#screenshots) · [✨ Features](#features) · [🔗 How it works](#how-it-works) · [⚠️ Good to know](#good-to-know) · [❤️ Support](#support) · [🙏 Built on](#built-on)**
+**[⬇️ Download](#download) · [✨ Features](#features) · [🔗 How it works](#how-it-works) · [⚠️ Good to know](#good-to-know) · [🙏 Built on](#built-on)**
 
 </div>
 
 ---
 
-Press connect. WayOut brings the entry up, loads the config list
+Press connect. Berim brings the entry up, loads the config list
 through the tunnel, checks configs in random order, and the first one
 that answers serves. If you picked a country, the exit country is
 proven before it serves. No config browsing, no picking by hand
@@ -43,8 +47,8 @@ unless you want to.
 
 <div align="center">
 
-<a href="https://github.com/justVisiting992/WayOut/releases/download/v0.9.20.2-beta/WayOut-v0.9.20.2-beta-arm64-v8a.apk"><img alt="Download WayOut v0.9.20.2-beta arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.9.20.2--beta-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/justVisiting992/WayOut/releases/download/v0.9.20.2-beta/WayOut-v0.9.20.2-beta-armeabi-v7a.apk"><img alt="Download WayOut v0.9.20.2-beta armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.9.20.2--beta-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.2-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.2-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
@@ -54,32 +58,23 @@ since 2015, and `armeabi-v7a` for older 32-bit ARM phones. If you
 are not sure, try arm64 first; it refuses to install on a phone
 that cannot run it, and then the armv7 one is yours. Android 10 is
 the floor for both: the bundled cores are built for it, so an older
-Android cannot install WayOut at all, armv7 or not. Older versions
+Android cannot install Berim at all, armv7 or not. Older versions
 live on the
-**[releases page](https://github.com/justVisiting992/WayOut/releases)**.
+**[releases page](https://github.com/shahrad/Berim-/releases)**.
 Updates install over the old version and keep your settings and saved
 WARP identity.
 
 Verify your download: every release APK is signed with the same
 certificate, SHA-256 fingerprint
-`b18406d4cdbc2b867b85dbdcbcc92dbd7b06c5254342b87b16f77bc8f4754df6`.
-Check it with `apksigner verify --print-certs WayOut-*.apk` from the
-Android SDK build-tools. A different fingerprint is not a WayOut
+`4cd623c01298494254ebb167003a56d22c3cdab9dadd6c21847415d2eab43cb0`.
+Check it with `apksigner verify --print-certs Berim-*.apk` from the
+Android SDK build-tools. A different fingerprint is not a Berim
 release.
 
 > [!CAUTION]
 > Do not clear the app data. That deletes the saved WARP identity,
 > and a fresh registration can be cut by the network.
 
-## <a id="screenshots"></a>📸 Screenshots
-
-| Dark | Light | AMOLED | پارسی |
-|:---:|:---:|:---:|:---|
-| <img src="docs/screenshots/01-main-dark.png" width="200"> | <img src="docs/screenshots/02-main-light.png" width="200"> | <img src="docs/screenshots/03-main-amoled.png" width="200"> | <img src="docs/screenshots/04-main-persian.png" width="200"> |
-
-| Exit country | IP cleanness | Speed test | Session steps |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/05-exit-country.png" width="200"> | <img src="docs/screenshots/06-ip-cleanness.png" width="200"> | <img src="docs/screenshots/07-speed-test.png" width="200"> | <img src="docs/screenshots/08-session-steps.png" width="200"> |
 
 ## <a id="features"></a>✨ Features
 
@@ -119,7 +114,7 @@ flowchart LR
    binding requests open the UDP flow, so a firewall that drops an
    unrecognised UDP flow after a dozen packets lets the whole flow
    through. If a road greets fine and then blackholes, while the
-   config list downloads or while configs are checked, WayOut
+   config list downloads or while configs are checked, Berim
    flips to the other carrier by itself and retries, a bounded
    number of rounds. The carrier that carried real received
    traffic leads next time, and a list that downloads whole
@@ -166,27 +161,13 @@ background.
 
 </details>
 
-## <a id="support"></a>❤️ Support Me
-
-WayOut is free and independent, made by one developer. Keeping it
-alive takes a lot of time and effort. If it helped you, please
-consider a donation.
-
-| Coin | Network | Address |
-|---|---|---|
-| USDT | TRC20 | `TM1af8sE86r61wqwpuicD46EK622FWDnut` |
-| USDT | BEP20 | `0xfbd156D521455C7438BB13112dDaEF7dD172a3e2` |
-| TON (GRAM) | TON | `UQDZaSqKVzSfV3LRy6zYwKjyaM02jKxVDFkvqFw-p4KH7Bp5` |
-
-Check the network before sending. Crypto sent on the wrong network
-can be lost for good.
 
 ## <a id="built-on"></a>🙏 Built on
 
-WayOut stands on proven work by others, copied and adapted with
+Berim stands on proven work by others, copied and adapted with
 credit:
 
-| Project | What WayOut takes from it |
+| Project | What Berim takes from it |
 |---|---|
 | [PattNG](https://github.com/patterniha/PattNG) by patterniha | Tunnel methods, config checking, routing and DNS system |
 | [Aether](https://github.com/CluvexStudio/Aether) by CluvexStudio, in patterniha's fork | The WARP MASQUE entry |
@@ -210,8 +191,8 @@ You need JDK 17 and the Android SDK (platform 35, build-tools
 needed.
 
 ```sh
-git clone https://github.com/justVisiting992/WayOut.git
-cd WayOut
+git clone https://github.com/shahrad/Berim-.git
+cd Berim-
 ./scripts/fetch-cores.sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
@@ -235,11 +216,19 @@ without the keystore stays unsigned on purpose.
 
 ## 📄 License
 
-WayOut is free software under the GNU Affero General Public License
+Berim is free software under the GNU Affero General Public License
 version 3. The full text is in the [`LICENSE`](LICENSE) file.
 
 <div align="center">
 
-**WayOut** · seamless connection, one tap · [⬆️ Back to top](#wayout)
+**Berim** · seamless connection, one tap · [⬆️ Back to top](#berim)
 
 </div>
+
+**Berim** is a fork of [WayOut](https://github.com/justVisiting992/WayOut)
+by justVisiting992, kept honest per [FORKING.md](FORKING.md): its own
+name, icon, package (`ir.azadnet.app`), signing key, update and
+announcement endpoints, with upstream attribution kept. Berim adds a
+tools sheet (network test with recommendations, clean-IP scan, DNS
+finder, exit and leak check), copy-log, and manual-only subscription
+updates by default. Everything else is WayOut's work.

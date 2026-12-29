@@ -68,17 +68,11 @@ public class ExactTabletTests
         Assert.Equal(64, settings.DismissedUpdateVersion.Length);
 
         Assert.Equal(
-            "WayOut 0.9.19-beta is on GitHub. You have 0.9.18-beta.",
+            "Berim 0.9.19-beta is on GitHub. You have 0.9.18-beta.",
             L10n.UpdateSubtitle("0.9.19-beta", "0.9.18-beta", L10n.English));
         Assert.Equal(
-            "WayOut 0.9.19-beta روی GitHub منتشر شده است. نسخهٔ شما 0.9.18-beta است.",
+            "Berim 0.9.19-beta روی GitHub منتشر شده است. نسخهٔ شما 0.9.18-beta است.",
             L10n.UpdateSubtitle("0.9.19-beta", "0.9.18-beta", L10n.Persian));
-        Assert.Equal(
-            "WayOut 0.9.19-beta 已发布到 GitHub。你当前是 0.9.18-beta 版。",
-            L10n.UpdateSubtitle("0.9.19-beta", "0.9.18-beta", L10n.Chinese));
-        Assert.Equal(
-            "WayOut 0.9.19-beta уже на GitHub. У вас 0.9.18-beta.",
-            L10n.UpdateSubtitle("0.9.19-beta", "0.9.18-beta", L10n.Russian));
         Assert.Equal("نسخهٔ 0.9.19-beta آمده است",
             L10n.VersionAvailable("0.9.19-beta", L10n.Persian));
 

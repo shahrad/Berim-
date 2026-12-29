@@ -1,6 +1,6 @@
 # Announcements
 
-WayOut can show a one-time dialogue on the main screen, like the
+Berim can show a one-time dialogue on the main screen, like the
 welcome dialogue, without a new release. The app reads
 `announcements.json` in the repository root after connecting,
 through the tunnel, at most once an hour, and keeps the fetched
@@ -31,7 +31,7 @@ announced. Never put anything private in it.
       "title_fa": "یادداشت همراه اول",
       "body_en": "On MCI, keep the app updated. The newest version handles the current filtering best.",
       "body_fa": "روی همراه اول، برنامه را به‌روز نگه دارید. تازه‌ترین نسخه با فیلترینگ کنونی بهتر کنار می‌آید.",
-      "link_url": "https://github.com/justVisiting992/WayOut/releases",
+      "link_url": "https://github.com/shahrad/Berim-/releases",
       "link_label_en": "Open releases",
       "link_label_fa": "باز کردن نسخه‌ها",
       "expires_at": "2026-12-31",

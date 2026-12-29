@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.release && 'wayout-release-windows' || format('wayout-{0}-{1}', github.workflow, github.sha) }}
+  group: ${{ inputs.release && 'berim-release-windows' || format('wayout-{0}-{1}', github.workflow, github.sha) }}
   cancel-in-progress: false
 
 jobs:
@@ -306,7 +306,7 @@ jobs:
       # Icon and font binaries are not in git, only base64 text:
       # icon under windows/assets/icon/, Vazirmatn chunks under
       # app/font/ at the repository root. WayOut.App.csproj names
-      # Assets\WayOut.ico as ApplicationIcon, Assets\WayOut.png
+      # Assets\Berim.ico as ApplicationIcon, Assets\Berim.png
       # and both Vazirmatn TTFs as Resources. Package-windows.ps1
       # decodes all of them, but it runs after the tests, and the
       # App test project builds WayOut.App, so without this step
@@ -368,7 +368,7 @@ jobs:
         shell: pwsh
         run: |
           $assets = Get-ChildItem windows/dist -File |
-            Where-Object { $_.Name -like 'WayOut-*-win-*' }
+            Where-Object { $_.Name -like 'Berim-*-win-*' }
           if (@($assets).Count -ne 4) {
             throw "expected 4 Windows assets, found $(@($assets).Count): $($assets.Name -join ', ')"
           }
@@ -408,12 +408,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $setups = @(Get-ChildItem windows/dist -File |
-            Where-Object { $_.Name -like 'WayOut-*-win-x64-setup.exe' })
+            Where-Object { $_.Name -like 'Berim-*-win-x64-setup.exe' })
           if ($setups.Count -ne 1) {
             throw "installer smoke: expected one win-x64 setup, found $($setups.Count)"
           }
           $setup = $setups[0]
-          if ($setup.Name -notmatch '^WayOut-(v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)-win-x64-setup\.exe$') {
+          if ($setup.Name -notmatch '^Berim-(v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)-win-x64-setup\.exe$') {
             throw "installer smoke: setup name carries no version: $($setup.Name)"
           }
           $assetVersion = $Matches[1]
@@ -653,9 +653,9 @@ jobs:
         with:
           name: wayout-windows
           path: |
-            windows/dist/WayOut-*-win-x64.zip
-            windows/dist/WayOut-*-win-arm64.zip
-            windows/dist/WayOut-*-win-x64-setup.exe
-            windows/dist/WayOut-*-win-arm64-setup.exe
+            windows/dist/Berim-*-win-x64.zip
+            windows/dist/Berim-*-win-arm64.zip
+            windows/dist/Berim-*-win-x64-setup.exe
+            windows/dist/Berim-*-win-arm64-setup.exe
             windows/dist/SHA256SUMS.txt
           if-no-files-found: error

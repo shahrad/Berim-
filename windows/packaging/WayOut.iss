@@ -1,4 +1,4 @@
-﻿; WayOut per-user installer, plan section 9. No admin for the app
+﻿; Berim per-user installer (internal project name WayOut), plan section 9. No admin for the app
 ; itself (helper elevation only at TUN time). Upgrades preserve
 ; config, learned memory, cache and the WARP identity because state
 ; lives in %LOCALAPPDATA%\WayOut, outside the install folder; this
@@ -44,26 +44,26 @@
 
 [Setup]
 AppId={{8F2C1A44-7B3E-4D2A-9E51-7A90C41D2B03}
-AppName=WayOut
+AppName=Berim
 AppVersion={#Version}
 AppPublisher=justVisiting992
-AppPublisherURL=https://github.com/justVisiting992/WayOut
-AppSupportURL=https://github.com/justVisiting992/WayOut/issues
+AppPublisherURL=https://github.com/shahrad/Berim-
+AppSupportURL=https://github.com/shahrad/Berim-/issues
 VersionInfoVersion={#NumericVersion}
 VersionInfoCompany=justVisiting992
-VersionInfoDescription=WayOut for Windows
+VersionInfoDescription=Berim for Windows
 ; Explicit version resource, no Inno defaults: verify-exe
 ; gates every field below in the produced setup exe, so a
 ; blank copyright or a default product version cannot ship.
 AppCopyright=Copyright justVisiting992, AGPL-3.0
 VersionInfoCopyright=Copyright justVisiting992, AGPL-3.0
-VersionInfoProductName=WayOut
+VersionInfoProductName=Berim
 VersionInfoProductVersion={#NumericVersion}
 VersionInfoTextVersion={#NumericVersion}
 VersionInfoProductTextVersion={#Version}
-VersionInfoOriginalFileName=WayOut-{#Version}-{#Arch}-setup.exe
-SetupIconFile=..\src\WayOut.App\Assets\WayOut.ico
-; Wizard artwork: the designed bird on the Obsidian surface
+VersionInfoOriginalFileName=Berim-{#Version}-{#Arch}-setup.exe
+SetupIconFile=..\src\WayOut.App\Assets\Berim.ico
+; Wizard artwork: the Berim mark on the Obsidian surface
 ; color, BMP so every compiler at the pin floor reads it.
 ; Back colors match the bitmap ground so scaling never
 ; shows a seam.
@@ -83,7 +83,7 @@ MinVersion={#MinWinVersion}
 PrivilegesRequired=lowest
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
-OutputBaseFilename=WayOut-{#Version}-{#Arch}-setup
+OutputBaseFilename=Berim-{#Version}-{#Arch}-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -142,15 +142,9 @@ SignToolRetryCount=2
 SignToolRetryDelay=5000
 #endif
 
-; Four installer languages, the app four. English is the
-; Inno default and the fallback. Russian and Simplified
-; Chinese are the official Inno translations (jrsoftware
-; issrc Files/Languages, 6.5.0+), vendored at languages/
-; like Persian below: the GitHub runner compiler does not
-; carry ChineseSimplified.isl, proven by the 2026-12-22
-; packaging failure, so compiler-bundled copies cannot be
-; trusted to exist. Their SHA-256 pins stand in
-; scripts/check-windows-static.py beside the Persian one.
+; Two installer languages, the app two: English and Persian
+; (Berim ships Persian and English only). English is the
+; Inno default and the fallback.
 ; Persian has no official Inno translation, so the founded
 ; unofficial file by Peyman Mohammadi (jrsoftware issrc,
 ; Files/Languages/Unofficial/Farsi.isl, 6.5.0+) is vendored
@@ -167,10 +161,8 @@ SignToolRetryDelay=5000
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "persian"; MessagesFile: "languages\Farsi.isl"
-Name: "chinesesimplified"; MessagesFile: "languages\ChineseSimplified.isl"
-Name: "russian"; MessagesFile: "languages\Russian.isl"
 
-; Every string this script itself shows, in all four
+; Every string this script itself shows, in both
 ; languages, through the founded [CustomMessages] road.
 ; Wizard chrome comes from the .isl files above; nothing
 ; user-visible is hardcoded English in [Tasks], [Run] or
@@ -178,29 +170,17 @@ Name: "russian"; MessagesFile: "languages\Russian.isl"
 ; Windows itself, the Inno documented limit.
 [CustomMessages]
 english.CreateDesktopShortcut=Create a desktop shortcut
-english.LaunchWayOut=Launch WayOut
-english.DowngradeRefused=WayOut %1 is already installed. This setup is older (%2) and will not downgrade it.
-english.StrandedRecovery=WayOut still has recovery state from a previous session (kill switch or system proxy). Uninstalling now could leave your connection blocked or your proxy pointing at WayOut.%nOpen WayOut once, let it recover, disconnect, quit WayOut, then uninstall.
-english.DataDeleteFailed=WayOut data could not be fully deleted. Some files remain in:%n%1%nDelete that folder by hand if you want it gone.
-english.KeepData=Keep your WayOut data (settings, learned memory and saved connection identity)?%nChoose Yes to keep it. This is the safe choice.
+english.LaunchBerim=Launch Berim
+english.DowngradeRefused=Berim %1 is already installed. This setup is older (%2) and will not downgrade it.
+english.StrandedRecovery=Berim still has recovery state from a previous session (kill switch or system proxy). Uninstalling now could leave your connection blocked or your proxy pointing at Berim.%nOpen Berim once, let it recover, disconnect, quit Berim, then uninstall.
+english.DataDeleteFailed=Berim data could not be fully deleted. Some files remain in:%n%1%nDelete that folder by hand if you want it gone.
+english.KeepData=Keep your Berim data (settings, learned memory and saved connection identity)?%nChoose Yes to keep it. This is the safe choice.
 persian.CreateDesktopShortcut=ایجاد میانبر روی دسکتاپ
-persian.LaunchWayOut=اجرای WayOut
-persian.DowngradeRefused=WayOut نسخه %1 هم‌اکنون نصب شده است. این نصب‌کننده قدیمی‌تر است (%2) و آن را به نسخه قدیمی‌تر برنمی‌گرداند.
-persian.StrandedRecovery=WayOut هنوز از جلسه قبلی وضعیت بازیابی دارد (قطع‌کنندهٔ اضطراری یا پروکسی سیستم). حذف آن در این وضعیت می‌تواند اتصال شما را مسدود نگه دارد یا پروکسی شما را همچنان به WayOut وصل نگه دارد.%nیک بار WayOut را باز کنید تا بازیابی انجام شود، اتصال را قطع کنید، از WayOut خارج شوید و سپس آن را حذف کنید.
-persian.DataDeleteFailed=داده‌های WayOut به‌طور کامل حذف نشدند. برخی فایل‌ها در این مسیر باقی مانده‌اند:%n%1%nاگر می‌خواهید کاملاً پاک شوند، آن پوشه را دستی حذف کنید.
-persian.KeepData=داده‌های WayOut شما نگه داشته شود (تنظیمات، حافظه آموخته‌شده و هویت اتصال ذخیره‌شده)؟%nبرای نگه داشتن آن‌ها «بله» را انتخاب کنید. این انتخاب امن است.
-chinesesimplified.CreateDesktopShortcut=创建桌面快捷方式
-chinesesimplified.LaunchWayOut=启动 WayOut
-chinesesimplified.DowngradeRefused=已安装 WayOut %1。此安装程序版本较旧（%2），不会降级。
-chinesesimplified.StrandedRecovery=WayOut 仍保留上次会话的恢复状态（防泄漏开关或系统代理）。现在卸载可能会让连接继续被阻断，或让代理仍指向 WayOut。%n请先打开一次 WayOut，让它完成恢复，然后断开连接、退出 WayOut，再进行卸载。
-chinesesimplified.DataDeleteFailed=WayOut 数据未能完全删除。部分文件仍留在：%n%1%n如需彻底清除，请手动删除该文件夹。
-chinesesimplified.KeepData=保留您的 WayOut 数据（设置、已学习的记忆和保存的连接身份）吗？%n选择“是”即可保留。这是最安全的选择。
-russian.CreateDesktopShortcut=Создать ярлык на рабочем столе
-russian.LaunchWayOut=Запустить WayOut
-russian.DowngradeRefused=WayOut %1 уже установлен. Этот установщик старше (%2) и не будет понижать версию.
-russian.StrandedRecovery=У WayOut всё ещё есть состояние восстановления от предыдущего сеанса (kill switch или системный прокси). Удаление сейчас может оставить соединение заблокированным или прокси по-прежнему указывающим на WayOut.%nОткройте WayOut один раз, дайте ему восстановиться, отключитесь, выйдите из WayOut, затем удалите его.
-russian.DataDeleteFailed=Данные WayOut не удалось удалить полностью. Некоторые файлы остались в:%n%1%nУдалите эту папку вручную, если хотите убрать её совсем.
-russian.KeepData=Сохранить ваши данные WayOut (настройки, выученную память и сохранённую личность подключения)?%nВыберите «Да», чтобы сохранить их. Это безопасный выбор.
+persian.LaunchBerim=اجرای Berim
+persian.DowngradeRefused=Berim نسخه %1 هم‌اکنون نصب شده است. این نصب‌کننده قدیمی‌تر است (%2) و آن را به نسخه قدیمی‌تر برنمی‌گرداند.
+persian.StrandedRecovery=Berim هنوز از جلسه قبلی وضعیت بازیابی دارد (قطع‌کنندهٔ اضطراری یا پروکسی سیستم). حذف آن در این وضعیت می‌تواند اتصال شما را مسدود نگه دارد یا پروکسی شما را همچنان به Berim وصل نگه دارد.%nیک بار Berim را باز کنید تا بازیابی انجام شود، اتصال را قطع کنید، از Berim خارج شوید و سپس آن را حذف کنید.
+persian.DataDeleteFailed=داده‌های Berim به‌طور کامل حذف نشدند. برخی فایل‌ها در این مسیر باقی مانده‌اند:%n%1%nاگر می‌خواهید کاملاً پاک شوند، آن پوشه را دستی حذف کنید.
+persian.KeepData=داده‌های Berim شما نگه داشته شود (تنظیمات، حافظه آموخته‌شده و هویت اتصال ذخیره‌شده)؟%nبرای نگه داشتن آن‌ها «بله» را انتخاب کنید. این انتخاب امن است.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopShortcut}"; Flags: unchecked
@@ -237,11 +217,11 @@ Type: files; Name: "{app}\mscordaccore_*.dll"
 Type: files; Name: "{app}\bin\xray\xray.exe"
 Type: files; Name: "{app}\bin\xray\geoip.dat"
 Type: files; Name: "{app}\bin\xray\geosite.dat"
-; Satellite folders: only en, ru and zh-Hans ship (verify-exe
-; gates the package). A folder left by an older runtime or a
-; wider satellite set must not survive an upgrade. Inno has no
+; Satellite folders: only en ships (verify-exe gates the
+; package). A folder left by an older runtime or a wider
+; satellite set must not survive an upgrade. Inno has no
 ; negative wildcard, so the known .NET satellite names are
-; listed; ru and zh-Hans are deliberately absent.
+; listed, ru and zh-Hans included: Berim ships neither.
 Type: filesandordirs; Name: "{app}\cs"
 Type: filesandordirs; Name: "{app}\de"
 Type: filesandordirs; Name: "{app}\es"
@@ -252,6 +232,8 @@ Type: filesandordirs; Name: "{app}\ko"
 Type: filesandordirs; Name: "{app}\pl"
 Type: filesandordirs; Name: "{app}\pt-BR"
 Type: filesandordirs; Name: "{app}\tr"
+Type: filesandordirs; Name: "{app}\ru"
+Type: filesandordirs; Name: "{app}\zh-Hans"
 Type: filesandordirs; Name: "{app}\zh-Hant"
 
 [UninstallRun]
@@ -273,13 +255,13 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "portable.txt,data\*"; Fla
 ; IconFilename explicit on both shortcuts: implicit shortcut
 ; icons ride the shell icon cache, and a stale power-symbol
 ; icon from an early build survived upgrades on the desktop
-; (user photo 2026-12-23). The exe carries the designed bird
+; (user photo 2026-12-23). The exe carries the Berim
 ; ICO at every size, verified by verify-exe.py hash gate.
-Name: "{autoprograms}\WayOut"; Filename: "{app}\WayOut.exe"; IconFilename: "{app}\WayOut.exe"
-Name: "{autodesktop}\WayOut"; Filename: "{app}\WayOut.exe"; IconFilename: "{app}\WayOut.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Berim"; Filename: "{app}\WayOut.exe"; IconFilename: "{app}\WayOut.exe"
+Name: "{autodesktop}\Berim"; Filename: "{app}\WayOut.exe"; IconFilename: "{app}\WayOut.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\WayOut.exe"; Description: "{cm:LaunchWayOut}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\WayOut.exe"; Description: "{cm:LaunchBerim}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 var

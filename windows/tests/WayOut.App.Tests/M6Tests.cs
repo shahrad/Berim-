@@ -498,9 +498,9 @@ public class UpdateCheckTests
         var releases = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.20-beta\",\"body\":\"## English\\n- x\"," +
             "\"html_url\":\"https://github.com/x\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.20-beta-arm64-v8a.apk\"}]}," +
+            "{\"name\":\"Berim-v0.9.20-beta-arm64-v8a.apk\"}]}," +
             "{\"tag_name\":\"v0.9.19-beta\",\"body\":\"\",\"html_url\":\"\"," +
-            "\"assets\":[{\"name\":\"WayOut-v0.9.19-beta-win-x64.zip\"}]}]");
+            "\"assets\":[{\"name\":\"Berim-v0.9.19-beta-win-x64.zip\"}]}]");
         var picked = UpdateCheck.PickNewer(releases, "v0.9.18-beta", "win-x64");
         Assert.Equal("0.9.19-beta", picked!.Version);
         Assert.Null(UpdateCheck.PickNewer(releases, "v0.9.19-beta", "win-x64"));
@@ -515,13 +515,13 @@ public class UpdateCheckTests
         var both = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.19-beta\",\"body\":\"\"," +
             "\"html_url\":\"\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.19-beta-win-x64.zip\"}," +
-            "{\"name\":\"WayOut-v0.9.19-beta-win-x64-setup.exe\"}]}]");
-        Assert.Equal("WayOut-v0.9.19-beta-win-x64.zip",
+            "{\"name\":\"Berim-v0.9.19-beta-win-x64.zip\"}," +
+            "{\"name\":\"Berim-v0.9.19-beta-win-x64-setup.exe\"}]}]");
+        Assert.Equal("Berim-v0.9.19-beta-win-x64.zip",
             UpdateCheck.PickNewer(
                 both, "v0.9.18-beta", "win-x64",
                 portable: true)!.UpdateAssetName);
-        Assert.Equal("WayOut-v0.9.19-beta-win-x64-setup.exe",
+        Assert.Equal("Berim-v0.9.19-beta-win-x64-setup.exe",
             UpdateCheck.PickNewer(
                 both, "v0.9.18-beta", "win-x64",
                 portable: false)!.UpdateAssetName);
@@ -530,7 +530,7 @@ public class UpdateCheckTests
         var setupOnly = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.19-beta\",\"body\":\"\"," +
             "\"html_url\":\"\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.19-beta-win-x64-setup.exe\"}]}]");
+            "{\"name\":\"Berim-v0.9.19-beta-win-x64-setup.exe\"}]}]");
         Assert.Null(UpdateCheck.PickNewer(
             setupOnly, "v0.9.18-beta", "win-x64",
             portable: true));
@@ -540,7 +540,7 @@ public class UpdateCheckTests
         var zipOnly = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.19-beta\",\"body\":\"\"," +
             "\"html_url\":\"\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.19-beta-win-x64.zip\"}]}]");
+            "{\"name\":\"Berim-v0.9.19-beta-win-x64.zip\"}]}]");
         Assert.Null(UpdateCheck.PickNewer(
             zipOnly, "v0.9.18-beta", "win-x64",
             portable: false));
@@ -552,7 +552,7 @@ public class UpdateCheckTests
         var stale = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.20-beta\",\"body\":\"\"," +
             "\"html_url\":\"https://example.com/evil\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.19-beta-win-x64.zip\"}]}]");
+            "{\"name\":\"Berim-v0.9.19-beta-win-x64.zip\"}]}]");
         Assert.Null(UpdateCheck.PickNewer(
             stale, "v0.9.18-beta", "win-x64"));
         Assert.Equal(UpdateCheck.ReleasesPage, stale[0].HtmlUrl);
@@ -567,8 +567,8 @@ public class UpdateCheckTests
             "[42,\"x\",{\"tag_name\":\"v0.9.20-beta\"," +
             "\"body\":\"a\u202Eb\",\"html_url\":\"\"," +
             "\"assets\":[\"junk\"," +
-            "{\"name\":\"WayOut-v0.9.20-beta-arm64-v8a.apk\"}," +
-            "{\"name\":\"WayOut-v0.9.20-beta-armeabi-v7a.apk\"}]}]");
+            "{\"name\":\"Berim-v0.9.20-beta-arm64-v8a.apk\"}," +
+            "{\"name\":\"Berim-v0.9.20-beta-armeabi-v7a.apk\"}]}]");
         Assert.Single(releases);
         Assert.DoesNotContain('\u202E', releases[0].Body);
         foreach (var portable in new[] { true, false })
@@ -586,13 +586,13 @@ public class UpdateCheckTests
         var releases = UpdateCheck.ParseReleases(
             "[{\"tag_name\":\"v0.9.20-beta\",\"body\":\"\"," +
             "\"html_url\":\"\",\"assets\":[" +
-            "{\"name\":\"WayOut-v0.9.20-beta-arm64-v8a.apk\"}," +
-            "{\"name\":\"WayOut-v0.9.20-beta-win-x64-setup.exe\"}]}]");
+            "{\"name\":\"Berim-v0.9.20-beta-arm64-v8a.apk\"}," +
+            "{\"name\":\"Berim-v0.9.20-beta-win-x64-setup.exe\"}]}]");
         var installed = UpdateCheck.Evaluate(
             releases, "v0.9.19-beta", "win-x64", portable: false);
         Assert.Equal(UpdateVerdict.Newer, installed.Verdict);
         Assert.Equal("0.9.20-beta", installed.Release!.Version);
-        Assert.Equal("WayOut-v0.9.20-beta-win-x64-setup.exe",
+        Assert.Equal("Berim-v0.9.20-beta-win-x64-setup.exe",
             installed.Release.UpdateAssetName);
         // Same release, portable road has no asset: no prompt.
         var portable = UpdateCheck.Evaluate(

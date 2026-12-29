@@ -1,8 +1,9 @@
-# WayOut for Windows
+# Berim for Windows
 
-Windows road of WayOut: Aether chained by checked-first exit configs
-from our own subscription list, seamless connection first, Persian, English, Simplified Chinese
-and Russian, native WPF. Same repo, same release: every version
+Windows road of Berim (بریم), a fork of
+[WayOut](https://github.com/justVisiting992/WayOut): Aether chained by checked-first exit configs
+from our own subscription list, seamless connection first, Persian and English,
+native WPF. Same repo, same release: every version
 release is meant to carry the Android APKs and the Windows assets
 together, built and published by GitHub Actions.
 
@@ -14,20 +15,20 @@ on a real Windows machine on a real Iranian road: first connect,
 TUN with kill switch, system proxy restore, LAN sharing, tray,
 Persian layout and the 12 MB upload proof are all device gates
 still owed. Signing is decided: self-signed like the Android APK,
-our own WayOut certificate, no certificate authority. The release
+the pinned self-signed certificate, no certificate authority. The release
 road refuses to ship an unsigned Windows asset, so Windows joins a
 release after the device proof.
 
 ## Download
 
 When a Windows asset ships, it will be on the
-[releases page](https://github.com/justVisiting992/WayOut/releases):
+[releases page](https://github.com/shahrad/Berim-/releases):
 
-- `WayOut-<version>-win-x64-setup.exe` / `-win-arm64-setup.exe`:
+- `Berim-<version>-win-x64-setup.exe` / `-win-arm64-setup.exe`:
   per-user installer for your architecture, no admin
   needed for the app itself. Upgrades keep your settings, learned
   memory and saved connection identity.
-- `WayOut-<version>-win-x64.zip` / `-win-arm64.zip`: portable.
+- `Berim-<version>-win-x64.zip` / `-win-arm64.zip`: portable.
   Extract and run; state stays in a `data` folder beside the exe.
 - Nothing extra to install: each package is self-contained and
   carries its own runtime, one copy shared by the app and its
@@ -42,7 +43,7 @@ itself yet.
 
 ## First run and SmartScreen
 
-Release builds are signed with our own self-signed WayOut
+Release builds are signed with the pinned self-signed
 certificate, the same road as the Android APK: no certificate
 authority vouches for us, by choice. Windows SmartScreen will
 therefore warn on first run and may call the publisher unknown.
@@ -75,13 +76,17 @@ page above.
   core is the x64 build, which Windows 11 on ARM runs emulated.
   That is stated plainly in the release notes until a real arm64
   device proves it.
-- Upgrading or uninstalling while WayOut runs: Setup asks you to
-  close WayOut first and never force-closes it. Quit from the
+- Upgrading or uninstalling while Berim runs: Setup asks you to
+  close Berim first and never force-closes it. Quit from the
   tray so TUN, the kill switch and the system proxy come down
   cleanly, then continue. Your settings and saved identity are
   kept either way.
 - The exe, installer, shortcut and tray carry the designed
-  WayOut bird icon; the package gate hashes the icon resources
+  Berim icon; the package gate hashes the icon resources
   inside every shipped exe against the designed artwork.
 
-License AGPL-3.0. Plan: WINDOWS-EXECUTION-PLAN.md.
+License AGPL-3.0. Berim is a fork of WayOut; upstream source:
+https://github.com/justVisiting992/WayOut (see ../NOTICE).
+Plan: WINDOWS-EXECUTION-PLAN.md.
+
+Made by Sh.T with love ♥️ in Iran

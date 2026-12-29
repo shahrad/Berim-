@@ -4191,7 +4191,7 @@ object Engine {
         ).trimEnd('=')
         val encoded = java.net.URLEncoder.encode(userInfo, Charsets.UTF_8.toString())
             .replace("+", "%20")
-        return "socks://$encoded@$ip:$port#WayOut"
+        return "socks://$encoded@$ip:$port#Berim"
     }
 
     /** LAN IPv4 of this phone for the shared SOCKS address, or null off LAN. */

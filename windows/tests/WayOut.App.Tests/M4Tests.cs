@@ -36,6 +36,12 @@ public class LanguageTests
     [InlineData(null, "en-US", "en")]
     [InlineData("en", "fa-IR", "en")]
     [InlineData("fa", "en-US", "fa")]
+    // Removed languages saved by an older build fall back to
+    // English, never to the system language.
+    [InlineData("ru", "fa-IR", "en")]
+    [InlineData("zh", "fa-IR", "en")]
+    [InlineData(null, "ru-RU", "en")]
+    [InlineData(null, "zh-CN", "en")]
     public void SavedChoiceWinsBothDirections(string? saved, string system, string expected) =>
         Assert.Equal(expected, L10n.ResolveLanguage(saved, system));
 }

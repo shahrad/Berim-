@@ -72,8 +72,8 @@ public partial class App : Application
             // silent crash with no log line.
             LogError("startup", ex);
             MessageBox.Show(
-                L10n.T("WayOut could not start.") + "\n\n" + ex.Message,
-                "WayOut", MessageBoxButton.OK, MessageBoxImage.Error);
+                L10n.T("Berim could not start.") + "\n\n" + ex.Message,
+                "Berim", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

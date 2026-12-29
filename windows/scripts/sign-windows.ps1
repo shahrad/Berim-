@@ -231,8 +231,8 @@ try {
     foreach ($attempt in 1..3) {
       & $signtool.FullName sign /sha1 $script:pin /s My `
         /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 `
-        /d "WayOut" `
-        /du "https://github.com/justVisiting992/WayOut/releases" `
+        /d "Berim" `
+        /du "https://github.com/shahrad/Berim-/releases" `
         $file
       if ($LASTEXITCODE -eq 0) { $signed = $true; break }
       if ($attempt -lt 3) { Start-Sleep -Seconds (5 * $attempt) }

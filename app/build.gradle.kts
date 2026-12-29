@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.Properties
 import javax.imageio.ImageIO
 import java.util.zip.ZipInputStream
 
@@ -53,14 +54,20 @@ fun writeIfChanged(target: File, bytes: ByteArray) {
 // and scripts/verify-apk.sh read this base, so it is the one
 // number a version bump edits, past both offsets of the last
 // release.
-val baseVersionCode = 34
+// Berim fork: base 20, so arm64-v8a ships versionCode 21
+// and armeabi-v7a 22, above 0.3.0-berim (11/12) so this
+// build installs over it.
+val baseVersionCode = 30
 
 android {
     namespace = "app.wayout"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.wayout"
+        // Berim fork package. The namespace stays app.wayout:
+        // it is only the code/R namespace, and renaming it
+        // would churn every file for no user-visible gain.
+        applicationId = "ir.azadnet.app"
         // Android 10 floor, set by the bundled cores, not by
         // the Kotlin code: the Aether, AndroidLibXrayLite
         // (libgojni.so) and Zeptun native libraries carry
@@ -76,7 +83,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = baseVersionCode
-        versionName = "0.9.20.2-beta"
+        versionName = "0.3.2-berim"
         // Log header truth: exact build and core versions,
         // read from the one pins file and the CI commit, so
         // an exported log names its build without guessing.
@@ -180,12 +187,34 @@ android {
     // variables. Without that file, every local build, the release
     // build type stays unsigned instead of failing, and debug builds
     // are never affected.
+    // Berim local signing: a gitignored local-signing.properties
+    // at the repo root (storeFile, storePassword, keyAlias,
+    // keyPassword) lets a developer machine sign debug and
+    // release with the fixed Berim key, so local builds install
+    // over each other and over the previous Berim app. CI never
+    // sees that file and keeps the secret-env road below; the
+    // file itself must never be committed (see .gitignore).
+    val localSigningFile = rootProject.file("local-signing.properties")
+    val localSigning = if (localSigningFile.isFile) {
+        Properties().apply {
+            localSigningFile.inputStream().use { load(it) }
+        }
+    } else {
+        null
+    }
+    fun localSigningValue(name: String): String? =
+        localSigning?.getProperty(name)?.takeIf { it.isNotBlank() }
+
     signingConfigs {
         create("release") {
-            storeFile = file("release.keystore")
+            val localStore = localSigningValue("storeFile")
+            storeFile = if (localStore != null) file(localStore) else file("release.keystore")
             storePassword = System.getenv("KEYSTORE_PASSWORD")
+                ?: localSigningValue("storePassword")
             keyAlias = System.getenv("KEY_ALIAS")
+                ?: localSigningValue("keyAlias")
             keyPassword = System.getenv("KEY_PASSWORD")
+                ?: localSigningValue("keyPassword")
         }
     }
 
@@ -198,16 +227,23 @@ android {
     buildTypes {
         getByName("debug") {
             isMinifyEnabled = false
+            // With local signing present, debug builds carry
+            // the Berim key too: one identity for every local
+            // build, install-over always works. Without it,
+            // the platform debug key stands, as in CI.
+            if (localSigning != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         getByName("release") {
-            if (file("release.keystore").exists()) {
+            if (file("release.keystore").exists() || localSigning != null) {
                 signingConfig = signingConfigs.getByName("release")
                 val missingSigningEnv = listOf(
                     "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD",
                 ).filter { System.getenv(it).isNullOrBlank() }
                 if (missingSigningEnv.isNotEmpty()) {
                     logger.warn(
-                        "WayOut: app/release.keystore exists but " +
+                        "Berim: app/release.keystore exists but " +
                             missingSigningEnv.joinToString() +
                             " is not set, so release signing will fail.",
                     )
@@ -215,13 +251,13 @@ android {
             } else {
                 // Loud, not silent: a release APK from this
                 // tree is unsigned and cannot update an
-                // installed signed WayOut. Debug and test
+                // installed signed Berim. Debug and test
                 // builds still run; only the release shape
                 // carries this warning.
                 logger.warn(
-                    "WayOut: app/release.keystore is missing, so the " +
+                    "Berim: app/release.keystore is missing, so the " +
                         "release build type is UNSIGNED. Do not ship " +
-                        "its APK as a WayOut release.",
+                        "its APK as a Berim release.",
                 )
             }
             isMinifyEnabled = false

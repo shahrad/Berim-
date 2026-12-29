@@ -1318,7 +1318,7 @@ object SpeedTest {
             val head = buildString {
                 append("$method ${pathOf(url)} HTTP/1.1\r\n")
                 append("Host: $hostHeader\r\n")
-                append("User-Agent: WayOut\r\n")
+                append("User-Agent: Berim\r\n")
                 append("Accept: */*\r\n")
                 append("Accept-Encoding: identity\r\n")
                 if (bodyBytes != null) {

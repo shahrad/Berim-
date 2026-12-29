@@ -23,14 +23,19 @@ public sealed record ProvenanceInfo(
 
 public static class Provenance
 {
+    // Berim fork fields: own name and source. The upstream
+    // line below stays exact, so ancestry remains visible.
+    public const string ForkName = "Berim";
+    public const string ForkSourceUrl =
+        "https://github.com/shahrad/Berim-";
     public const string UpstreamName = "WayOut";
     public const string SourceUrl =
         "https://github.com/justVisiting992/WayOut";
     public const string LicenseId = "AGPL-3.0-only";
 
-    // Donation destinations live in Donations.cs, behind the
-    // About donation card. Provenance states signing facts
-    // only and carries no donation road of its own.
+    // Berim shows no donation card or announcement; the
+    // upstream Donations.cs code stays internal and
+    // unreachable. Provenance states signing facts only.
 
     // Public pin from scripts/pins.env, verified after signing in
     // CI. This is the self-signed WayOut certificate, like the APK.

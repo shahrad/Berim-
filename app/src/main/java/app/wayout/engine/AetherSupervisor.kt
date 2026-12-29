@@ -2894,7 +2894,7 @@ object AetherSupervisor {
             env["AETHER_WG_CONFIG"] = File(workDir, "aether-wg.toml").absolutePath
             env["HOME"] = workDir.absolutePath
             env["TMPDIR"] = context.cacheDir.absolutePath
-            env["WAYOUT_AETHER_OWNER"] = android.os.Process.myPid().toString()
+            env["BERIM_AETHER_OWNER"] = android.os.Process.myPid().toString()
             LivingLog.log(
                 "ENTRY", "aether spawn",
                 mapOf(
@@ -3763,7 +3763,7 @@ object AetherSupervisor {
         val owner = runCatching {
             File(entry, "environ").readBytes().decodeToString()
                 .split('\u0000')
-                .firstOrNull { it.startsWith("WAYOUT_AETHER_OWNER=") }
+                .firstOrNull { it.startsWith("BERIM_AETHER_OWNER=") }
                 ?.substringAfter('=')?.toIntOrNull()
         }.getOrNull()
         // Unreadable owner (older build, permission) still

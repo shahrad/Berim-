@@ -94,8 +94,10 @@ import app.wayout.engine.GpsSpoof
 import app.wayout.engine.GpsSpoofPolicy
 import app.wayout.engine.LanSharingPolicy
 import app.wayout.engine.LivingLog
+import app.wayout.engine.LogExport
 import app.wayout.engine.ManualRouting
 import app.wayout.engine.NarrationStep
+import app.wayout.engine.NetworkTools
 import app.wayout.engine.SavedExits
 import app.wayout.engine.SpeedTest
 import app.wayout.engine.Subscriptions
@@ -451,6 +453,7 @@ class MainActivity : Activity() {
     /** Restarts the connections tick after a stop, while its sheet stands. */
     private var connectionsTickRestart: (() -> Unit)? = null
     private var cleannessSheetOpen = false
+    private var toolsSheetOpen = false
     private var addSubscriptionOpen = false
     // Overlay preservation (user order 2026-12-16): every open
     // menu registers a capture lambda; on a configuration
@@ -537,6 +540,7 @@ class MainActivity : Activity() {
                 OverlayKind.HISTORY -> showHistorySheet()
                 OverlayKind.SPEED -> showSpeedTestSheet()
                 OverlayKind.CLEANNESS -> showCleannessSheet()
+                OverlayKind.TOOLS -> showToolsSheet()
                 OverlayKind.ALWAYS_ON -> showAlwaysOnDialog()
             }
         }
@@ -1278,7 +1282,7 @@ class MainActivity : Activity() {
         // stays; the size gives, not the words.
         titleColumn.addView(
             TextView(this).apply {
-                text = "WayOut"
+                text = "Berim"
                 textSize = ts(DesignTokens.Type.Wordmark)
                 typeface = wordmarkFont
                 letterSpacing = DesignTokens.Type.WordmarkSpacing
@@ -1310,6 +1314,27 @@ class MainActivity : Activity() {
         headerRow.addView(
             titleColumn,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        // Tools button (Berim fork): network test, clean IP,
+        // DNS finder and exit check, same rounded square as
+        // its neighbours.
+        val toolsButton = ImageView(this).apply {
+            setImageResource(R.drawable.ic_tools)
+            setColorFilter(palette.onSurface)
+            contentDescription = L10n.t("Tools")
+            setPadding(mainBox() / 4, mainBox() / 4, mainBox() / 4, mainBox() / 4)
+            background = RippleDrawable(
+                ColorStateList.valueOf(rippleOf(palette.onSurface)),
+                rounded(palette.surfaceContainer, DesignTokens.Radius.Chip + 4, palette.outlineVariant),
+                rounded(Color.WHITE, DesignTokens.Radius.Chip + 4),
+            )
+            setHapticClickListener { showToolsSheet() }
+        }
+        addPressScale(toolsButton)
+        headerRow.addView(
+            toolsButton,
+            LinearLayout.LayoutParams(mainBox(), mainBox())
+                .apply { marginEnd = layoutDp(8) },
         )
         // Share proxy button, another rounded square at the left
         // side of the About button (user order 2026-12-12), same
@@ -2170,7 +2195,7 @@ class MainActivity : Activity() {
         // transparent navigation bar. On a narrow window or at
         // a large font scale the sentence shrinks a little
         // instead of wrapping or pushing the flag off the row.
-        val footerText = L10n.t("Made with love ♥️ in Iran")
+        val footerText = L10n.t("Made by Sh.T with love ♥️ in Iran")
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -4053,7 +4078,7 @@ class MainActivity : Activity() {
         // outlineVariant hairline while off.
         when {
             heroConnected -> {
-                heroKey.setLabel("Disconnect")
+                heroKey.setLabel("Let's head back")
                 if (heroKey.contentDescription != L10n.t("Disconnect")) heroKey.contentDescription = L10n.t("Disconnect")
                 heroKey.setVisual(
                     palette.primary, palette.primaryPressed, palette.onPrimary,
@@ -4064,7 +4089,7 @@ class MainActivity : Activity() {
             heroConnecting -> {
                 // The key reads the action it now offers, instantly:
                 // a connect press reads Disconnect while connecting.
-                heroKey.setLabel("Disconnect")
+                heroKey.setLabel("On our way")
                 if (heroKey.contentDescription != L10n.t("Connecting. Tap to disconnect.")) heroKey.contentDescription = L10n.t("Connecting. Tap to disconnect.")
                 // No narrow ring around the key while connecting
                 // (user order, 2026-12-16): the dedicated gauge
@@ -4078,7 +4103,7 @@ class MainActivity : Activity() {
                 setGlow(palette.secondary, animate = true)
             }
             heroFailed -> {
-                val heldLabel = if (blockingHoldSnapshot) "Disconnect" else "Connect"
+                val heldLabel = if (blockingHoldSnapshot) "Let's head back" else "Let's go?"
                 heroKey.setLabel(heldLabel)
                 if (heroKey.contentDescription != L10n.t(heldLabel)) heroKey.contentDescription = L10n.t(heldLabel)
                 heroKey.setVisual(
@@ -4088,7 +4113,7 @@ class MainActivity : Activity() {
                 setGlow(palette.error, animate = true)
             }
             else -> {
-                heroKey.setLabel("Connect")
+                heroKey.setLabel("Let's go?")
                 if (heroKey.contentDescription != L10n.t("Connect")) heroKey.contentDescription = L10n.t("Connect")
                 heroKey.setVisual(
                     palette.primary, palette.primaryPressed, palette.onPrimary,
@@ -6742,15 +6767,15 @@ class MainActivity : Activity() {
             val guideCard = guideCard(guide)
             val status = when {
                 address == null && phase == Engine.Phase.CONNECTED ->
-                    "WayOut is connected."
+                    "Berim is connected."
                 address == null &&
                     (phase == Engine.Phase.OFF || phase == Engine.Phase.FAILED) ->
-                    "WayOut is not connected. Connect first."
-                address == null -> "WayOut is connecting."
+                    "Berim is not connected. Connect first."
+                address == null -> "Berim is connecting."
                 phase == Engine.Phase.CONNECTED -> "Ready to scan."
                 phase == Engine.Phase.OFF || phase == Engine.Phase.FAILED ->
-                    "WayOut is not connected. Connect first, then scan."
-                else -> "WayOut is connecting. Wait for Connected, then scan."
+                    "Berim is not connected. Connect first, then scan."
+                else -> "Berim is connecting. Wait for Connected, then scan."
             }
             guideCard.addView(TextView(this).apply {
                 text = L10n.t(status)
@@ -6978,8 +7003,14 @@ class MainActivity : Activity() {
             unregisterOverlay(OverlayKind.ABOUT)
         }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            contentDescription = "Berim"
+        }, LinearLayout.LayoutParams(dp(72), dp(72)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+        })
         content.addView(TextView(this).apply {
-            text = L10n.isolate("WayOut " + BuildConfig.VERSION_NAME)
+            text = L10n.isolate("Berim " + BuildConfig.VERSION_NAME)
             gravity = Gravity.START
             textSize = DesignTokens.Type.Detail
             setTextColor(palette.onSurfaceVariant)
@@ -7015,9 +7046,9 @@ class MainActivity : Activity() {
             )
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
-        explanation.addView(sectionLabel("ABOUT WAYOUT"))
+        explanation.addView(sectionLabel("ABOUT BERIM"))
         explanation.addView(TextView(this).apply {
-            text = L10n.t("WayOut chains your configs through an Aether WARP " +
+            text = L10n.t("Berim chains your configs through an Aether WARP " +
                 "MASQUE entry, so traffic reaches the exit config " +
                 "through the tunnel and never beside it. Pick a " +
                 "country, a saved exit, your own subscription, or " +
@@ -7030,22 +7061,6 @@ class MainActivity : Activity() {
             setLineSpacing(0f, 1.25f)
         })
         content.addView(explanation, topMarginParams())
-
-        // The donation card (user order 2026-12-21): always
-        // visible, directly under the explanation and above
-        // Project and Updates, the one saturated flowing card
-        // in the panel. Its glow freezes the moment About
-        // starts leaving and while the donation dialogue
-        // covers it; detach freezes it too (DonationCardView).
-        val donation = donationCard { showDonationDialog() }
-        aboutDonationCard = donation
-        session.addOnDismissStarted { donation.stopGlow() }
-        session.addOnDismissed {
-            if (aboutDonationCard === donation) {
-                aboutDonationCard = null
-            }
-        }
-        content.addView(donation, topMarginParams())
 
         val links = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -7071,13 +7086,9 @@ class MainActivity : Activity() {
                 aboutExternalIcon(),
             ) { openExternal(UpdateChecker.RELEASES_URL) },
         )
-        links.addView(
-            aboutRow(
-                R.drawable.ic_share, "Telegram channel",
-                "Discuss the app, report issues, request features",
-                aboutExternalIcon(),
-            ) { openExternal("https://t.me/WayOut_Proxy") },
-        )
+        // No Telegram row in Berim: the upstream channel is
+        // WayOut's, and a fork does not reuse the channel
+        // identity (FORKING.md).
         val checkRow = aboutRow(
             R.drawable.ic_system_update, "Check for updates",
             updateStatus ?: "Check GitHub for a newer version",
@@ -7147,10 +7158,10 @@ class MainActivity : Activity() {
         })
         passport.addView(
             aboutRow(
-                R.drawable.ic_code, "Upstream",
-                "WayOut, AGPL-3.0-only, source on GitHub",
+                R.drawable.ic_code, "Berim source",
+                "Berim, AGPL-3.0-only, source on GitHub",
                 aboutExternalIcon(),
-            ) { openExternal(Provenance.SOURCE_URL) },
+            ) { openExternal(Provenance.FORK_SOURCE_URL) },
         )
         val official = Provenance.isOfficialCert(
             Provenance.installedCertSha256(this),
@@ -7161,7 +7172,7 @@ class MainActivity : Activity() {
             aboutRow(
                 R.drawable.ic_system_update, "Signing identity",
                 if (official) {
-                    "Official WayOut signing key"
+                    "Official Berim signing key"
                 } else {
                     "Different signing identity"
                 },
@@ -7180,7 +7191,13 @@ class MainActivity : Activity() {
                 "yammadev/flag-icons, MIT license",
             ) { openExternal("https://github.com/yammadev/flag-icons") },
         )
-        content.addView(passport, topMarginParams())
+        passport.addView(
+            aboutRow(
+                R.drawable.ic_code, "Upstream",
+                "WayOut, AGPL-3.0-only, source on GitHub",
+                aboutExternalIcon(),
+            ) { openExternal(Provenance.SOURCE_URL) },
+        )
         content.addView(TextView(this).apply {
             text = L10n.t("Update checks talk only to GitHub. While connected " +
                 "they ride the tunnel, never beside it.")
@@ -7189,6 +7206,9 @@ class MainActivity : Activity() {
             setTextColor(palette.onSurfaceVariant)
             setPadding(dp(4), dp(14), dp(4), dp(8))
         })
+        // Upstream attribution stands on the last line of
+        // About (user order 2026-12-28), kept whole.
+        content.addView(passport, topMarginParams())
         finishCenterPanel(session, "About", content, OverlayKind.ABOUT)
     }
 
@@ -8375,7 +8395,7 @@ class MainActivity : Activity() {
         panel.addView(sheetTitle("First connection"))
         panel.addView(cappedDialogScroll(TextView(this).apply {
             text = L10n.t(
-                "The first tries can take longer. WayOut tests every way " +
+                "The first tries can take longer. Berim tests every way " +
                     "to find a way out, then downloads the config list and " +
                     "routing rules through the tunnel. One or two slow or " +
                     "failed first tries are normal.",
@@ -9775,7 +9795,7 @@ class MainActivity : Activity() {
         })
         batteryTexts.addView(TextView(this).apply {
             text = L10n.t(
-                "Android can pause WayOut with the screen off, and the " +
+                "Android can pause Berim with the screen off, and the " +
                     "local network proxy stops. Set battery use to " +
                     "unrestricted (no restrictions).",
             )
@@ -9817,8 +9837,6 @@ class MainActivity : Activity() {
         val languageChoices = listOf(
             L10n.PERSIAN to "پارسی",
             L10n.ENGLISH to "English",
-            L10n.CHINESE to "简体中文",
-            L10n.RUSSIAN to "Русский",
         )
         fun markLanguages() {
             val langs = languageChoices.map { it.first }
@@ -9868,11 +9886,7 @@ class MainActivity : Activity() {
             } else {
                 row.addView(
                     TextView(this).apply {
-                        text = when (lang) {
-                            L10n.CHINESE -> "🇨🇳"
-                            L10n.RUSSIAN -> "🇷🇺"
-                            else -> "🇬🇧"
-                        }
+                        text = "🇬🇧"
                         textSize = DesignTokens.Type.Body
                         gravity = Gravity.CENTER
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -10156,7 +10170,7 @@ class MainActivity : Activity() {
         modeBody.addView(killSwitchRow)
         val killSwitchNote = TextView(this).apply {
             text = L10n.t(
-                "Blocks other apps' traffic while WayOut searches or has " +
+                "Blocks other apps' traffic while Berim searches or has " +
                     "failed, until you retry or disconnect. Apps split " +
                     "tunneling leaves out stay direct. Bypass LAN is off " +
                     "while this is on. Captive portal sign-in is blocked " +
@@ -10196,9 +10210,9 @@ class MainActivity : Activity() {
         })
         alwaysOnTexts.addView(TextView(this).apply {
             text = L10n.t(
-                "Android keeps WayOut connected and restarts it after " +
+                "Android keeps Berim connected and restarts it after " +
                     "reboot. Turn on Always-on VPN and Block connections " +
-                    "without VPN for WayOut in Android VPN settings.",
+                    "without VPN for Berim in Android VPN settings.",
             )
             textSize = DesignTokens.Type.Detail
             setTextColor(palette.onSurfaceVariant)
@@ -10240,7 +10254,7 @@ class MainActivity : Activity() {
         val lanBody = section(
             "Local network proxy",
             "Other devices on this network, or on your hotspot, can use " +
-                "WayOut as their SOCKS proxy while connected. Tap the share " +
+                "Berim as their SOCKS proxy while connected. Tap the share " +
                 "button at the top for the QR. Applies on the next connection.",
         )
         fun lanField(hint: String, initial: String, password: Boolean, numeric: Boolean, onChange: (String) -> Unit): EditText =
@@ -10319,7 +10333,7 @@ class MainActivity : Activity() {
                 "Names for the direct sites are resolved by this phone's own DNS, " +
                 "directly; other names are resolved through your connection. The " +
                 "rest goes through your connection. Changes apply on the next " +
-                "connection or exit switch. Limit: WayOut listens on two local " +
+                "connection or exit switch. Limit: Berim listens on two local " +
                 "SOCKS ports on this phone, ${CoreManager.SOCKS_PORT} for the full " +
                 "connection and ${AetherSupervisor.PORT} for the entry alone, both " +
                 "with no password. Another app that knows a port can dial it " +
@@ -10335,13 +10349,13 @@ class MainActivity : Activity() {
             "A VPN changes where your connection appears to come from. " +
                 "GPS spoofing can also move this phone's GPS location " +
                 "to your exit country while you are connected. " +
-                "Android needs WayOut picked as the mock location " +
+                "Android needs Berim picked as the mock location " +
                 "app in Developer options.",
         )
         val splitBody = section(
             "Split tunneling",
-            "Choose which apps use WayOut. Changes apply on the next connection. " +
-                "Limit: WayOut listens on two local SOCKS ports on this phone, " +
+            "Choose which apps use Berim. Changes apply on the next connection. " +
+                "Limit: Berim listens on two local SOCKS ports on this phone, " +
                 "${CoreManager.SOCKS_PORT} for the full connection and " +
                 "${AetherSupervisor.PORT} for the entry alone, both with no " +
                 "password. Another app that knows a port can use it directly " +
@@ -10813,7 +10827,7 @@ class MainActivity : Activity() {
                 "connection or exit switch. Guests on your local network " +
                 "never use this list, and apps split tunneling leaves " +
                 "out already go direct. The kill switch still blocks " +
-                "traffic while WayOut searches or has failed.",
+                "traffic while Berim searches or has failed.",
         ))
         val bypassValidation = validationLine()
         fun refreshBypassValidation() {
@@ -10872,10 +10886,10 @@ class MainActivity : Activity() {
         // No coordinate picker, no country presets, no
         // follow controls. Setup status is one line.
         locationBody.addView(manualNote(
-            "While connected, WayOut can report a GPS location in " +
+            "While connected, Berim can report a GPS location in " +
                 "your exit country. It works only while connected: " +
                 "disconnecting restores your real location. " +
-                "WayOut never reads your real GPS position.",
+                "Berim never reads your real GPS position.",
         ))
         val gpsStandingLine = validationLine()
         val gpsSetupLine = validationLine()
@@ -10948,7 +10962,7 @@ class MainActivity : Activity() {
             "Limits: every spoofed fix is marked as mock, and some " +
                 "apps refuse mock locations. Wi-Fi and mobile scanning " +
                 "and fused location can still place this phone. " +
-                "Force-stopping WayOut can leave the mock standing " +
+                "Force-stopping Berim can leave the mock standing " +
                 "until the next open restores it; in an emergency, " +
                 "turn location off in system settings.",
         ).apply { setPadding(0, dp(DesignTokens.Space.S1), 0, 0) })
@@ -10967,8 +10981,8 @@ class MainActivity : Activity() {
                     L10n.t("Now: GPS spoofing stands down in proxy or split tunneling mode.")
                 !saved.enabled -> L10n.t("Now: GPS spoofing is off.")
                 !mockHeld -> L10n.t(
-                    "Now: on, but WayOut is not the mock location app. " +
-                        "Pick WayOut in Developer options.",
+                    "Now: on, but Berim is not the mock location app. " +
+                        "Pick Berim in Developer options.",
                 )
                 Engine.phase != Engine.Phase.CONNECTED ->
                     L10n.t("Now: on, waiting for a connection.")
@@ -10979,7 +10993,7 @@ class MainActivity : Activity() {
                 GpsSpoof.standing == GpsSpoofPolicy.Standing.ROLE_REVOKED ->
                     L10n.t(
                         "Now: the mock location role was taken away. " +
-                            "Pick WayOut again in Developer options.",
+                            "Pick Berim again in Developer options.",
                     )
                 GpsSpoof.standing == GpsSpoofPolicy.Standing.PROVIDER_FAILED ->
                     L10n.t("Now: GPS spoofing failed on this phone. Your real location stands.")
@@ -10987,9 +11001,9 @@ class MainActivity : Activity() {
             }
             gpsStandingLine.setTextColor(palette.onSurfaceVariant)
             gpsSetupLine.text = when {
-                mockHeld -> L10n.t("WayOut is the mock location app. Setup is done.")
+                mockHeld -> L10n.t("Berim is the mock location app. Setup is done.")
                 GpsSpoof.devOptionsEnabled(this@MainActivity) -> L10n.t(
-                    "Developer options are on. Pick WayOut as the mock location app.",
+                    "Developer options are on. Pick Berim as the mock location app.",
                 )
                 else -> L10n.t(
                     "Developer options are off. Open About phone and tap Build number 7 times.",
@@ -11013,9 +11027,9 @@ class MainActivity : Activity() {
         }
         fun markBypassNote() {
             bypassNote.text = L10n.t(if (stagedPerAppBypass) {
-                "Selected apps skip WayOut and use your network directly."
+                "Selected apps skip Berim and use your network directly."
             } else {
-                "Only selected apps use WayOut. Others use your network directly."
+                "Only selected apps use Berim. Others use your network directly."
             })
         }
         markBypassNote()
@@ -13158,7 +13172,7 @@ class MainActivity : Activity() {
             states.addState(intArrayOf(android.R.attr.state_pressed), rounded(palette.surfaceContainerHigh, DesignTokens.Radius.Chip))
             states.addState(intArrayOf(), rounded(Color.TRANSPARENT, DesignTokens.Radius.Chip))
             background = states
-            contentDescription = L10n.t(label) +
+            contentDescription = L10n.t(label.toString()) +
                 if (Engine.selectedCountryCode == code) L10n.t(", selected") else ""
             setHapticClickListener {
                 Engine.setCountry(this@MainActivity, code)
@@ -13215,6 +13229,35 @@ class MainActivity : Activity() {
         val session = SheetSession(DesignTokens.Component.SheetDefaultFraction, DesignTokens.Component.SheetFullscreenFraction)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(sheetTitle("Session steps"))
+        // Copy and share the redacted log from the log itself
+        // (Berim fork addition): the same export the settings
+        // Share log row sends, one tap closer to the evidence.
+        val logActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        fun logAction(label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = L10n.t(label)
+                textSize = DesignTokens.Type.Detail
+                typeface = rajdhaniBold
+                setTextColor(palette.primary)
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                background = rounded(
+                    palette.surfaceContainer, DesignTokens.Radius.Chip + 4,
+                    palette.outlineVariant,
+                )
+                setHapticClickListener { action() }
+            }.also { addPressScale(it) }
+        logActions.addView(logAction("Copy log") { copyLog() })
+        logActions.addView(
+            logAction("Share log") { shareLog() },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { marginStart = dp(8) },
+        )
+        content.addView(logActions)
         // The live actual entry is the first rectangle in
         // the same list as the steps, never a subtitle
         // under the title: protocol, IP and port as Engine
@@ -16090,6 +16133,429 @@ class MainActivity : Activity() {
     // side road around it.
 
     /**
+     * Berim tools sheet (fork addition): current exit and leak
+     * check, network test with recommendations, clean-IP scan
+     * (top 10, copy only) and DNS finder (ranking and copy
+     * only, no DNS choice: the exit resolves names by design).
+     * Same sheet chrome as the cleanness sheet; every scan is
+     * blocking work on a background thread with progress posted
+     * back, and a dismissed sheet never receives results.
+     */
+    private fun showToolsSheet() {
+        if (toolsSheetOpen) return
+        toolsSheetOpen = true
+        registerOverlay(OverlayKind.TOOLS)
+        val session = SheetSession(
+            DesignTokens.Component.SheetDefaultFraction,
+            DesignTokens.Component.SheetFullscreenFraction,
+        )
+        val sheet = session.sheet
+        sheet.setPadding(pctW(0.04f), 0, pctW(0.04f), 0)
+        var closed = false
+        session.addOnDismissStarted { closed = true }
+        session.addOnDismissed {
+            toolsSheetOpen = false
+            unregisterOverlay(OverlayKind.TOOLS)
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(sheetTitle("Tools"))
+        content.addView(TextView(this).apply {
+            text = L10n.t("Network test, clean IP, DNS finder and exit check.")
+            textSize = DesignTokens.Type.Detail
+            setTextColor(palette.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp(2), 0, 0)
+        })
+
+        fun copyText(value: String) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Berim", value))
+            toast("Copied")
+        }
+
+        fun sectionCard(title: String, desc: String): Pair<LinearLayout, LinearLayout> {
+            val card = cleanCard()
+            card.addView(TextView(this).apply {
+                text = L10n.t(title)
+                textSize = DesignTokens.Type.Body
+                typeface = rajdhaniBold
+                setTextColor(palette.onSurface)
+            })
+            card.addView(TextView(this).apply {
+                text = L10n.t(desc)
+                textSize = DesignTokens.Type.Detail
+                setTextColor(palette.onSurfaceVariant)
+                setLineSpacing(0f, 1.25f)
+                setPadding(0, dp(2), 0, 0)
+            })
+            val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            card.addView(results)
+            content.addView(card, topMarginParams())
+            return card to results
+        }
+
+        fun actionButton(card: LinearLayout, label: String, onClick: (Button) -> Unit): Button {
+            val button = Button(this).apply {
+                text = L10n.t(label)
+                textSize = DesignTokens.Type.Body
+                typeface = rajdhaniBold
+                isAllCaps = false
+                setTextColor(palette.onPrimary)
+                val states = StateListDrawable()
+                states.addState(
+                    intArrayOf(android.R.attr.state_pressed),
+                    rounded(palette.primaryPressed, DesignTokens.Radius.Full),
+                )
+                states.addState(
+                    intArrayOf(),
+                    rounded(palette.primary, DesignTokens.Radius.Full),
+                )
+                background = RippleDrawable(
+                    ColorStateList.valueOf(rippleOf(palette.onPrimary)),
+                    states,
+                    rounded(palette.onPrimary, DesignTokens.Radius.Full),
+                )
+                setHapticClickListener { onClick(this) }
+            }
+            addPressScale(button)
+            card.addView(
+                button,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(DesignTokens.Component.MinTouchDp + 4),
+                ).apply { setMargins(0, pctH(0.014f), 0, 0) },
+            )
+            return button
+        }
+
+        fun resultRow(
+            results: LinearLayout,
+            main: String,
+            sub: String,
+            mainColor: Int = palette.onSurface,
+            copyValue: String? = null,
+        ) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(DesignTokens.Component.MinTouchDp)
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(TextView(this).apply {
+                text = main
+                textSize = DesignTokens.Type.Body
+                setTextColor(mainColor)
+            })
+            if (sub.isNotEmpty()) {
+                texts.addView(TextView(this).apply {
+                    text = sub
+                    textSize = DesignTokens.Type.Small
+                    setTextColor(palette.onSurfaceVariant)
+                    setLineSpacing(0f, 1.2f)
+                })
+            }
+            row.addView(
+                texts,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            if (copyValue != null) {
+                val copy = TextView(this).apply {
+                    text = L10n.t("Copy")
+                    textSize = DesignTokens.Type.Detail
+                    typeface = rajdhaniBold
+                    setTextColor(palette.primary)
+                    setPadding(dp(12), dp(8), dp(4), dp(8))
+                    contentDescription = L10n.t("Copy") + " " + L10n.isolate(copyValue)
+                    setHapticClickListener { copyText(copyValue) }
+                }
+                addPressScale(copy)
+                row.addView(copy)
+            }
+            results.addView(row)
+        }
+
+        fun noteRow(results: LinearLayout, text: String, color: Int = palette.onSurfaceVariant) {
+            results.addView(TextView(this).apply {
+                this.text = L10n.t(text)
+                textSize = DesignTokens.Type.Detail
+                setTextColor(color)
+                setLineSpacing(0f, 1.25f)
+                setPadding(0, dp(8), 0, 0)
+            })
+        }
+
+        // ---- Current exit and leak check ----
+        val (exitCard, exitResults) = sectionCard(
+            "Exit and leak check",
+            "Connect first. Then compare the direct IP with the tunnel exit.",
+        )
+        fun renderExit() {
+            exitResults.removeAllViews()
+            if (Engine.phase == Engine.Phase.CONNECTED && Engine.exitIp.isNotEmpty()) {
+                val country = Engine.exitCountry.takeIf { it.isNotEmpty() }
+                    ?.let { L10n.countryNameIn(it, L10n.language) + " (" + it + ")" }
+                    ?: ""
+                resultRow(
+                    exitResults,
+                    L10n.t("Current exit") + ": " + L10n.isolate(Engine.exitIp),
+                    country,
+                    copyValue = Engine.exitIp,
+                )
+            } else {
+                noteRow(
+                    exitResults,
+                    "Not connected. The exit IP and country appear here after connecting.",
+                )
+            }
+        }
+        renderExit()
+        actionButton(exitCard, "Check direct IP") { button ->
+            button.isEnabled = false
+            button.text = L10n.t("Checking...")
+            Thread({
+                val direct = NetworkTools.directPublicIp()
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    button.isEnabled = true
+                    button.text = L10n.t("Check direct IP")
+                    renderExit()
+                    if (direct == null) {
+                        noteRow(exitResults, "Could not read the direct public IP.", palette.error)
+                    } else {
+                        resultRow(
+                            exitResults,
+                            L10n.t("Direct public IP") + ": " + L10n.isolate(direct),
+                            "",
+                            copyValue = direct,
+                        )
+                        if (Engine.phase == Engine.Phase.CONNECTED &&
+                            Engine.exitIp.isNotEmpty()
+                        ) {
+                            if (direct == Engine.exitIp) {
+                                noteRow(
+                                    exitResults,
+                                    "Direct IP matches the tunnel exit. " +
+                                        "Traffic may be leaking beside the tunnel.",
+                                    palette.error,
+                                )
+                            } else {
+                                noteRow(
+                                    exitResults,
+                                    "Direct IP differs from the tunnel exit. " +
+                                        "No leak on this check.",
+                                    palette.primary,
+                                )
+                            }
+                        }
+                    }
+                }
+            }, "berim-tools-direct-ip").start()
+        }
+
+        // ---- Network test ----
+        val (testCard, testResults) = sectionCard(
+            "Network test",
+            "Run this while disconnected: while the VPN is on, " +
+                "the measurements describe the tunnel, not your network.",
+        )
+        fun checkName(id: NetworkTools.CheckId): String = L10n.t(
+            when (id) {
+                NetworkTools.CheckId.DNS_SYSTEM -> "System DNS"
+                NetworkTools.CheckId.DNS_UDP_PUBLIC -> "Public DNS over UDP"
+                NetworkTools.CheckId.DNS_NXDOMAIN -> "Forged-answer check"
+                NetworkTools.CheckId.TCP_HTTPS -> "TCP to HTTPS ports"
+                NetworkTools.CheckId.TLS_SNI -> "TLS handshake and certificate"
+                NetworkTools.CheckId.HTTPS_E2E -> "HTTPS end to end"
+                NetworkTools.CheckId.IPV6 -> "IPv6"
+            },
+        )
+        fun recommendationText(rec: NetworkTools.Recommendation): String = L10n.t(
+            when (rec) {
+                NetworkTools.Recommendation.ALL_GOOD ->
+                    "Your network looks healthy. Connect normally; " +
+                        "Automatic should find an exit."
+                NetworkTools.Recommendation.UDP_BLOCKED_USE_TCP ->
+                    "UDP looks blocked on this network. The WARP entry can " +
+                        "ride its TCP (MASQUE HTTP/2) road; give the first " +
+                        "connect more time."
+                NetworkTools.Recommendation.DNS_BROKEN_USE_PUBLIC ->
+                    "Your network's own DNS is broken, but public DNS " +
+                        "answers. Inside the connection, names are resolved " +
+                        "through the chain, so this should not stop you."
+                NetworkTools.Recommendation.DNS_TAMPERED ->
+                    "DNS answers on this network look forged. Do not trust " +
+                        "direct answers; Berim resolves names inside the connection."
+                NetworkTools.Recommendation.TLS_FILTERED ->
+                    "TCP connects but TLS is cut, a sign of SNI filtering. " +
+                        "The WARP entry chain hides the exit handshake; try " +
+                        "connecting, and try another network if it stalls."
+                NetworkTools.Recommendation.TCP_BLOCKED_HEAVY_FILTER ->
+                    "Even plain TCP does not get through. This network " +
+                        "looks heavily filtered; try another network or " +
+                        "another time of day."
+                NetworkTools.Recommendation.NO_CONNECTIVITY ->
+                    "No working connection was found on this network. " +
+                        "Check the network itself first."
+                NetworkTools.Recommendation.IPV6_UNAVAILABLE ->
+                    "No IPv6 route here. That is normal on many networks " +
+                        "and does not block Berim."
+            },
+        )
+        actionButton(testCard, "Run network test") { button ->
+            button.isEnabled = false
+            testResults.removeAllViews()
+            Thread({
+                val report = NetworkTools.runDiagnostics { done, total ->
+                    runOnUiThread {
+                        if (!closed && alive()) {
+                            button.text = L10n.t("Checking...") + " " +
+                                L10n.isolate("$done/$total")
+                        }
+                    }
+                }
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    button.isEnabled = true
+                    button.text = L10n.t("Run network test")
+                    testResults.removeAllViews()
+                    for (check in report.checks) {
+                        val (word, color) = when (check.status) {
+                            NetworkTools.CheckStatus.PASS ->
+                                L10n.t("Passed") to palette.primary
+                            NetworkTools.CheckStatus.WARN ->
+                                L10n.t("Warning") to palette.tertiary
+                            NetworkTools.CheckStatus.FAIL ->
+                                L10n.t("Failed") to palette.error
+                        }
+                        val detail = listOfNotNull(
+                            check.latencyMs?.let { "$it ms" },
+                            check.detail.takeIf { it.isNotEmpty() },
+                        ).joinToString(" · ")
+                        resultRow(
+                            testResults,
+                            checkName(check.id) + ": " + word,
+                            L10n.isolate(detail),
+                            mainColor = color,
+                        )
+                    }
+                    testResults.addView(TextView(this).apply {
+                        text = L10n.t("Recommendations")
+                        textSize = DesignTokens.Type.Body
+                        typeface = rajdhaniBold
+                        setTextColor(palette.onSurface)
+                        setPadding(0, dp(10), 0, 0)
+                    })
+                    for (rec in report.recommendations) {
+                        noteRow(testResults, recommendationText(rec), palette.onSurface)
+                    }
+                }
+            }, "berim-tools-diagnostics").start()
+        }
+
+        // ---- Clean IP ----
+        val (cleanCardBox, cleanResults) = sectionCard(
+            "Clean IP (Cloudflare)",
+            "Finds fast Cloudflare edge addresses on this network. " +
+                "Copy one for a CDN-fronted config; the built-in configs " +
+                "are direct-to-server, so a clean IP cannot be applied " +
+                "to them inside the app.",
+        )
+        actionButton(cleanCardBox, "Scan clean IPs") { button ->
+            button.isEnabled = false
+            cleanResults.removeAllViews()
+            Thread({
+                val found = NetworkTools.scanCleanIps { done, total ->
+                    runOnUiThread {
+                        if (!closed && alive()) {
+                            button.text = L10n.t("Scanning...") + " " +
+                                L10n.isolate("$done/$total")
+                        }
+                    }
+                }
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    button.isEnabled = true
+                    button.text = L10n.t("Scan clean IPs")
+                    cleanResults.removeAllViews()
+                    if (found.isEmpty()) {
+                        noteRow(cleanResults, "No clean IP answered on this network.")
+                    } else {
+                        found.forEachIndexed { index, result ->
+                            resultRow(
+                                cleanResults,
+                                L10n.isolate("${index + 1}. ${result.ip}"),
+                                L10n.isolate("TLS ${result.tlsMs} ms · TCP ${result.tcpMs} ms"),
+                                copyValue = result.ip,
+                            )
+                        }
+                    }
+                }
+            }, "berim-tools-clean-ip").start()
+        }
+
+        // ---- DNS finder (ranking and copy only) ----
+        val (dnsCard, dnsResults) = sectionCard(
+            "DNS finder",
+            "Ranks public DNS servers by real answers on this network. " +
+                "Berim has no DNS choice by design: the exit resolves " +
+                "names. Copy an address for use elsewhere.",
+        )
+        actionButton(dnsCard, "Scan DNS servers") { button ->
+            button.isEnabled = false
+            dnsResults.removeAllViews()
+            Thread({
+                val ranked = NetworkTools.scanDnsServers { done, total ->
+                    runOnUiThread {
+                        if (!closed && alive()) {
+                            button.text = L10n.t("Scanning...") + " " +
+                                L10n.isolate("$done/$total")
+                        }
+                    }
+                }
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    button.isEnabled = true
+                    button.text = L10n.t("Scan DNS servers")
+                    dnsResults.removeAllViews()
+                    if (ranked.none { it.ok }) {
+                        noteRow(dnsResults, "No public DNS server answered correctly.")
+                    }
+                    for (result in ranked) {
+                        val sub = if (result.ok) {
+                            L10n.isolate("${result.latencyMs ?: 0} ms")
+                        } else {
+                            L10n.t(
+                                when (result.error) {
+                                    NetworkTools.DnsProbeError.TIMEOUT -> "no answer"
+                                    NetworkTools.DnsProbeError.WRONG_ANSWER -> "wrong answer"
+                                    NetworkTools.DnsProbeError.BAD_RESPONSE -> "bad answer"
+                                    else -> "network error"
+                                },
+                            )
+                        }
+                        resultRow(
+                            dnsResults,
+                            L10n.isolate(result.server.address) + " · " +
+                                result.server.name,
+                            sub,
+                            mainColor = if (result.ok) {
+                                palette.onSurface
+                            } else {
+                                palette.onSurfaceVariant
+                            },
+                            copyValue = result.server.address,
+                        )
+                    }
+                }
+            }, "berim-tools-dns").start()
+        }
+
+        finishSheet(session, content, OverlayKind.TOOLS)
+        staggerIn(content)
+    }
+
+    /**
      * Bettbox's IP detail sheet, copied in structure and adapted at the
      * seams (named adaptations): its panel tiles (sheet.dart
      * panelTileDecoration: radius 20, surfaceContainerHigh in a sheet,
@@ -17144,8 +17610,8 @@ class MainActivity : Activity() {
         panel.addView(sheetTitle("Always-on VPN"))
         panel.addView(cappedDialogScroll(TextView(this).apply {
             text = L10n.t(
-                "Android keeps WayOut connected and will restart it. " +
-                    "Turn off Always-on VPN for WayOut in Android VPN " +
+                "Android keeps Berim connected and will restart it. " +
+                    "Turn off Always-on VPN for Berim in Android VPN " +
                     "settings to disconnect.",
             )
             textSize = DesignTokens.Type.Body
@@ -17355,6 +17821,43 @@ class MainActivity : Activity() {
         startForegroundService(intent)
     }
 
+    private fun copyLog() {
+        // The redacted export, copied: LivingLog.exportFile is
+        // the primary redaction, LogExport.redact (Berim fork
+        // addition) is the second pass before the clipboard.
+        // The clipboard road caps the text: a full export can
+        // reach a megabyte, past the binder transaction limit,
+        // so the newest tail is copied when it runs long.
+        val appContext = applicationContext
+        Thread({
+            val text = runCatching {
+                val file = LivingLog.exportFile(appContext)
+                if (!file.isFile || file.length() <= 0L) {
+                    null
+                } else {
+                    val raw = file.readText()
+                    val capped = if (raw.length > 400_000) {
+                        raw.takeLast(400_000)
+                    } else {
+                        raw
+                    }
+                    LogExport.redact(capped)
+                }
+            }.getOrNull()
+            runOnUiThread {
+                if (!alive()) return@runOnUiThread
+                if (text.isNullOrEmpty()) {
+                    toast("Failed.")
+                } else {
+                    val clipboard =
+                        getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Berim log", text))
+                    toast("Log copied")
+                }
+            }
+        }, "berim-copy-log").start()
+    }
+
     private fun shareLog() {
         // The export reads, redacts and writes a file; that work
         // runs off the UI thread and only the chooser opens here,
@@ -17437,7 +17940,7 @@ class MainActivity : Activity() {
         // activity recreation, and dies with the process.
         private enum class OverlayKind {
             SHARE, ABOUT, DONATION, FIRST_RUN, UPDATE, ANNOUNCEMENT, SETTINGS,
-            COUNTRY, ADD_SUBSCRIPTION, HISTORY, SPEED, CLEANNESS,
+            COUNTRY, ADD_SUBSCRIPTION, HISTORY, SPEED, CLEANNESS, TOOLS,
             ALWAYS_ON,
         }
 

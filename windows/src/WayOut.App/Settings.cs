@@ -250,6 +250,9 @@ public sealed class Settings
         TerminalShell ??= "PowerShell";
         GeoSource ??= "FDeghy/Iran-v2ray-rules";
         LastCarrier ??= "";
+        // zh/ru from an older build stay readable here so
+        // L10n.Load can resolve and rewrite them as English;
+        // anything else unknown reads as absent.
         if (Language is not (null or "en" or "fa" or "zh" or "ru"))
             Language = null;
         if (ThemeMode is not ("system" or "light" or "dark")) ThemeMode = "system";

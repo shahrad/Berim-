@@ -28,3 +28,13 @@ road: keep this notice, publish your corresponding source,
 and give your build its own name, icon, package, signing key
 and update endpoint. TRADEMARKS.md says what the WayOut name
 and artwork are not.
+
+Berim (this fork)
+Copyright (C) 2026 the Berim project
+
+Berim is a fork of WayOut, made under the AGPL and FORKING.md:
+its own name, icon, package (ir.azadnet.app), signing key,
+update endpoint and announcement endpoint, with the upstream
+attribution above kept. Berim source:
+https://github.com/shahrad/Berim-
+Upstream WayOut source: https://github.com/justVisiting992/WayOut

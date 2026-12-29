@@ -14,3 +14,9 @@ The codebook itself stays private so it cannot be used as a
 removal checklist. If a renamed build ever disputes its
 ancestry, the codebook can be revealed and checked against
 this commitment, which predates the dispute.
+
+Berim is a fork of WayOut following FORKING.md: own name,
+icon, package, signing key and endpoints, upstream
+attribution kept. Berim source lives at
+https://github.com/shahrad/Berim- and upstream WayOut at
+https://github.com/justVisiting992/WayOut.

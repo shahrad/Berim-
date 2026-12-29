@@ -1228,7 +1228,7 @@ public sealed partial class AppController : IDisposable
         {
             _firewallNarrated = true;
             AddStep(
-                "Allow WayOut in Windows Firewall so other devices can connect");
+                "Allow Berim in Windows Firewall so other devices can connect");
         }
         RestoreLanToState(snapshot);
         return false;
@@ -1253,7 +1253,7 @@ public sealed partial class AppController : IDisposable
         {
             _firewallNarrated = true;
             AddStep(
-                "Allow WayOut in Windows Firewall so other devices can connect");
+                "Allow Berim in Windows Firewall so other devices can connect");
         }
         _log.Incident("lan",
             ("problem", "firewall-connect-verdict"),
@@ -1657,7 +1657,7 @@ public sealed partial class AppController : IDisposable
             {
                 Timeout = TimeSpan.FromMilliseconds(timeout),
                 MaxBodyBytes = EngineConstants.ListSizeCapBytes,
-                UserAgent = "WayOut-Windows",
+                UserAgent = "Berim-Windows",
                 SocksPort = socksPort,
             }, ct).ConfigureAwait(false);
         return result?.BodyText;
@@ -5358,7 +5358,7 @@ public sealed partial class AppController : IDisposable
                 {
                     Timeout = TimeSpan.FromSeconds(15),
                     MaxBodyBytes = 16L * 1024 * 1024,
-                    UserAgent = "v2rayNG/WayOut",
+                    UserAgent = "v2rayNG/Berim",
                     SocksPort = road == SubscriptionRoad.Tunnel
                         ? owner._state.SocksPort
                         : null,
@@ -5448,7 +5448,7 @@ public sealed partial class AppController : IDisposable
             { Timeout = Timeout.InfiniteTimeSpan };
         using var request = new HttpRequestMessage(
             HttpMethod.Get, Announcements.Url);
-        request.Headers.UserAgent.ParseAdd("WayOut-Windows");
+        request.Headers.UserAgent.ParseAdd("Berim-Windows");
         using var response = await client.SendAsync(request,
             HttpCompletionOption.ResponseHeadersRead, deadline.Token)
             .ConfigureAwait(false);

@@ -2,8 +2,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:WayOut.App"
-    Title="WayOut" Width="1100" Height="700" MinWidth="420" MinHeight="480"
-    Icon="Assets/WayOut.png"
+    Title="Berim" Width="1100" Height="700" MinWidth="420" MinHeight="480"
+    Icon="Assets/Berim.png"
     Background="{DynamicResource Surface}"
     Foreground="{DynamicResource OnSurface}"
     FontFamily="{StaticResource Vazir}"
@@ -58,7 +58,7 @@
       </Grid.RowDefinitions>
       <Grid Grid.Row="0" MinHeight="56">
         <StackPanel x:Name="HeaderTitle" VerticalAlignment="Center" HorizontalAlignment="Left">
-          <TextBlock x:Name="Wordmark" Text="WayOut" FontSize="32" LineHeight="37"
+          <TextBlock x:Name="Wordmark" Text="Berim" FontSize="32" LineHeight="37"
                      FontFamily="{StaticResource RajdhaniBold}" />
           <TextBlock x:Name="Kicker" FontSize="12" Margin="0,2,0,0"
                      Foreground="{DynamicResource OnSurfaceVariant}" />
@@ -879,7 +879,11 @@
                    white glow spots drifting against it; stops,
                    stroke and phase live in code, About-visible
                    only, 20 second loop at about 20 frames. -->
+              <!-- Berim: no donation card. The upstream card and
+                   dialogue code stays internal and unreachable;
+                   Visibility Collapsed is the closed road. -->
               <Button x:Name="AboutDonationCard" Click="OnAboutDonation"
+                      Visibility="Collapsed"
                       Style="{StaticResource DonationCardButton}"
                       Cursor="Hand" Foreground="{DynamicResource OnPrimary}">
                 <Grid x:Name="DonationCardSurface">
@@ -968,11 +972,12 @@
                              Foreground="{DynamicResource Primary}" />
                   <Button x:Name="AboutGitHubButton" Click="OnAboutGitHub" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
                   <Button x:Name="AboutReleasesButton" Click="OnAboutReleases" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
-                  <Button x:Name="AboutTelegramButton" Click="OnAboutTelegram" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
                   <Button x:Name="AboutUpdateButton" Click="OnUpdate" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
                   <Grid x:Name="AboutAutoUpdateRow" Margin="18.4,16.1" />
                 </StackPanel>
               </Border>
+              <TextBlock x:Name="AboutNoteText" FontSize="14" TextWrapping="Wrap"
+                         Margin="4.6,16.1,4.6,9.2" Foreground="{DynamicResource OnSurfaceVariant}" />
               <Border x:Name="AboutProvenanceCard" CornerRadius="27.6" Padding="0,16.1,0,6.9"
                       BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1">
                 <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -983,13 +988,11 @@
                   <TextBlock x:Name="ProvenanceTitle" FontSize="12"
                              FontFamily="{StaticResource RajdhaniBold}"
                              Foreground="{DynamicResource Primary}" />
-                  <Button x:Name="AboutUpstreamButton" Click="OnAboutUpstream" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
                   <Grid x:Name="AboutSigningRow" Margin="18.4,16.1" />
                   <Grid x:Name="AboutBuildRow" Margin="18.4,16.1" />
+                  <Button x:Name="AboutUpstreamButton" Click="OnAboutUpstream" Style="{StaticResource AboutRowButton}" Padding="18.4,16.1" />
                 </StackPanel>
               </Border>
-              <TextBlock x:Name="AboutNoteText" FontSize="14" TextWrapping="Wrap"
-                         Margin="4.6,16.1,4.6,9.2" Foreground="{DynamicResource OnSurfaceVariant}" />
             </StackPanel>
           </ScrollViewer>
         </Grid>

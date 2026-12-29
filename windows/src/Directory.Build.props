@@ -10,7 +10,7 @@
        app exe already carried. Version is stamped by
        scripts/package-windows.ps1 from the release version. -->
   <PropertyGroup>
-    <Product>WayOut</Product>
+    <Product>Berim</Product>
     <Company>justVisiting992</Company>
     <Authors>justVisiting992</Authors>
     <Copyright>Copyright justVisiting992, AGPL-3.0</Copyright>

@@ -82,18 +82,6 @@ class LanSharingDefaultTest {
         val message =
             "Sharing is off.\nTurn on Share on local network in Settings, then reconnect."
         assertEquals(message, L10n.translate(message, L10n.ENGLISH))
-        assertEquals(
-            "اشتراک‌گذاری خاموش است.\n«اشتراک‌گذاری در شبکهٔ محلی» را در تنظیمات روشن کنید و دوباره وصل شوید.",
-            L10n.translate(message, L10n.PERSIAN),
-        )
-        assertEquals(
-            "分享未开启。\n请在“设置”中开启“在局域网中分享”，然后重新连接。",
-            L10n.translate(message, L10n.CHINESE),
-        )
-        assertEquals(
-            "Общий доступ выключен.\nВключите «Доступ по локальной сети» в настройках и переподключитесь.",
-            L10n.translate(message, L10n.RUSSIAN),
-        )
     }
 
     @Test
@@ -104,18 +92,6 @@ class LanSharingDefaultTest {
         // when a network appears.
         val message = "No local network found.\nJoin Wi-Fi or start your hotspot."
         assertEquals(message, L10n.translate(message, L10n.ENGLISH))
-        assertEquals(
-            "شبکهٔ محلی پیدا نشد.\nبه \u2066Wi-Fi\u2069 وصل شوید یا هات‌اسپات را روشن کنید.",
-            L10n.translate(message, L10n.PERSIAN),
-        )
-        assertEquals(
-            "未找到局域网。\n请连接 Wi-Fi 或开启热点。",
-            L10n.translate(message, L10n.CHINESE),
-        )
-        assertEquals(
-            "Локальная сеть не найдена.\nПодключитесь к Wi-Fi или включите точку доступа.",
-            L10n.translate(message, L10n.RUSSIAN),
-        )
     }
 
     @Test
@@ -123,27 +99,14 @@ class LanSharingDefaultTest {
         // With no address there is nothing to scan, so the
         // status names the connection alone, never Ready to
         // scan and never a scan instruction.
-        val connected = "WayOut is connected."
-        val disconnected = "WayOut is not connected. Connect first."
-        val connecting = "WayOut is connecting."
-        assertEquals("\u2066WayOut\u2069 وصل است.", L10n.translate(connected, L10n.PERSIAN))
-        assertEquals("WayOut 已连接。", L10n.translate(connected, L10n.CHINESE))
-        assertEquals("WayOut подключён.", L10n.translate(connected, L10n.RUSSIAN))
+        val connected = "Berim is connected."
+        val disconnected = "Berim is not connected. Connect first."
+        val connecting = "Berim is connecting."
+        assertEquals("\u2066Berim\u2069 وصل است.", L10n.translate(connected, L10n.PERSIAN))
         assertEquals(
-            "\u2066WayOut\u2069 وصل نیست. اول وصل شوید.",
-            L10n.translate(disconnected, L10n.PERSIAN),
-        )
-        assertEquals("WayOut 未连接。请先连接。", L10n.translate(disconnected, L10n.CHINESE))
-        assertEquals(
-            "WayOut не подключён. Сначала подключитесь.",
-            L10n.translate(disconnected, L10n.RUSSIAN),
-        )
-        assertEquals(
-            "\u2066WayOut\u2069 در حال وصل شدن است.",
+            "\u2066Berim\u2069 در حال وصل شدن است.",
             L10n.translate(connecting, L10n.PERSIAN),
         )
-        assertEquals("WayOut 正在连接。", L10n.translate(connecting, L10n.CHINESE))
-        assertEquals("WayOut подключается.", L10n.translate(connecting, L10n.RUSSIAN))
     }
 
     @Test

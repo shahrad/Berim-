@@ -191,7 +191,7 @@ data class Announcement(
 
 object Announcements {
     private const val HOST = "raw.githubusercontent.com"
-    private const val PATH = "/justVisiting992/WayOut/main/announcements.json"
+    private const val PATH = "/shahrad/Berim-/main/announcements.json"
     private const val MAX_BODY_BYTES = 256 * 1024
     internal const val MAX_BODY_CHARS = MAX_BODY_BYTES
     private const val MAX_ENTRIES = 20
@@ -224,26 +224,7 @@ object Announcements {
     // road as a fetched file so it can claim nothing a file
     // entry could not. A unit test holds the two copies
     // equal, so they cannot drift apart in silence.
-    private val BUNDLED_JSON = """
-{
- "announcements": [
-  {
-   "id": "2026-12-21-support-wayout",
-   "title_en": "Support Me",
-   "title_fa": "از من حمایت کنید",
-   "title_zh": "支持我",
-   "title_ru": "Поддержите меня",
-   "body_en": "WayOut is free and independent, made by one developer. Keeping it alive takes a lot of time and effort. If it helped you, please consider a donation.",
-   "body_fa": "WayOut رایگان و مستقل است و یک توسعه‌دهنده آن را می‌سازد. زنده نگه داشتنش وقت و تلاش زیادی می‌خواهد. اگر به کارتان آمده، لطفاً کمک مالی را در نظر بگیرید.",
-   "body_zh": "WayOut 免费且独立，由一位开发者制作。维护它需要很多时间和精力。如果它帮到了你，请考虑捐赠支持。",
-   "body_ru": "WayOut бесплатный и независимый, его делает один разработчик. Поддерживать проект требует много времени и сил. Если он вам помог, пожалуйста, подумайте о пожертвовании.",
-   "min_successful_connections": 10,
-   "dismiss_delay_seconds": 5,
-   "action": "donation"
-  }
- ]
-}
-    """.trimIndent()
+    private val BUNDLED_JSON = "{\"announcements\":[{\"id\":\"2026-12-29-android-coffee-telegram\",\"title_fa\":\"به کانال تلگرام کافه اندروید بپیوندید\",\"title_en\":\"Join the Android Coffee Telegram channel\",\"body_fa\":\"برای بریم یک کانال تلگرام داریم: کافه اندروید. لطفاً عضو بشید تا در مورد امکانات و قابلیت‌های جدید خبردار بشید، باگ‌ها و مشکلات رو گزارش کنید و ویژگی‌های درخواستی خودتون رو به ما منتقل کنید.\\nممنون ♥️\\nhttps://t.me/androidcoffe\",\"body_en\":\"We have a Telegram channel for Berim: Android Coffee. Please join to hear about new features and capabilities, report bugs and issues, and send us your feature requests.\\nThank you ♥️\\nhttps://t.me/androidcoffe\",\"link_label_fa\":\"پیوستن به کانال\",\"link_label_en\":\"Join channel\",\"link_url\":\"https://t.me/androidcoffe\",\"min_successful_connections\":5}]}"
 
     /** The bundled seed entries, parsed and validated. */
     val bundledEntries: List<Announcement> by lazy {
@@ -264,7 +245,15 @@ object Announcements {
         fetched: List<Announcement>,
     ): List<Announcement> {
         val fetchedIds = fetched.map { it.id }.toSet()
-        return fetched + bundled.filter { it.id !in fetchedIds }
+        // Berim never shows the upstream channel invite or
+        // donation ask, even from a cache fetched before
+        // the fork feed carried the Android Coffee invite.
+        val upstreamIds = setOf(
+            "2026-12-18-telegram-channel-invite",
+            "2026-12-21-support-wayout",
+        )
+        return (fetched + bundled.filter { it.id !in fetchedIds })
+            .filter { it.id !in upstreamIds }
     }
 
     // checkLock guards only the cached snapshot swap.
@@ -325,7 +314,7 @@ object Announcements {
                 // takes checkLock, briefly.
                 val response = SocksHttp.get(
                     CoreManager.SOCKS_PORT, HOST, PATH, 20_000,
-                    userAgent = "WayOut", connectTimeoutMs = 10_000,
+                    userAgent = "Berim", connectTimeoutMs = 10_000,
                 )
                 // The session that fetched may have ended
                 // while the fetch ran: its answer is not

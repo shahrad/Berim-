@@ -194,7 +194,7 @@ foreach ($stale in @("win-x64", "win-arm64",
   if (Test-Path $path) { Remove-Item $path -Recurse -Force }
 }
 Get-ChildItem $dist -File -ErrorAction SilentlyContinue |
-  Where-Object { $_.Name -like "WayOut-$Version-*" -or $_.Name -eq "SHA256SUMS.txt" } |
+  Where-Object { $_.Name -like "Berim-$Version-*" -or $_.Name -eq "SHA256SUMS.txt" } |
   Remove-Item -Force
 
 foreach ($arch in @("win-x64", "win-arm64")) {
@@ -225,7 +225,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     "-p:PublishReadyToRun=false",
     "-p:DebugType=none", "-p:DebugSymbols=false",
     "-p:Version=$numeric", "-p:FileVersion=$numeric.0",
-    "-p:SatelliteResourceLanguages=en%3Bru%3Bzh-Hans",
+    "-p:SatelliteResourceLanguages=en",
     "-p:InformationalVersion=$informational", "-o", $out)
   Invoke-Native dotnet @(
     "publish", "src/WayOut.App/WayOut.App.csproj", "-c", "Release",
@@ -234,7 +234,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     "-p:PublishReadyToRun=false",
     "-p:DebugType=none", "-p:DebugSymbols=false",
     "-p:Version=$numeric", "-p:FileVersion=$numeric.0",
-    "-p:SatelliteResourceLanguages=en%3Bru%3Bzh-Hans",
+    "-p:SatelliteResourceLanguages=en",
     "-p:InformationalVersion=$informational", "-o", $out)
   if (-not (Test-Path "$out/WayOut.exe")) {
     throw "publish produced no WayOut.exe for $arch (AssemblyName drift?)"
@@ -327,7 +327,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
   # Portable: marker switches state to .\data beside the exe. It
   # is written after signing and only into this zip staging.
   "portable" | Out-File "$out/portable.txt" -Encoding ascii
-  $zip = Join-Path $dist "WayOut-$Version-$arch.zip"
+  $zip = Join-Path $dist "Berim-$Version-$arch.zip"
   Compress-Archive -Path "$out/*" -DestinationPath $zip -Force
   $zipArgs = @("scripts/verify-exe.py", $zip, "--arch", $arch, "--version", $Version)
   if ($Release) {
@@ -442,7 +442,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
       & scripts/sign-windows.ps1 -Remove
     }
   }
-  $setup = Join-Path $dist "WayOut-$Version-$arch-setup.exe"
+  $setup = Join-Path $dist "Berim-$Version-$arch-setup.exe"
   if (-not (Test-Path $setup)) { throw "installer produced no $setup" }
   if ($Release) {
     # Inno signed the setup itself; re-signing here would
@@ -480,10 +480,10 @@ if ($Release) {
       "$stage/WayOut.dll", "$stage/WayOut.Helper.dll", `
       "$stage/WayOut.Core.dll", "$stage/WayOut.Engine.dll", `
       "$stage/WayOut.Windows.dll", `
-      (Join-Path $dist "WayOut-$Version-$arch-setup.exe")
+      (Join-Path $dist "Berim-$Version-$arch-setup.exe")
     Invoke-Native $script:python @(
       "scripts/verify-exe.py",
-      (Join-Path $dist "WayOut-$Version-$arch.zip"),
+      (Join-Path $dist "Berim-$Version-$arch.zip"),
       "--arch", $arch, "--version", $Version,
       "--signed", "--expect-signed-dir", $stage)
   }
@@ -497,12 +497,12 @@ if ($Release) {
 # worse, ride a debug artifact under a sums file that
 # blesses the wrong shape.
 $expectedAssets = @(
-  "WayOut-$Version-win-arm64-setup.exe",
-  "WayOut-$Version-win-arm64.zip",
-  "WayOut-$Version-win-x64-setup.exe",
-  "WayOut-$Version-win-x64.zip") | Sort-Object
+  "Berim-$Version-win-arm64-setup.exe",
+  "Berim-$Version-win-arm64.zip",
+  "Berim-$Version-win-x64-setup.exe",
+  "Berim-$Version-win-x64.zip") | Sort-Object
 $assetFiles = @(Get-ChildItem $dist -File |
-  Where-Object { $_.Name -like "WayOut-$Version-*" } |
+  Where-Object { $_.Name -like "Berim-$Version-*" } |
   Sort-Object Name)
 $assetNames = @($assetFiles | ForEach-Object { $_.Name })
 if (($assetNames -join "`n") -ne ($expectedAssets -join "`n")) {

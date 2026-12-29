@@ -41,8 +41,7 @@
          the Android bodyFont rule). -->
     <!-- No FontFamily setter: the tooltip inherits the body
          font of the surface it stands on (Vazirmatn Persian,
-         platform sans otherwise), never Vazirmatn in Chinese
-         or Russian. -->
+         platform sans otherwise). -->
     <Style TargetType="ToolTip">
       <Setter Property="Background" Value="{DynamicResource SurfaceContainerHigh}" />
       <Setter Property="Foreground" Value="{DynamicResource OnSurface}" />

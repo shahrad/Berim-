@@ -80,9 +80,9 @@ public enum UpdateRoad { Direct, Tunnel, Refused }
 public static class UpdateCheck
 {
     public const string ReleasesApi =
-        "https://api.github.com/repos/justVisiting992/WayOut/releases?per_page=10";
+        "https://api.github.com/repos/shahrad/Berim-/releases?per_page=10";
     public const string ReleasesPage =
-        "https://github.com/justVisiting992/WayOut/releases";
+        "https://github.com/shahrad/Berim-/releases";
 
     // Android strips the tag's leading v once; every surface
     // then adds it back only where the chip asks for it, so no
@@ -264,7 +264,7 @@ public static class UpdateCheck
         string.Equals(uri.Host, "github.com",
             StringComparison.OrdinalIgnoreCase) &&
         uri.AbsolutePath.StartsWith(
-            "/justVisiting992/WayOut/releases/",
+            "/shahrad/Berim-/releases/",
             StringComparison.OrdinalIgnoreCase)
             ? url : ReleasesPage;
 
@@ -457,7 +457,7 @@ public static class UpdateCheck
             var client = socksClient ?? PooledHttp.Direct;
             using var request = new HttpRequestMessage(
                 HttpMethod.Get, ReleasesApi);
-            request.Headers.UserAgent.ParseAdd("WayOut-Windows");
+            request.Headers.UserAgent.ParseAdd("Berim-Windows");
             request.Headers.Accept.ParseAdd(
                 "application/vnd.github+json");
             using var response = await client.SendAsync(

@@ -49,7 +49,7 @@ class AuditFixTest {
         assertFalse(UpdateChecker.isVersionTagShape("999garbage"))
         assertFalse(UpdateChecker.isVersionTagShape(""))
         assertEquals(
-            "https://github.com/justVisiting992/WayOut/releases/download/" +
+            "https://github.com/shahrad/Berim-/releases/download/" +
                 "v0.9.19/wayout.apk",
             UpdateChecker.expectedAssetUrl("v0.9.19", "wayout.apk"),
         )

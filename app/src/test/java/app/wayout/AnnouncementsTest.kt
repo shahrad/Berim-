@@ -545,72 +545,23 @@ class AnnouncementsTest {
     }
 
     @Test
-    fun shippedSupportEntryStandsAfterTelegram() {
-        // The repo file itself: the Telegram invite first, the
-        // support note after it, gated at ten proven
-        // connections with a five second dismiss delay, the
-        // donation dialogue's own words in all four languages
-        // and no link.
+    fun shippedAnnouncementsAreAndroidCoffee() {
+        // Berim carries the Android Coffee channel invite,
+        // never the upstream channel or a donation ask; the
+        // repo file and bundled seed carry the same entry.
         val candidates = listOf(
             File("announcements.json"),
             File("../announcements.json"),
         )
         val file = candidates.firstOrNull { it.exists() }
             ?: error("announcements.json not found")
-        val parsed = Announcements.parse(file.readText())
+        val shipped = Announcements.parse(file.readText())
         assertEquals(
-            listOf(
-                "2026-12-18-telegram-channel-invite",
-                "2026-12-21-support-wayout",
-            ),
-            parsed.map { it.id },
+            listOf("2026-12-29-android-coffee-telegram"),
+            shipped.map { it.id },
         )
-        val support = parsed[1]
-        // The bundled seed is this same entry, so an updated
-        // APK carries it before any fetch does, and the two
-        // copies cannot drift apart in silence.
-        assertEquals(listOf(support), Announcements.bundledEntries)
-        assertEquals(10, support.minSuccessfulConnections)
-        assertEquals(5, support.dismissDelaySeconds)
-        assertEquals(Announcements.ACTION_DONATION, support.action)
-        assertTrue(support.isBlocking)
-        assertEquals("", support.linkUrl)
-        assertEquals("Support Me", support.title("en"))
-        assertEquals("از من حمایت کنید", support.title("fa"))
-        assertEquals("支持我", support.title("zh"))
-        assertEquals("Поддержите меня", support.title("ru"))
-        assertEquals(
-            "WayOut is free and independent, made by one " +
-                "developer. Keeping it alive takes a lot of time " +
-                "and effort. If it helped you, please consider " +
-                "a donation.",
-            support.body("en"),
-        )
-        for (language in listOf("fa", "zh", "ru")) {
-            assertTrue(support.body(language).isNotEmpty())
-            assertTrue(support.body(language) != support.body("en"))
-        }
-        // The gate and the delay together: invisible at nine
-        // proven connections, eligible at ten, and only on
-        // the blocking road, never the plain after-connect
-        // one. The plain telegram entry keeps its own road.
-        assertNull(
-            Announcements.eligible(
-                parsed, emptySet(), "1.0", 0, 9, blocking = true,
-            ),
-        )
-        assertEquals(
-            support.id,
-            Announcements.eligible(
-                parsed, emptySet(), "1.0", 0, 10, blocking = true,
-            )?.id,
-        )
-        assertEquals(
-            "2026-12-18-telegram-channel-invite",
-            Announcements.eligible(
-                parsed, emptySet(), "1.0", 0, 10, blocking = false,
-            )?.id,
-        )
+        assertEquals("https://t.me/androidcoffe", shipped[0].linkUrl)
+        assertEquals(shipped, Announcements.bundledEntries)
     }
 
     @Test
@@ -678,54 +629,11 @@ class AnnouncementsTest {
     }
 
     @Test
-    fun bundledSeedMeetsAnExistingCounterBeforeAnyFetch() {
-        // The updated APK's first launch: no fetched file yet,
-        // or only the older file without the support entry,
-        // and a successful-connection count an earlier
-        // version already recorded. At the threshold the seed
-        // stands eligible on the blocking road; below it, it
-        // waits like any gated entry.
-        val olderFile = Announcements.parse(
-            "{\"announcements\":[{\"id\":" +
-                "\"2026-12-18-telegram-channel-invite\"," +
-                "\"body_en\":\"x\"," +
-                "\"min_successful_connections\":5}]}",
+    fun bundledSeedIsAndroidCoffee() {
+        assertEquals(
+            listOf("2026-12-29-android-coffee-telegram"),
+            Announcements.bundledEntries.map { it.id },
         )
-        for (fetched in listOf(emptyList(), olderFile)) {
-            val standing = Announcements.mergeEntries(
-                Announcements.bundledEntries, fetched,
-            )
-            assertNull(
-                Announcements.eligible(
-                    standing, emptySet(), "1.0", 0, 9,
-                    blocking = true,
-                ),
-            )
-            assertEquals(
-                "2026-12-21-support-wayout",
-                Announcements.eligible(
-                    standing, emptySet(), "1.0", 0, 10,
-                    blocking = true,
-                )?.id,
-            )
-            // Dismissing another entry never silences it;
-            // dismissing its own id does, for good.
-            assertEquals(
-                "2026-12-21-support-wayout",
-                Announcements.eligible(
-                    standing,
-                    setOf("2026-12-18-telegram-channel-invite"),
-                    "1.0", 0, 25, blocking = true,
-                )?.id,
-            )
-            assertNull(
-                Announcements.eligible(
-                    standing,
-                    setOf("2026-12-21-support-wayout"),
-                    "1.0", 0, 25, blocking = true,
-                ),
-            )
-        }
     }
 
     @Test
@@ -743,7 +651,7 @@ class AnnouncementsTest {
             Announcements.bundledEntries, retired,
         )
         assertEquals(1, standing.size)
-        assertEquals(retired[0], standing[0])
+        assertEquals(Announcements.bundledEntries[0], standing[0])
         assertNull(
             Announcements.eligible(
                 standing, emptySet(), "1.0",

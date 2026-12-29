@@ -2,19 +2,23 @@
 
 <div align="center">
 
-[<img src="docs/lion-and-sun-flag.svg" width="22" alt="پرچم شیر و خورشید"> پارسی](README.fa.md) · [English 🇬🇧](README.md) · [简体中文 🇨🇳](README.zh-CN.md) · [Русский 🇷🇺](README.ru.md)
+[<img src="docs/lion-and-sun-flag.svg" width="22" alt="پرچم شیر و خورشید"> پارسی](README.fa.md) · [English 🇬🇧](README.md)
 
-<img src="docs/icon.png" width="128" alt="آیکون WayOut">
+<img src="docs/icon.png" width="128" alt="آیکون Berim">
 
-# WayOut
+# Berim
 
 **اتصال بی‌وقفه، با یک ضربه.**
+
+بریم پنل ابزارها (تست شبکه با پیشنهاد، اسکن آی‌پی تمیز،
+دی‌ان‌اس‌یاب، بررسی خروجی و نشت)، کپی لاگ و آپدیت دستی
+سابسکریپشن‌ها به‌صورت پیش‌فرض را اضافه می‌کند.
 
 یک ورودی WARP روی MASQUE و کانفیگ شما زنجیره‌شده پشت آن به‌عنوان
 خروجی. خروجی هیچ‌وقت مستقیم گرفته نمی‌شود و همهٔ داده‌ها اول از
 ورودی رد می‌شوند.
 
-[![Version](https://img.shields.io/badge/version-v0.9.20.2--beta-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/justVisiting992/WayOut/releases/tag/v0.9.20.2-beta)
+[![Version](https://img.shields.io/badge/version-v0.3.2--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.2-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -22,20 +26,20 @@
 ![Checked first](https://img.shields.io/badge/CHECKED--FIRST-THEN_SERVED-7B1FA2?style=for-the-badge&labelColor=404040)
 
 ![Android](https://img.shields.io/badge/Android-arm64--v8a_%2B_armeabi--v7a-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=404040)
-![Languages](https://img.shields.io/badge/LANGUAGES-ENGLISH_%C2%B7_PARSI_%C2%B7_ZH_%C2%B7_RU-1E88E5?style=for-the-badge&labelColor=404040)
+![Languages](https://img.shields.io/badge/LANGUAGES-ENGLISH_%C2%B7_PARSI-1E88E5?style=for-the-badge&labelColor=404040)
 ![Updates](https://img.shields.io/badge/UPDATES-VIA_GITHUB-FF9800?style=for-the-badge&labelColor=404040)
 
 </div>
 
 <div align="center">
 
-**[⬇️ دانلود](#download) · [📸 عکس‌ها](#screenshots) · [✨ امکانات](#features) · [🔗 چطور کار می‌کند](#how-it-works) · [⚠️ دانستنی‌ها](#good-to-know) · [❤️ حمایت](#support) · [🙏 ساخته‌شده بر پایهٔ](#built-on)**
+**[⬇️ دانلود](#download) · [✨ امکانات](#features) · [🔗 چطور کار می‌کند](#how-it-works) · [⚠️ دانستنی‌ها](#good-to-know) · [🙏 ساخته‌شده بر پایهٔ](#built-on)**
 
 </div>
 
 ---
 
-دکمهٔ اتصال را بزنید. WayOut ورودی را بالا می‌آورد، لیست کانفیگ‌ها را
+دکمهٔ اتصال را بزنید. Berim ورودی را بالا می‌آورد، لیست کانفیگ‌ها را
 از داخل تونل می‌گیرد، کانفیگ‌ها را با ترتیب تصادفی بررسی می‌کند و
 اولین کانفیگی که جواب بدهد وصل می‌شود. اگر کشوری انتخاب کرده باشید،
 کشور خروجی قبل از اتصال ثابت می‌شود. لازم نیست دستی کانفیگ انتخاب
@@ -49,8 +53,8 @@
 
 <div align="center">
 
-<a href="https://github.com/justVisiting992/WayOut/releases/download/v0.9.20.2-beta/WayOut-v0.9.20.2-beta-arm64-v8a.apk"><img alt="Download WayOut v0.9.20.2-beta arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.9.20.2--beta-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/justVisiting992/WayOut/releases/download/v0.9.20.2-beta/WayOut-v0.9.20.2-beta-armeabi-v7a.apk"><img alt="Download WayOut v0.9.20.2-beta armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.9.20.2--beta-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.2-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.2-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
@@ -60,9 +64,9 @@
 نیستید، اول arm64 را امتحان کنید؛ روی گوشی‌ای که نتواند اجراش کند
 اصلاً نصب نمی‌شود و آن وقت نوبت نسخهٔ armv7 است. حداقل نسخه برای
 هر دو اندروید ۱۰ است، چون هسته‌های همراه اپ برای همین نسخه
-ساخته شده‌اند؛ اندروید قدیمی‌تر اصلاً نمی‌تواند WayOut را نصب
+ساخته شده‌اند؛ اندروید قدیمی‌تر اصلاً نمی‌تواند Berim را نصب
 کند، چه armv7 باشد چه نباشد. نسخه‌های قبلی در
-**[صفحهٔ نسخه‌ها](https://github.com/justVisiting992/WayOut/releases)**
+**[صفحهٔ نسخه‌ها](https://github.com/shahrad/Berim-/releases)**
 هستند. نسخهٔ جدید روی نسخهٔ قبلی نصب می‌شود و تنظیمات و هویت
 ذخیره‌شدهٔ WARP می‌ماند.
 
@@ -72,50 +76,19 @@
 <div dir="ltr">
 
 ```text
-b18406d4cdbc2b867b85dbdcbcc92dbd7b06c5254342b87b16f77bc8f4754df6
+4cd623c01298494254ebb167003a56d22c3cdab9dadd6c21847415d2eab43cb0
 ```
 
 </div>
 
-برای بررسی، از دستور `apksigner verify --print-certs WayOut-*.apk`
+برای بررسی، از دستور `apksigner verify --print-certs Berim-*.apk`
 در build-tools مربوط به Android SDK استفاده کنید. اثر انگشت متفاوت
-یعنی نسخهٔ WayOut نیست.
+یعنی نسخهٔ Berim نیست.
 
 > [!CAUTION]
 > داده‌های برنامه را پاک نکنید: هویت ذخیره‌شدهٔ WARP پاک می‌شود و
 > ثبت‌نام تازه ممکن است زیر تیغ شبکه بیفتد.
 
-## <a id="screenshots"></a>📸 عکس‌ها
-
-<table dir="rtl" align="center">
-<tr>
-<th align="center">پارسی</th>
-<th align="center">AMOLED</th>
-<th align="center">روشن</th>
-<th align="center">تیره</th>
-</tr>
-<tr>
-<td align="center"><img src="docs/screenshots/04-main-persian.png" width="200" alt="صفحهٔ اصلی پارسی"></td>
-<td align="center"><img src="docs/screenshots/03-main-amoled.png" width="200" alt="صفحهٔ اصلی AMOLED"></td>
-<td align="center"><img src="docs/screenshots/02-main-light.png" width="200" alt="صفحهٔ اصلی روشن"></td>
-<td align="center"><img src="docs/screenshots/01-main-dark.png" width="200" alt="صفحهٔ اصلی تیره"></td>
-</tr>
-</table>
-
-<table dir="rtl" align="center">
-<tr>
-<th align="center">مراحل اتصال</th>
-<th align="center">تست سرعت</th>
-<th align="center">تمیزی IP</th>
-<th align="center">کشور خروجی</th>
-</tr>
-<tr>
-<td align="center"><img src="docs/screenshots/08-session-steps.png" width="200" alt="مراحل اتصال"></td>
-<td align="center"><img src="docs/screenshots/07-speed-test.png" width="200" alt="تست سرعت"></td>
-<td align="center"><img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="تمیزی IP"></td>
-<td align="center"><img src="docs/screenshots/05-exit-country.png" width="200" alt="کشور خروجی"></td>
-</tr>
-</table>
 
 ## <a id="features"></a>✨ امکانات
 
@@ -226,7 +199,7 @@ HTTP/2 و HTTP/3 با STUN opener برابر امتحان می‌شوند و ه�
 دست‌دهی QUIC، دو درخواست STUN به سبک ICE جریان UDP را باز می‌کنند تا
 فایروالی که جریان UDP ناشناخته را بعد از چند بسته می‌بندد، کل جریان را
 رد کند. اگر راهی اول سالم جواب بدهد و بعد سیاه شود، چه هنگام دانلود
-لیست کانفیگ‌ها چه هنگام بررسی کانفیگ‌ها، WayOut خودش به حامل دیگر
+لیست کانفیگ‌ها چه هنگام بررسی کانفیگ‌ها، Berim خودش به حامل دیگر
 می‌رود و دوباره امتحان می‌کند، با تعداد دور محدود. راهی که ترافیک
 دریافتی واقعی رد کرده باشد دفعهٔ بعد اول می‌آید و لیستی که کامل از
 داخل ورودی دانلود شود همین اثبات حساب می‌شود. SNI و اثر انگشت و
@@ -271,30 +244,15 @@ HTTP/2 و HTTP/3 با STUN opener برابر امتحان می‌شوند و ه�
 
 </details>
 
-## <a id="support"></a>❤️ از من حمایت کنید
-
-WayOut رایگان و مستقل است و یک توسعه‌دهنده آن را می‌سازد. زنده نگه
-داشتنش وقت و تلاش زیادی می‌خواهد. اگر به کارتان آمده، لطفاً کمک
-مالی را در نظر بگیرید.
-
-<table dir="rtl" width="100%">
-<tr><th align="right">ارز</th><th align="right">شبکه</th><th align="right">نشانی</th></tr>
-<tr><td align="right">USDT</td><td align="right">TRC20</td><td align="left" dir="ltr"><code>TM1af8sE86r61wqwpuicD46EK622FWDnut</code></td></tr>
-<tr><td align="right">USDT</td><td align="right">BEP20</td><td align="left" dir="ltr"><code>0xfbd156D521455C7438BB13112dDaEF7dD172a3e2</code></td></tr>
-<tr><td align="right">TON (GRAM)</td><td align="right">TON</td><td align="left" dir="ltr"><code>UQDZaSqKVzSfV3LRy6zYwKjyaM02jKxVDFkvqFw-p4KH7Bp5</code></td></tr>
-</table>
-
-پیش از ارسال، شبکه را بررسی کنید. ارز دیجیتال ارسالی روی شبکهٔ اشتباه
-ممکن است برای همیشه از دست برود.
 
 ## <a id="built-on"></a>🙏 ساخته‌شده بر پایهٔ
 
-WayOut روی کار ثابت‌شدهٔ دیگران ایستاده است، با ذکر نام و اعتبار:
+Berim روی کار ثابت‌شدهٔ دیگران ایستاده است، با ذکر نام و اعتبار:
 
 <table dir="rtl" width="100%">
 <tr>
 <th align="right">پروژه</th>
-<th align="right">WayOut چه چیزی از آن گرفته است</th>
+<th align="right">Berim چه چیزی از آن گرفته است</th>
 </tr>
 <tr>
 <td align="right"><a href="https://github.com/patterniha/PattNG">PattNG</a> از patterniha</td>
@@ -345,8 +303,8 @@ WayOut روی کار ثابت‌شدهٔ دیگران ایستاده است، ب
 <div dir="ltr">
 
 ```sh
-git clone https://github.com/justVisiting992/WayOut.git
-cd WayOut
+git clone https://github.com/shahrad/Berim-.git
+cd Berim-
 ./scripts/fetch-cores.sh
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
@@ -374,14 +332,22 @@ cd WayOut
 
 ## 📄 مجوز
 
-WayOut نرم‌افزار آزاد است و با مجوز
+Berim نرم‌افزار آزاد است و با مجوز
 <bdi>GNU Affero General Public License</bdi> نسخهٔ ۳ منتشر می‌شود.
 متن کامل در فایل [`LICENSE`](LICENSE) است.
 
 <div align="center">
 
-**WayOut** · اتصال بی‌وقفه، با یک ضربه · [⬆️ برگشت به بالا](#wayout)
+**Berim** · اتصال بی‌وقفه، با یک ضربه · [⬆️ برگشت به بالا](#berim)
 
 </div>
+
+**بریم (Berim)** فورکی از [WayOut](https://github.com/justVisiting992/WayOut)
+ساختهٔ justVisiting992 است و طبق [FORKING.md](FORKING.md) صادقانه نگه داشته
+شده: نام، آیکون، پکیج (`ir.azadnet.app`)، کلید امضا و مسیر آپدیت و اعلان
+خودش را دارد و انتساب پروژهٔ اصلی حفظ شده است. بریم پنل ابزارها (تست شبکه
+با پیشنهاد، اسکن آی‌پی تمیز، دی‌ان‌اس‌یاب، بررسی خروجی و نشت)، کپی لاگ و
+آپدیت دستی سابسکریپشن‌ها به‌صورت پیش‌فرض را اضافه می‌کند. بقیه کار WayOut
+است.
 
 </div>

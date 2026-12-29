@@ -69,8 +69,8 @@ class UpdateCheckerTest {
     @Test
     fun assetChoiceIsExactPrimaryAbiOnly() {
         val both = listOf(
-            "WayOut-v0.9.18-beta-armeabi-v7a.apk",
-            "WayOut-v0.9.18-beta-arm64-v8a.apk",
+            "Berim-v0.9.18-beta-armeabi-v7a.apk",
+            "Berim-v0.9.18-beta-arm64-v8a.apk",
         )
         // Arm64 phone: arm64 asset even when listed second.
         assertEquals(
@@ -93,7 +93,7 @@ class UpdateCheckerTest {
         assertEquals(
             null,
             UpdateChecker.chooseAssetIndex(
-                listOf("WayOut-v0.9.18-beta-armeabi-v7a.apk"),
+                listOf("Berim-v0.9.18-beta-armeabi-v7a.apk"),
                 listOf("arm64-v8a", "armeabi-v7a", "armeabi"),
             ),
         )
@@ -112,9 +112,9 @@ class UpdateCheckerTest {
             null,
             UpdateChecker.chooseAssetIndex(
                 listOf(
-                    "WayOut-v1.0.0-universal.apk",
-                    "WayOut-v1.0.0.apk",
-                    "WayOut-v1.0.0-arm64-v8a-armeabi-v7a.apk",
+                    "Berim-v1.0.0-universal.apk",
+                    "Berim-v1.0.0.apk",
+                    "Berim-v1.0.0-arm64-v8a-armeabi-v7a.apk",
                 ),
                 listOf("arm64-v8a", "armeabi-v7a", "armeabi"),
             ),
