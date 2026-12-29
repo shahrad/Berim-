@@ -68,7 +68,7 @@ check("brain entry bind", cs_const(brain, 'EntryBind'), c['entry']['bind'])
 check("engine aether port", cs_const(enginecs, 'AetherListenPort'), 10819)
 for label, needle in [
         ("protocol", '"--protocol", "masque"'), ("scan", '"--scan", scanMode'),
-        ("ip", '"--ip", "both"'), ("masque-sni explicit", '"--masque-sni", sni'),
+        ("ip", '"--ip", effectiveFamily.flag'), ("masque-sni explicit", '"--masque-sni", sni'),
         ("quick-reconnect", '"--quick-reconnect"'),
         ("no-quick-reconnect", '"--no-quick-reconnect"'),
         ("verified scan", '"verified"'), ("balanced scan", '"balanced"'),
