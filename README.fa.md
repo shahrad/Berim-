@@ -49,6 +49,24 @@
 > این یک نسخهٔ آزمایشی عمومی است و هر روز روی شبکهٔ واقعی در ایران
 > آزمایش می‌شود. گزارش همراه لاگ بیشترین کمک را می‌کند.
 
+## 📸 اسکرین‌شات‌ها
+
+<div align="center">
+
+<img src="docs/screenshots/01-main-dark.png" width="200" alt="صفحه اصلی بریم، فارسی، تیره">
+<img src="docs/screenshots/02-main-light.png" width="200" alt="صفحه اصلی بریم، انگلیسی، روشن">
+<img src="docs/screenshots/03-main-amoled.png" width="200" alt="بریم متصل، مشکی خالص، بنر کافه اندروید">
+<img src="docs/screenshots/04-main-persian.png" width="200" alt="بریم متصل، فارسی">
+
+<img src="docs/screenshots/05-exit-country.png" width="200" alt="انتخاب کشور خروجی">
+<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="ابزارها: بررسی خروجی و نشت">
+<img src="docs/screenshots/07-speed-test.png" width="200" alt="تست سرعت">
+<img src="docs/screenshots/08-session-steps.png" width="200" alt="درباره بریم">
+
+<img src="docs/screenshots/09-windows.png" width="640" alt="بریم برای ویندوز، پنجره اصلی">
+
+</div>
+
 ## <a id="download"></a>⬇️ دانلود
 
 <div align="center">

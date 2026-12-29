@@ -43,6 +43,24 @@ unless you want to.
 > This is a public beta, in daily testing on a real network in Iran.
 > Reports with a shared log help the most.
 
+## 📸 Screenshots
+
+<div align="center">
+
+<img src="docs/screenshots/01-main-dark.png" width="200" alt="Berim main screen, Persian, dark">
+<img src="docs/screenshots/02-main-light.png" width="200" alt="Berim main screen, English, light">
+<img src="docs/screenshots/03-main-amoled.png" width="200" alt="Berim connected, pure black, Android Coffee banner">
+<img src="docs/screenshots/04-main-persian.png" width="200" alt="Berim connected, Persian">
+
+<img src="docs/screenshots/05-exit-country.png" width="200" alt="Exit country picker">
+<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="Tools: exit and leak check">
+<img src="docs/screenshots/07-speed-test.png" width="200" alt="Speed test">
+<img src="docs/screenshots/08-session-steps.png" width="200" alt="About Berim">
+
+<img src="docs/screenshots/09-windows.png" width="640" alt="Berim for Windows, main window">
+
+</div>
+
 ## <a id="download"></a>⬇️ Download
 
 <div align="center">
