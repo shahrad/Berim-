@@ -157,6 +157,26 @@
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="true" />
         </service>
+        <!-- Home-screen widget (item 13): not exported. The
+             system widget service delivers APPWIDGET_UPDATE
+             and the buttons' PendingIntents carry this app's
+             own identity, so both roads reach a non-exported
+             receiver, while no other app can forge a widget
+             connect/disconnect tap. Actions, the settings
+             enable/disable flag and the refresh road are
+             documented on BerimWidgetProvider. -->
+        <receiver
+            android:name=".BerimWidgetProvider"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/berim_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/berim_widget_info" />
+        </receiver>
         <!-- FileProvider: not exported, grants temporary
              per-URI read access only, so an exported log or
              config file can be shared to one chosen app

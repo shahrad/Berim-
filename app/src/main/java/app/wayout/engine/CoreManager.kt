@@ -2798,6 +2798,7 @@ object CoreManager {
                 "dns",
                 DnsConfig.buildDnsSection(
                     routingActive, manualDomains, privateManualDomains,
+                    appContext?.let { Engine.chosenDns(it) },
                 ),
             )
             put(

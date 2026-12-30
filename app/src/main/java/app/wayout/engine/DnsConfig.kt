@@ -142,12 +142,15 @@ object DnsConfig {
         routingActive: Boolean,
         manualDomains: List<String> = emptyList(),
         privateManualDomains: List<String> = emptyList(),
+        chosenDns: String? = null,
     ): JsonObject =
-        if (manualDomains.isEmpty() && privateManualDomains.isEmpty()) {
+        if (manualDomains.isEmpty() && privateManualDomains.isEmpty() &&
+            chosenDns.isNullOrBlank()
+        ) {
             if (routingActive) dnsSectionActive else dnsSectionOff
         } else {
             buildDnsSectionUncached(
-                routingActive, manualDomains, privateManualDomains,
+                routingActive, manualDomains, privateManualDomains, chosenDns,
             )
         }
 
@@ -155,6 +158,7 @@ object DnsConfig {
         routingActive: Boolean,
         manualDomains: List<String>,
         privateManualDomains: List<String>,
+        chosenDns: String? = null,
     ): JsonObject = buildJsonObject {
         // Private names stay out of the FakeDNS and domestic
         // scopes and ride the localhost scope below.
@@ -227,7 +231,12 @@ object DnsConfig {
                 )
                 // PattNG's remote default, the fallback
                 // behind FakeDNS, through the exit.
-                add(JsonPrimitive(REMOTE_DNS))
+                add(
+                    JsonPrimitive(
+                        chosenDns?.takeIf { it.isNotBlank() }
+                            ?: REMOTE_DNS,
+                    ),
+                )
             },
         )
         put("hosts", hosts())

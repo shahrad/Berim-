@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Berim home-screen widget picker text, Persian. The
+         widget body itself follows the in-app language
+         through L10n, not the system locale. -->
+    <string name="berim_widget_name">Berim</string>
+    <string name="berim_widget_description">وضعیت اتصال، خروجی بعدی و دکمهٔ بریم/برگردیم</string>
+    <string name="berim_widget_status_off">خاموش</string>
+    <string name="berim_widget_exit_hint">خروجی بعدی بعد از اتصال فعال می‌شود</string>
+    <string name="berim_widget_power_go">بریم؟</string>
+    <string name="berim_widget_next_exit">خروجی بعدی</string>
+</resources>

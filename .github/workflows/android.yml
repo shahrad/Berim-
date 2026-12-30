@@ -46,7 +46,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     steps:
@@ -77,20 +77,56 @@ jobs:
           fi
 
       # Actions are pinned by full commit SHA, verified against
-      # the official action repositories on 2026-12-17:
-      # actions/setup-java v4.9.1, actions/upload-artifact
-      # v4.6.2, actions/download-artifact v4.3.0.
+      # the official action repositories: actions/setup-java
+      # v4.9.1, actions/upload-artifact v4.6.2 and
+      # actions/download-artifact v4.3.0 on 2026-12-17;
+      # actions/setup-go v7.1.0 and dtolnay/rust-toolchain
+      # (stable branch) on 2026-12-30, when the Android 8
+      # core rebuilds below joined this workflow.
       - name: Set up JDK 17
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: "17"
 
-      # The pinned native cores, fetched by the same repo script
-      # a human runs from a fresh clone. Versions, URLs and
-      # sha256 pins live in scripts/pins.env, so a core bump
-      # needs no workflow edit.
-      - name: Fetch pinned engine artifacts
+      # Toolchain versions come from scripts/pins.env, the
+      # one pin file, so a toolchain bump is a pins edit and
+      # never a workflow edit. fetch-cores.sh refuses to
+      # build the cores with any other Go or Rust version.
+      - name: Read toolchain pins
+        id: pins
+        run: |
+          set -euo pipefail
+          . scripts/pins.env
+          echo "go=$GO_VERSION" >> "$GITHUB_OUTPUT"
+          echo "rust=$RUST_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12-30
+        with:
+          toolchain: ${{ steps.pins.outputs.rust }}
+          targets: aarch64-linux-android,armv7-linux-androideabi
+
+      # The pinned native cores, fetched and built by the
+      # same repo script a human runs from a fresh clone.
+      # Android 8 (API 26) is the floor: Aether and
+      # AndroidLibXrayLite publish only API 29 artifacts, so
+      # fetch-cores.sh rebuilds both from their pinned
+      # source commits at API 26 (Go/gomobile and
+      # Rust/cargo-ndk above, pinned NDK installed by the
+      # script), builds the Zeptun JNI bridge for
+      # android26, and proves every landed library's ELF
+      # Android note is at or below 26 before packaging.
+      # Versions, commits, URLs and sha256 pins live in
+      # scripts/pins.env, so a core bump needs no workflow
+      # edit. This is the long step of the job; the timeout
+      # above carries both ABI rebuilds.
+      - name: Fetch and build pinned engine artifacts
         run: bash scripts/fetch-cores.sh
 
       # The committed Gradle wrapper builds the app, in CI and
@@ -99,6 +135,13 @@ jobs:
       # gradle/wrapper/gradle-wrapper.properties.
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+
+      # Lint at the Android 8 floor: with minSdk 26 the
+      # NewApi check fails on any unguarded call above API
+      # 26, so a future API 29 call without an SDK guard
+      # reddens CI instead of crashing on Android 8.
+      - name: Run lint
+        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
 
       # Copied from HWA Converter's workflow: tagged builds are the
       # public releases, so they must be signed with the real

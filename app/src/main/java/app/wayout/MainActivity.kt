@@ -38,6 +38,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.text.Editable
 import android.text.Layout
@@ -265,6 +266,7 @@ class MainActivity : Activity() {
     }
     private var darkMode: Boolean = false
     private lateinit var heroKey: HeroKeyView
+    private lateinit var connectTimerView: TextView
     private lateinit var statusRow: LinearLayout
     private lateinit var statusView: TextView
     private lateinit var notifNote: LinearLayout
@@ -1298,7 +1300,7 @@ class MainActivity : Activity() {
         )
         titleColumn.addView(
             TextView(this).apply {
-                text = L10n.t("SEAMLESS CONNECTION")
+                text = L10n.t("FREE INTERNET")
                 gravity = Gravity.START
                 textSize = ts(DesignTokens.Type.Label)
                 letterSpacing = if (L10n.language == L10n.ENGLISH) 0.18f else 0f
@@ -1484,6 +1486,27 @@ class MainActivity : Activity() {
         keyColumn.addView(
             heroKey,
             LinearLayout.LayoutParams(keySize, keySize).apply { gravity = Gravity.CENTER_HORIZONTAL },
+        )
+        // Connection timer under the connect button: runs
+        // only while connected, resets on disconnect.
+        connectTimerView = TextView(this).apply {
+            text = "00:00:00"
+            textSize = DesignTokens.Type.Body
+            typeface = rajdhaniBold
+            gravity = Gravity.CENTER
+            setTextColor(palette.onSurfaceVariant)
+            visibility = View.GONE
+            contentDescription = L10n.t("Connection time")
+        }
+        keyColumn.addView(
+            connectTimerView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(6)
+            },
         )
         // Resize the key, glow and rings from the section's measured
         // bounds. The section is weighted inside the safe area, so
@@ -2195,7 +2218,7 @@ class MainActivity : Activity() {
         // transparent navigation bar. On a narrow window or at
         // a large font scale the sentence shrinks a little
         // instead of wrapping or pushing the flag off the row.
-        val footerText = L10n.t("Made by Sh.T with love ♥️ in Iran")
+        val footerText = L10n.isolate("t.me/androidcoffe")
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -2217,6 +2240,10 @@ class MainActivity : Activity() {
             typeface = bodyFont
             setTextColor(palette.onSurfaceVariant)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        footer.isClickable = true
+        footer.setHapticClickListener {
+            openExternal("https://t.me/androidcoffe")
         }
         footer.addView(
             footerLabel,
@@ -2602,6 +2629,7 @@ class MainActivity : Activity() {
         // post below shows the dialogue before any connect.
         refreshPendingBlockingAnnouncement()
         refresh()
+        handleWidgetIntent(intent)
         // First run only: the notice explains why the first tries
         // can be slow or fail, before the user ever taps connect.
         // Posted so the activity is resumed when the panel opens;
@@ -2731,6 +2759,28 @@ class MainActivity : Activity() {
             refreshBatteryEntry()
             gpsStandingRefresh?.invoke()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    /** Home-screen widget taps land here through the existing roads. */
+    private fun handleWidgetIntent(intent: Intent?) {
+        val action = intent?.getStringExtra(
+            BerimWidgetProvider.EXTRA_WIDGET_ACTION,
+        ) ?: intent?.action ?: return
+        if (!BerimWidgetProvider.isEnabled(this)) return
+        when (action) {
+            BerimWidgetProvider.ACTION_CONNECT,
+            BerimWidgetProvider.ACTION_DISCONNECT -> toggle()
+            BerimWidgetProvider.ACTION_NEXT_EXIT -> {
+                if (Engine.phase == Engine.Phase.CONNECTED) Engine.nextExit()
+            }
+        }
+        BerimWidgetProvider.refreshAll(this)
     }
 
     override fun onStart() {
@@ -3806,6 +3856,24 @@ class MainActivity : Activity() {
         // with a half-old screen standing.
         val refreshSessionGen = Engine.sessionGeneration()
         val phase = Engine.phase
+        if (::connectTimerView.isInitialized) {
+            if (phase == Engine.Phase.CONNECTED && Engine.connectedAtMs > 0L) {
+                val elapsedSec =
+                    ((System.currentTimeMillis() - Engine.connectedAtMs) / 1000)
+                        .coerceAtLeast(0)
+                val timerText = String.format(
+                    java.util.Locale.US, "%02d:%02d:%02d",
+                    elapsedSec / 3600, (elapsedSec % 3600) / 60, elapsedSec % 60,
+                )
+                if (connectTimerView.text.toString() != timerText) {
+                    connectTimerView.text = L10n.isolate(timerText)
+                }
+                setVisibilityIfChanged(connectTimerView, View.VISIBLE)
+            } else {
+                connectTimerView.text = "00:00:00"
+                setVisibilityIfChanged(connectTimerView, View.GONE)
+            }
+        }
         val displayPhase = apparentPhase()
         val exitIpSnapshot = Engine.exitIp
         val exitCountrySnapshot = Engine.exitCountry
@@ -4035,6 +4103,7 @@ class MainActivity : Activity() {
                 }
         }
         updateOpenHistorySheet()
+        BerimWidgetProvider.refreshAll(this)
         aboutUpdateSubtitle?.let { subtitle ->
             if (subtitle.isAttachedToWindow) {
                 val text = if (updateChecking) {
@@ -7086,9 +7155,13 @@ class MainActivity : Activity() {
                 aboutExternalIcon(),
             ) { openExternal(UpdateChecker.RELEASES_URL) },
         )
-        // No Telegram row in Berim: the upstream channel is
-        // WayOut's, and a fork does not reuse the channel
-        // identity (FORKING.md).
+        links.addView(
+            aboutRow(
+                R.drawable.ic_share, "Android Coffee channel",
+                "t.me/androidcoffe — news of new changes",
+                aboutExternalIcon(),
+            ) { openExternal("https://t.me/androidcoffe") },
+        )
         val checkRow = aboutRow(
             R.drawable.ic_system_update, "Check for updates",
             updateStatus ?: "Check GitHub for a newer version",
@@ -9351,15 +9424,36 @@ class MainActivity : Activity() {
                 val collator = java.text.Collator.getInstance(
                     L10n.localeFor(L10n.language),
                 )
+                // Suggested domestic apps first (banks and
+                // common Iranian apps), so nobody hunts
+                // through hundreds of installed apps.
+                fun suggested(entry: AppEntry): Boolean {
+                    val hay = (entry.label + " " + entry.packageName).lowercase()
+                    return listOf(
+                        "بانک", "bank", "digikala", "snapp", "tapsi", "divar",
+                        "aparat", "rubika", "eitaa", "bale", "soroush", "shad",
+                        "myirancell", "hamrah", "mci", "asanpardakht",
+                        "parsian", "mellat", "melli", "saderat", "tejarat",
+                        "sepah", "maskan", "keshavarzi", "refah", "ayandeh",
+                        "pasargad", "saman", "shahr", "mehr", "resalat",
+                        "postbank", "gardeshgari", "eghtesadnovin",
+                        "karafarin", "sina", "ansar", "tosee",
+                    ).any { it in hay }
+                }
                 sortedApps = entries.sortedWith { a, b ->
                     val selA = if (a.packageName in stagedPerAppSet) 0 else 1
                     val selB = if (b.packageName in stagedPerAppSet) 0 else 1
-                    if (selA != selB) {
-                        selA - selB
-                    } else {
-                        val sysA = if (a.system) 1 else 0
-                        val sysB = if (b.system) 1 else 0
-                        if (sysA != sysB) sysA - sysB else collator.compare(a.label, b.label)
+                    val sugA = if (suggested(a)) 0 else 1
+                    val sugB = if (suggested(b)) 0 else 1
+                    when {
+                        selA != selB -> selA - selB
+                        sugA != sugB -> sugA - sugB
+                        else -> {
+                            val sysA = if (a.system) 1 else 0
+                            val sysB = if (b.system) 1 else 0
+                            if (sysA != sysB) sysA - sysB
+                            else collator.compare(a.label, b.label)
+                        }
                     }
                 }
                 shownCount = pageSize
@@ -10233,6 +10327,13 @@ class MainActivity : Activity() {
             },
         )
         modeBody.addView(alwaysOnRow)
+        // Home-screen widget enable/disable.
+        val widgetSwitch = paletteSwitch(
+            BerimWidgetProvider.isEnabled(this@MainActivity),
+        ) { isChecked ->
+            BerimWidgetProvider.setEnabled(this@MainActivity, isChecked)
+        }
+        modeBody.addView(switchRow("Home-screen widget", widgetSwitch))
         fun refreshKillSwitchRow() {
             killSwitchSwitch.isEnabled = stagedVpnMode
             killSwitchRow.alpha = if (stagedVpnMode) 1f else 0.45f
@@ -12547,6 +12648,60 @@ class MainActivity : Activity() {
                     ).apply { marginStart = dp(DesignTokens.Space.S1) },
                 )
                 entryContainer.addView(chipsRow)
+                // Enable/disable this link without deleting it,
+                // and test its configs (ping + data).
+                val chipsRow2 = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.FILL_VERTICAL
+                    setPaddingRelative(
+                        dp(DesignTokens.Space.S2), 0,
+                        dp(DesignTokens.Space.S2), dp(DesignTokens.Space.S2),
+                    )
+                }
+                val enabledChip = actionChip(
+                    label = L10n.t(if (entry.enabled) "Enabled" else "Disabled"),
+                    iconRes = null,
+                    textColor = if (entry.enabled) palette.onPrimary
+                    else palette.onSurfaceVariant,
+                    normalColor = if (entry.enabled) palette.primary
+                    else palette.surfaceContainerHigh,
+                    pressedColor = palette.primaryContainer,
+                    description = L10n.t("Use this subscription") + " " +
+                        L10n.isolate(entry.name),
+                ) {
+                    if (!Subscriptions.setEnabled(
+                            this@MainActivity, entry.id, !entry.enabled,
+                        )
+                    ) {
+                        toast("Could not save")
+                    }
+                    renderBody()
+                    refresh()
+                }
+                chipsRow2.addView(
+                    enabledChip,
+                    LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                        chipWeight(enabledChip),
+                    ),
+                )
+                val testChip = actionChip(
+                    label = L10n.t("Test configs"),
+                    iconRes = null,
+                    textColor = palette.onSurfaceVariant,
+                    normalColor = palette.surfaceContainerHigh,
+                    pressedColor = palette.primaryContainer,
+                    description = L10n.t("Test configs") + " " +
+                        L10n.isolate(entry.name),
+                ) { showConfigTest(entry.id, entry.name) }
+                chipsRow2.addView(
+                    testChip,
+                    LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                        chipWeight(testChip),
+                    ).apply { marginStart = dp(DesignTokens.Space.S1) },
+                )
+                entryContainer.addView(chipsRow2)
                 if (entry.kind == Subscriptions.Kind.SUB &&
                     openSubscriptionId == entry.id
                 ) {
@@ -13369,18 +13524,15 @@ class MainActivity : Activity() {
                     }
                     HistoryAutoScroll.Glide.INTERRUPTED -> {
                         resetHistoryGlide()
-                        historyPinned = HistoryAutoScroll.isNearBottom(
-                            scroll.scrollY, scroll.height, child.height, dp(96),
-                        )
+                        historyPinned = scroll.scrollY <= dp(96)
                     }
                 }
             } else {
                 // The reader's own scrolling, touch or fling,
                 // is the pin: near the bottom follows, up in
                 // history does not, returning re-pins.
-                historyPinned = HistoryAutoScroll.isNearBottom(
-                    scroll.scrollY, scroll.height, child.height, dp(96),
-                )
+                // Newest first: pinned means at the top.
+                historyPinned = scroll.scrollY <= dp(96)
             }
         }
         scroll.setOnTouchListener { _, event ->
@@ -13617,6 +13769,18 @@ class MainActivity : Activity() {
     ) {
         val scroll = historyScroll ?: return
         if (historySession?.isDismissed != false) return
+        // Newest first: following means returning to the top,
+        // only while the reader is pinned there.
+        if (historyPinned && !historyTouching && scroll.scrollY > 0) {
+            if (instant || !ValueAnimator.areAnimatorsEnabled()) {
+                scroll.scrollTo(0, 0)
+            } else {
+                scroll.smoothScrollTo(0, 0)
+            }
+        }
+        resetHistoryGlide()
+        return
+        @Suppress("UNREACHABLE_CODE")
         val child = scroll.getChildAt(0) ?: return
         if (scroll.height == 0 || child.height == 0) return
         val max = HistoryAutoScroll.maxScroll(scroll.height, child.height)
@@ -13799,63 +13963,21 @@ class MainActivity : Activity() {
             }
             return
         }
-        val shift = HistoryAutoScroll.windowShift(historyRendered, steps)
-        if (shift != null &&
-            (historyRendered.isEmpty() ||
-                list.childCount == historyRendered.size)
-        ) {
-            // The empty-state line is the list's only child when
-            // nothing had happened yet; it goes before the first row.
-            if (historyRendered.isEmpty()) {
-                list.removeAllViews()
-            } else if (shift.drop > 0) {
-                // The window slid: the surviving rows move up
-                // by the dropped rows' height, margins and
-                // all, which is exactly the first surviving
-                // row's top. Correcting the scroll by that
-                // much keeps the reader's anchor row where it
-                // was instead of shifting the page under them,
-                // and the correction itself is not the
-                // reader scrolling, so the pin does not
-                // recompute on it. Mid-glide the target moves
-                // into the new coordinates and the follow
-                // after layout retargets the scroller.
-                val anchorShiftPx =
-                    list.getChildAt(shift.drop).top - list.getChildAt(0).top
-                repeat(shift.drop) { list.removeViewAt(0) }
-                val scroll = historyScroll
-                if (anchorShiftPx > 0 && scroll != null) {
-                    if (historyAutoScrolling) {
-                        historyAutoScrollTargetY -= anchorShiftPx
-                        historyAutoScrollLastY -= anchorShiftPx
-                    } else if (scroll.scrollY > 0) {
-                        historyAnchorAdjusting = true
-                        try {
-                            scroll.scrollTo(
-                                0,
-                                (scroll.scrollY - anchorShiftPx)
-                                    .coerceAtLeast(0),
-                            )
-                        } finally {
-                            historyAnchorAdjusting = false
-                        }
-                    }
-                }
-            }
-            for (i in shift.appendFrom until steps.size) {
-                list.addView(stepRow(steps[i], historyTimeFormat))
-            }
+        // Newest first (user order): the latest entry stands
+        // at the top and older entries follow below, so
+        // opening the log shows the newest at once and
+        // scrolling down walks into history.
+        list.removeAllViews()
+        if (steps.isEmpty()) {
+            list.addView(TextView(this).apply {
+                text = L10n.t("Nothing yet this session.")
+                textSize = DesignTokens.Type.Body
+                setTextColor(palette.onSurfaceVariant)
+                setPadding(0, dp(DesignTokens.Space.S2), 0, 0)
+            })
         } else {
-            list.removeAllViews()
-            if (steps.isEmpty()) {
-                list.addView(TextView(this).apply {
-                    text = L10n.t("Nothing yet this session.")
-                    textSize = DesignTokens.Type.Body
-                    setTextColor(palette.onSurfaceVariant)
-                    setPadding(0, dp(DesignTokens.Space.S2), 0, 0)
-                })
-            } else {
-                for (step in steps) list.addView(stepRow(step, historyTimeFormat))
+            for (step in steps.asReversed()) {
+                list.addView(stepRow(step, historyTimeFormat))
             }
         }
         historyRendered = steps
@@ -15003,22 +15125,32 @@ class MainActivity : Activity() {
                 // read in Persian can never serve English,
                 // even if this page somehow outlives the
                 // recreation a language switch performs.
-                val identityKey = L10n.language + "\u0000" + group.packageName
+                // The core's own WARP/MASQUE flows (UDP 7842)
+                // cannot be attributed to an app UID and used
+                // to land here as a scary "Unknown app". They
+                // are Berim itself: show Berim's name and icon.
+                val isBerimCore = group.packageName.isEmpty() &&
+                    rows.isNotEmpty() &&
+                    rows.all { it.remotePort == 7842 }
+                val identityPackage =
+                    if (isBerimCore) packageName else group.packageName
+                val identityKey = L10n.language + "\u0000" + identityPackage +
+                    if (isBerimCore) "\u0000core" else ""
                 val identity = appIdentityCache.getOrPut(identityKey) {
                     val drawable = runCatching {
-                        if (group.packageName.isNotEmpty()) {
-                            packageManager.getApplicationIcon(group.packageName)
+                        if (identityPackage.isNotEmpty()) {
+                            packageManager.getApplicationIcon(identityPackage)
                         } else {
                             packageManager.defaultActivityIcon
                         }
                     }.getOrNull()
                     val label = runCatching {
-                        if (group.packageName.isNotEmpty()) {
-                            localizedAppLabel(
+                        when {
+                            isBerimCore -> L10n.t("Berim core")
+                            group.packageName.isNotEmpty() -> localizedAppLabel(
                                 packageManager.getApplicationInfo(group.packageName, 0),
                             )
-                        } else {
-                            L10n.t("Unknown app")
+                            else -> L10n.t("Unknown app")
                         }
                     }.getOrDefault(group.packageName.ifEmpty { L10n.t("Unknown app") })
                     drawable to label
@@ -16141,6 +16273,149 @@ class MainActivity : Activity() {
      * blocking work on a background thread with progress posted
      * back, and a dismissed sheet never receives results.
      */
+
+    /** Test one entry's configs: ping + data, delete conclusively dead. */
+    private fun showConfigTest(entryId: String, entryName: String) {
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(16))
+        }
+        body.addView(sheetTitle("Test configs"))
+        body.addView(TextView(this).apply {
+            text = L10n.t(
+                "Ping and real data are tested. Only configs proven " +
+                    "dead can be deleted; unsure ones stay. Connect " +
+                    "first for the data test.",
+            )
+            textSize = DesignTokens.Type.Small
+            setTextColor(palette.onSurfaceVariant)
+            setPadding(0, dp(4), 0, dp(10))
+        })
+        val status = TextView(this).apply {
+            text = L10n.isolate(entryName)
+            textSize = DesignTokens.Type.Detail
+            setTextColor(palette.onSurface)
+        }
+        body.addView(status)
+        val resultsBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        var lastResults: List<app.wayout.engine.ConfigTester.Result> = emptyList()
+        var armedDelete = false
+        val deleteButton = Button(this).apply {
+            text = L10n.t("Delete inactive")
+            isAllCaps = false
+            visibility = View.GONE
+            setHapticClickListener {
+                if (!armedDelete) {
+                    armedDelete = true
+                    text = L10n.t("Delete inactive?")
+                    return@setHapticClickListener
+                }
+                val appContext = applicationContext
+                val results = lastResults
+                thread(name = "berim-config-delete", isDaemon = true) {
+                    val outcome = runCatching {
+                        app.wayout.engine.ConfigTester.removeDead(
+                            appContext, results,
+                        )
+                    }.getOrNull()
+                    runOnUiThread {
+                        if (!alive()) return@runOnUiThread
+                        toast(
+                            if (outcome != null) "Inactive configs deleted"
+                            else "Could not delete",
+                        )
+                        refresh()
+                    }
+                }
+                visibility = View.GONE
+            }
+        }
+        val runButton = Button(this).apply {
+            text = L10n.t("Test configs")
+            isAllCaps = false
+            setHapticClickListener {
+                isEnabled = false
+                armedDelete = false
+                deleteButton.visibility = View.GONE
+                deleteButton.text = L10n.t("Delete inactive")
+                resultsBox.removeAllViews()
+                status.text = L10n.t("Testing…")
+                val appContext = applicationContext
+                thread(name = "berim-config-test", isDaemon = true) {
+                    val results = runCatching {
+                        app.wayout.engine.ConfigTester.test(
+                            appContext, entryId = entryId,
+                        ) { done, total, _ ->
+                            runOnUiThread {
+                                if (alive()) {
+                                    status.text = L10n.t("Testing…") +
+                                        " " + "$done/$total"
+                                }
+                            }
+                        }
+                    }.getOrElse { emptyList() }
+                    runOnUiThread {
+                        if (!alive()) return@runOnUiThread
+                        lastResults = results
+                        isEnabled = true
+                        val aliveCount = results.count {
+                            it.verdict ==
+                                app.wayout.engine.ConfigTester.Verdict.ALIVE
+                        }
+                        val deadCount = results.count {
+                            it.conclusivelyDead
+                        }
+                        val unsure = results.size - aliveCount - deadCount
+                        status.text = L10n.t("Alive") + ": " +
+                            aliveCount.toString() + " · " +
+                            L10n.t("Inactive") + ": " +
+                            deadCount.toString() + " · " +
+                            L10n.t("Unsure") + ": " +
+                            unsure.toString()
+                        for (result in results.take(100)) {
+                            val ping = result.tcpPingMs?.let {
+                                L10n.t("Ping") + " " +
+                                    it.toString() + " ms"
+                            } ?: L10n.t("Ping failed")
+                            val data = result.dataDelayMs?.let {
+                                L10n.t("Data") + " " +
+                                    it.toString() + " ms"
+                            } ?: L10n.t("No data")
+                            val verdict = when (result.verdict) {
+                                app.wayout.engine.ConfigTester.Verdict.ALIVE ->
+                                    L10n.t("Alive")
+                                app.wayout.engine.ConfigTester.Verdict.DEAD ->
+                                    L10n.t("Inactive")
+                                else -> L10n.t("Unsure")
+                            }
+                            resultsBox.addView(TextView(this@MainActivity).apply {
+                                text = verdict + " · " +
+                                    L10n.isolate(result.name) +
+                                    "\n" + ping + " · " + data
+                                textSize = DesignTokens.Type.Small
+                                setTextColor(palette.onSurface)
+                                setPadding(0, dp(6), 0, dp(6))
+                            })
+                        }
+                        deleteButton.visibility =
+                            if (deadCount > 0) View.VISIBLE else View.GONE
+                    }
+                }
+            }
+        }
+        body.addView(runButton)
+        body.addView(deleteButton)
+        body.addView(resultsBox)
+        val session = SheetSession(
+            DesignTokens.Component.SheetDefaultFraction,
+            DesignTokens.Component.SheetFullscreenFraction,
+        )
+        session.sheet.setPadding(pctW(0.04f), 0, pctW(0.04f), 0)
+        finishSheet(session, body)
+    }
+
     private fun showToolsSheet() {
         if (toolsSheetOpen) return
         toolsSheetOpen = true
@@ -16172,6 +16447,40 @@ class MainActivity : Activity() {
             clipboard.setPrimaryClip(ClipData.newPlainText("Berim", value))
             toast("Copied")
         }
+
+        fun saveTextToDownloads(fileName: String, text: String) {
+            Thread({
+                val ok = runCatching {
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val values = android.content.ContentValues().apply {
+                            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                            put(MediaStore.Downloads.RELATIVE_PATH, "Download")
+                        }
+                        val uri = contentResolver.insert(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, values,
+                        ) ?: error("no uri")
+                        contentResolver.openOutputStream(uri)?.use {
+                            it.write(text.toByteArray(Charsets.UTF_8))
+                        } ?: error("no stream")
+                    } else {
+                        val dir = getExternalFilesDir(
+                            android.os.Environment.DIRECTORY_DOWNLOADS,
+                        ) ?: filesDir
+                        java.io.File(dir, fileName).writeText(text, Charsets.UTF_8)
+                    }
+                }.isSuccess
+                runOnUiThread {
+                    if (!closed && alive()) {
+                        toast(if (ok) "Saved to Downloads" else "Could not save the file")
+                    }
+                }
+            }, "berim-tools-save").start()
+        }
+
+        fun stamp(): String = java.text.SimpleDateFormat(
+            "yyyy-MM-dd HH:mm", java.util.Locale.US,
+        ).format(java.util.Date())
 
         fun sectionCard(title: String, desc: String): Pair<LinearLayout, LinearLayout> {
             val card = cleanCard()
@@ -16234,6 +16543,8 @@ class MainActivity : Activity() {
             sub: String,
             mainColor: Int = palette.onSurface,
             copyValue: String? = null,
+            actionLabel: String? = null,
+            onAction: (() -> Unit)? = null,
         ) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -16259,6 +16570,18 @@ class MainActivity : Activity() {
                 texts,
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
             )
+            if (actionLabel != null && onAction != null) {
+                val action = TextView(this).apply {
+                    text = L10n.t(actionLabel)
+                    textSize = DesignTokens.Type.Detail
+                    typeface = rajdhaniBold
+                    setTextColor(palette.primary)
+                    setPadding(dp(12), dp(8), dp(4), dp(8))
+                    setHapticClickListener { onAction() }
+                }
+                addPressScale(action)
+                row.addView(action)
+            }
             if (copyValue != null) {
                 val copy = TextView(this).apply {
                     text = L10n.t("Copy")
@@ -16314,7 +16637,7 @@ class MainActivity : Activity() {
             button.isEnabled = false
             button.text = L10n.t("Checking...")
             Thread({
-                val direct = NetworkTools.directPublicIp()
+                val direct = NetworkTools.directPublicIp(this@MainActivity)
                 runOnUiThread {
                     if (closed || !alive()) return@runOnUiThread
                     button.isEnabled = true
@@ -16402,6 +16725,8 @@ class MainActivity : Activity() {
                         "and does not block Berim."
             },
         )
+        var lastReportText: String? = null
+        var reportButtonsAdded = false
         actionButton(testCard, "Run network test") { button ->
             button.isEnabled = false
             testResults.removeAllViews()
@@ -16449,6 +16774,25 @@ class MainActivity : Activity() {
                     for (rec in report.recommendations) {
                         noteRow(testResults, recommendationText(rec), palette.onSurface)
                     }
+                    lastReportText = NetworkTools.diagnosticsReportText(
+                        report, stamp(), BuildConfig.VERSION_NAME,
+                        Engine.phase == Engine.Phase.CONNECTED,
+                    )
+                    if (!reportButtonsAdded) {
+                        reportButtonsAdded = true
+                        actionButton(testCard, "Copy log") {
+                            lastReportText?.let { copyText(it) }
+                        }
+                        actionButton(testCard, "Save log") {
+                            lastReportText?.let {
+                                saveTextToDownloads(
+                                    "berim-network-test-" +
+                                        stamp().replace(':', '-').replace(' ', '-') +
+                                        ".txt", it,
+                                )
+                            }
+                        }
+                    }
                 }
             }, "berim-tools-diagnostics").start()
         }
@@ -16461,6 +16805,8 @@ class MainActivity : Activity() {
                 "are direct-to-server, so a clean IP cannot be applied " +
                 "to them inside the app.",
         )
+        var lastClean: List<NetworkTools.CleanIpResult> = emptyList()
+        var cleanButtonsAdded = false
         actionButton(cleanCardBox, "Scan clean IPs") { button ->
             button.isEnabled = false
             cleanResults.removeAllViews()
@@ -16489,6 +16835,26 @@ class MainActivity : Activity() {
                                 copyValue = result.ip,
                             )
                         }
+                        lastClean = found
+                        if (!cleanButtonsAdded) {
+                            cleanButtonsAdded = true
+                            actionButton(cleanCardBox, "Copy all healthy") {
+                                if (lastClean.isNotEmpty()) {
+                                    copyText(
+                                        NetworkTools.cleanIpListText(lastClean, stamp()),
+                                    )
+                                }
+                            }
+                            actionButton(cleanCardBox, "Save to file") {
+                                if (lastClean.isNotEmpty()) {
+                                    saveTextToDownloads(
+                                        "آی‌پی سالم " +
+                                            stamp().replace(':', '-') + ".txt",
+                                        NetworkTools.cleanIpListText(lastClean, stamp()),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }, "berim-tools-clean-ip").start()
@@ -16498,8 +16864,8 @@ class MainActivity : Activity() {
         val (dnsCard, dnsResults) = sectionCard(
             "DNS finder",
             "Ranks public DNS servers by real answers on this network. " +
-                "Berim has no DNS choice by design: the exit resolves " +
-                "names. Copy an address for use elsewhere.",
+                "Choose one to use inside the Berim tunnel, or reset " +
+                "to the default.",
         )
         actionButton(dnsCard, "Scan DNS servers") { button ->
             button.isEnabled = false
@@ -16545,10 +16911,24 @@ class MainActivity : Activity() {
                                 palette.onSurfaceVariant
                             },
                             copyValue = result.server.address,
+                            actionLabel = if (result.ok) "Use" else null,
+                            onAction = if (result.ok) {
+                                {
+                                    Engine.setChosenDns(
+                                        this@MainActivity, result.server.address,
+                                    )
+                                    toast("DNS set inside the tunnel")
+                                }
+                            } else null,
                         )
                     }
                 }
             }, "berim-tools-dns").start()
+        }
+
+        actionButton(dnsCard, "Reset DNS to default") {
+            Engine.setChosenDns(this@MainActivity, null)
+            toast("DNS reset to default")
         }
 
         finishSheet(session, content, OverlayKind.TOOLS)
@@ -16784,6 +17164,21 @@ class MainActivity : Activity() {
             },
             // MATCH_PARENT so END gravity is real placement,
             // not a wrap-width no-op (2026-12-25).
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        content.addView(
+            TextView(this).apply {
+                text = L10n.t("More information")
+                textSize = DesignTokens.Type.Body
+                typeface = rajdhaniBold
+                gravity = Gravity.CENTER
+                setTextColor(palette.primary)
+                setPadding(0, dp(10), 0, dp(14))
+                setHapticClickListener { openExternal("https://ipcheck.ing/") }
+            },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,

@@ -237,12 +237,15 @@ class ConnectionsUiTest {
         assertTrue(main.contains("HapticFeedbackConstants.LONG_PRESS"))
         assertFalse(main.contains("wrapper.performHapticFeedback("))
         assertEquals(4, main.split("setOnClickListener {").size - 1)
-        // Exactly 76 haptic click sites stand: 72 upstream,
+        // Exactly 81 haptic click sites stand: 72 upstream,
         // plus the Berim tools header button, its action
-        // button and copy rows, and the copy/share log row.
+        // button and copy rows, the copy/share log row, the
+        // footer channel link, the About channel row, the
+        // IP-health more-information link and the config
+        // test run/delete buttons.
         // Exact, so a button losing its haptic or a new
         // silent button fails here.
-        assertEquals(76, main.split("setHapticClickListener {").size - 1)
+        assertEquals(81, main.split("setHapticClickListener {").size - 1)
         // Helper definition, click road, two switch roads
         // and the sheet handle tap road.
         assertEquals(5, main.split("playMainHaptic()").size - 1)
@@ -285,7 +288,7 @@ class ConnectionsUiTest {
         // The identity cache key carries the language, so
         // a Persian label can never serve English.
         assertTrue(main.contains(
-            "val identityKey = L10n.language + \"\\u0000\" + group.packageName",
+            "val identityKey = L10n.language + \"\\u0000\" + identityPackage",
         ))
         assertTrue(main.contains("appIdentityCache.getOrPut(identityKey)"))
     }

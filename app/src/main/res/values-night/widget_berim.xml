@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Berim home-screen widget, dark tones (seed palette
+         dark roles from DesignTokens). The launcher picks
+         these with the system night mode, independent of the
+         in-app theme choice. -->
+    <color name="widget_berim_bg">#16211A</color>
+    <color name="widget_berim_text">#E1EBE2</color>
+    <color name="widget_berim_muted">#B8CBBA</color>
+    <color name="widget_berim_primary">#4BE177</color>
+    <color name="widget_berim_on_primary">#002200</color>
+    <color name="widget_berim_secondary">#1B5129</color>
+    <color name="widget_berim_on_secondary">#B7F0BF</color>
+    <color name="widget_berim_disabled">#242C25</color>
+    <color name="widget_berim_on_disabled">#8A9A8D</color>
+    <color name="widget_berim_dot_on">#4BE177</color>
+    <color name="widget_berim_dot_warn">#FBBF24</color>
+    <color name="widget_berim_dot_off">#6A7B6C</color>
+    <color name="widget_berim_dot_failed">#FFB4AB</color>
+</resources>

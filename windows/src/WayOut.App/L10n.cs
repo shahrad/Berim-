@@ -283,7 +283,7 @@ public static class L10n
 
     private static readonly Dictionary<string, string> Fa = new()
     {
-        ["SEAMLESS CONNECTION"] = "اتصال بی‌وقفه",
+        ["FREE INTERNET"] = "اینترنت آزاد",
         ["Connect"] = "اتصال",
         ["Disconnect"] = "قطع اتصال",
         ["Let's go?"] = "بریم؟",
@@ -302,7 +302,6 @@ public static class L10n
         ["Next exit"] = "خروجی بعدی",
         ["Next exit. Switch to another checked exit."] = "خروجی بعدی. رفتن به یک خروجی بررسی‌شدهٔ دیگر.",
         ["EXIT COUNTRY"] = "کشور خروجی",
-        ["Made by Sh.T with love ♥️ in Iran"] = "ساخته شده توسط ش.ط با عشق ♥️ در ایران",
         ["Exit country"] = "کشور خروجی",
         ["Exit country. Tap to choose."] = "کشور خروجی. برای انتخاب بزنید.",
         ["Settings"] = "تنظیمات",

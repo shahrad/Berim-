@@ -3854,6 +3854,23 @@ object Engine {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .safeString(KEY_MANUAL_BYPASS, "") ?: ""
 
+    /** User-chosen DNS used inside the tunnel (tools panel); null = default. */
+    fun chosenDns(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .safeString(KEY_CHOSEN_DNS, null)?.takeIf { it.isNotBlank() }
+
+    fun setChosenDns(context: Context, address: String?) {
+        val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (address.isNullOrBlank()) edit.remove(KEY_CHOSEN_DNS)
+        else edit.putString(KEY_CHOSEN_DNS, address)
+        edit.apply()
+        LivingLog.log(
+            "APP",
+            if (address.isNullOrBlank()) "chosen DNS reset to default"
+            else "chosen DNS set for tunnel",
+        )
+    }
+
     fun setManualBypass(context: Context, text: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_MANUAL_BYPASS, text).apply()
@@ -13688,6 +13705,7 @@ object Engine {
     private const val KEY_WARP_PROTOCOL = "warp_protocol"
     private const val KEY_ROUTING_ENABLED = "routing_enabled"
     private const val KEY_MANUAL_BYPASS = "manual_bypass"
+    private const val KEY_CHOSEN_DNS = "chosen_dns"
     private const val KEY_BYPASS_LAN = "bypass_lan"
     private const val KEY_MODE = "pref_mode"
     private const val KEY_KILL_SWITCH = "pref_kill_switch"

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Berim home-screen widget (item 13). Colors follow the
+         seed palette in DesignTokens (green seed #22C55E):
+         light surface tones here, dark tones in
+         values-night/widget_berim.xml. Only the widget reads
+         these names. -->
+    <color name="widget_berim_bg">#ECF6ED</color>
+    <color name="widget_berim_text">#16211A</color>
+    <color name="widget_berim_muted">#3B4B3D</color>
+    <color name="widget_berim_primary">#006E2D</color>
+    <color name="widget_berim_on_primary">#FFFFFF</color>
+    <color name="widget_berim_secondary">#B7F0BF</color>
+    <color name="widget_berim_on_secondary">#002200</color>
+    <color name="widget_berim_disabled">#DBE5DC</color>
+    <color name="widget_berim_on_disabled">#6A7B6C</color>
+    <color name="widget_berim_dot_on">#22C55E</color>
+    <color name="widget_berim_dot_warn">#B45309</color>
+    <color name="widget_berim_dot_off">#9AA79D</color>
+    <color name="widget_berim_dot_failed">#BA1A1A</color>
+
+    <string name="berim_widget_name">Berim</string>
+    <string name="berim_widget_description">Connection status, next exit, and the connect button</string>
+    <!-- Layout default text: what the picker preview and the
+         first paint before onUpdate show. Live text comes from
+         BerimWidgetProvider through L10n. -->
+    <string name="berim_widget_status_off">Off</string>
+    <string name="berim_widget_exit_hint">Next exit unlocks once connected</string>
+    <string name="berim_widget_power_go">Let\'s go?</string>
+    <string name="berim_widget_next_exit">Next exit</string>
+</resources>

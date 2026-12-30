@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim home-screen widget, full layout (4x2 and up).
+     Inflated by the launcher process as RemoteViews: only
+     RemoteViews-safe views, no vector drawable and no bundled
+     font (both unreliable in the launcher on older Android),
+     so the logo is the launcher PNG and text wears the
+     platform sans. Ids are the contract BerimWidgetProvider
+     paints: widget_root, widget_status_dot, widget_status,
+     widget_exit, widget_power_button, widget_next_exit_button.
+     The compact layout carries the same ids. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_berim_background"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@string/berim_widget_name"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/berim_widget_name"
+            android:textColor="@color/widget_berim_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:id="@+id/widget_status_dot"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_berim_dot_off" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_status"
+        android:text="@string/berim_widget_status_off"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/widget_berim_text"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_exit"
+        android:text="@string/berim_widget_exit_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/widget_berim_muted"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/widget_power_button"
+            android:text="@string/berim_widget_power_go"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_berim_button_primary"
+            android:minHeight="0dp"
+            android:textAllCaps="false"
+            android:textColor="@color/widget_berim_on_primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/widget_next_exit_button"
+            android:text="@string/berim_widget_next_exit"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_berim_button_disabled"
+            android:minHeight="0dp"
+            android:textAllCaps="false"
+            android:textColor="@color/widget_berim_on_disabled"
+            android:textSize="15sp" />
+    </LinearLayout>
+</LinearLayout>

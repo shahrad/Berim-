@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 the WayOut project
 # Built-APK guard. Reads the APK itself, not the build files:
-# badging must carry the code versionName, the split
+# badging must carry the code versionName, the Android 8
+# (API 26) sdkVersion floor the code declares, the split
 # versionCode for its ABI (base + 1 arm64-v8a, base + 2
 # armeabi-v7a, PattNG's offsets), and exactly that one ABI's
 # native code. The seed list and every bundled core library
@@ -17,8 +18,18 @@
 # published signed APK, so a release signed with the wrong
 # key fails before publishing.
 #
+# Every shipped native library must also load on that floor:
+# its ELF Android note (.note.android.ident) must name an API
+# at or below minSdk, so an API 29 core can never ride into
+# an Android 8 APK again. The one named exception is the
+# Zeptun core, which carries no Android note and no
+# DT_NEEDED entry at all (its only undefined symbol is
+# getauxval, present since long before API 26); a noteless
+# library with any DT_NEEDED still fails.
+#
 # Usage: scripts/verify-apk.sh <apk> [--release]
 #        scripts/verify-apk.sh --validate-seed <file>
+#        scripts/verify-apk.sh --native-api <lib.so> [...]
 # Needs aapt2 and apksigner from the Android SDK build-tools,
 # found on PATH or under $ANDROID_HOME / $ANDROID_SDK_ROOT,
 # plus unzip and python3 for the seed validation.
@@ -39,7 +50,11 @@
 #      present exactly once, no foreign ABI folder.
 #   6. Seed bytes: extract the asset and re-run section 1
 #      on what actually shipped.
-#   7. --release only: signing certificate fingerprint
+#   7. Native API floor: ELF Android note of every shipped
+#      library at or below minSdk (also the --native-api
+#      road scripts/fetch-cores.sh runs on the fetched and
+#      rebuilt cores before packaging).
+#   8. --release only: signing certificate fingerprint
 #      against the pin.
 set -euo pipefail
 
@@ -445,6 +460,128 @@ print(f"Seed list OK: {count} distinct parseable configs, {len(data)} bytes")
 PYEOF
 }
 
+# The native API floor, shared by fetch-cores.sh (on the
+# cores as they land in jniLibs and the rebuilt AAR) and by
+# the APK guard below (on the extracted libraries). The
+# floor is read from both owners and they must agree:
+# minSdk in app/build.gradle.kts is what Android enforces
+# at install, CORE_ANDROID_API in scripts/pins.env is what
+# the cores are built for. A drift between them fails here
+# instead of shipping cores above the claimed floor.
+native_api_floor() {
+  local assignments floor
+  assignments="$(grep -cE '^[[:space:]]*minSdk[[:space:]]*=' app/build.gradle.kts || true)"
+  if [ "$assignments" -ne 1 ]; then
+    echo "::error::app/build.gradle.kts must carry exactly one minSdk assignment (found $assignments)" >&2
+    return 1
+  fi
+  floor="$(sed -n 's/^[[:space:]]*minSdk[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p' app/build.gradle.kts)"
+  if [ -z "$floor" ]; then
+    echo "::error::Could not read minSdk from app/build.gradle.kts" >&2
+    return 1
+  fi
+  if [ "$floor" != "${CORE_ANDROID_API:-}" ]; then
+    echo "::error::minSdk $floor in app/build.gradle.kts does not match CORE_ANDROID_API ${CORE_ANDROID_API:-unset} in scripts/pins.env" >&2
+    return 1
+  fi
+  printf '%s' "$floor"
+}
+
+# ELF Android-note reader. Parses program headers only
+# (PT_NOTE for .note.android.ident, PT_DYNAMIC/PT_LOAD for
+# DT_NEEDED), so stripped section headers cannot hide the
+# note. Little-endian ARM and AArch64, the shipped ABIs.
+check_native_api() {
+  local floor
+  floor="$(native_api_floor)" || exit 1
+  python3 - "$floor" "$@" <<'PYEOF'
+import os
+import struct
+import sys
+
+floor = int(sys.argv[1])
+failed = False
+for path in sys.argv[2:]:
+    name = os.path.basename(path)
+    data = open(path, "rb").read()
+    if len(data) < 64 or data[:4] != b"\x7fELF" or data[5] != 1:
+        print(f"::error::{path} is not a little-endian ELF file", file=sys.stderr)
+        failed = True
+        continue
+    is64 = data[4] == 2
+    if is64:
+        phoff = struct.unpack_from("<Q", data, 32)[0]
+        phentsize, phnum = struct.unpack_from("<HH", data, 54)
+    else:
+        phoff = struct.unpack_from("<I", data, 28)[0]
+        phentsize, phnum = struct.unpack_from("<HH", data, 42)
+    api = None
+    needed = []
+    loads = []
+    dynamic = None
+    for i in range(phnum):
+        off = phoff + i * phentsize
+        p_type = struct.unpack_from("<I", data, off)[0]
+        if is64:
+            p_offset, p_vaddr = struct.unpack_from("<QQ", data, off + 8)
+            p_filesz = struct.unpack_from("<Q", data, off + 32)[0]
+        else:
+            p_offset, p_vaddr = struct.unpack_from("<II", data, off + 4)
+            p_filesz = struct.unpack_from("<I", data, off + 16)[0]
+        if p_type == 1:  # PT_LOAD
+            loads.append((p_vaddr, p_offset, p_filesz))
+        elif p_type == 2:  # PT_DYNAMIC
+            dynamic = (p_offset, p_filesz)
+        elif p_type == 4:  # PT_NOTE
+            pos, end = p_offset, p_offset + p_filesz
+            while pos + 12 <= end:
+                namesz, descsz, n_type = struct.unpack_from("<III", data, pos)
+                name_off = pos + 12
+                desc_off = name_off + ((namesz + 3) & ~3)
+                if data[name_off:name_off + namesz] == b"Android\x00" and n_type == 1 and descsz >= 4:
+                    api = struct.unpack_from("<I", data, desc_off)[0]
+                pos = desc_off + ((descsz + 3) & ~3)
+    if dynamic is not None:
+        d_off, d_size = dynamic
+        entry = 16 if is64 else 8
+        strtab = None
+        needed_offs = []
+        for pos in range(d_off, d_off + d_size, entry):
+            if is64:
+                tag, val = struct.unpack_from("<qQ", data, pos)
+            else:
+                tag, val = struct.unpack_from("<iI", data, pos)
+            if tag == 0:
+                break
+            if tag == 5:  # DT_STRTAB
+                strtab = val
+            elif tag == 1:  # DT_NEEDED
+                needed_offs.append(val)
+        if strtab is not None and needed_offs:
+            str_off = None
+            for vaddr, offset, filesz in loads:
+                if vaddr <= strtab < vaddr + filesz:
+                    str_off = offset + (strtab - vaddr)
+                    break
+            if str_off is not None:
+                for rel in needed_offs:
+                    end = data.find(b"\x00", str_off + rel)
+                    needed.append(data[str_off + rel:end].decode("utf-8", "replace"))
+    if api is None:
+        if name == "libzeptun.so" and not needed:
+            print(f"Native API OK: {path} carries no Android note and no DT_NEEDED (Zeptun core exception)")
+        else:
+            print(f"::error::{path} carries no Android API note (DT_NEEDED: {needed or 'none'}); only the dependency-free Zeptun core may ship noteless", file=sys.stderr)
+            failed = True
+    elif api > floor:
+        print(f"::error::{path} is built for Android API {api}, above the API {floor} floor; it will not load on Android 8", file=sys.stderr)
+        failed = True
+    else:
+        print(f"Native API OK: {path} built for Android API {api} (floor {floor})")
+sys.exit(1 if failed else 0)
+PYEOF
+}
+
 if [ "${1:-}" = "--validate-seed" ]; then
   if [ "$#" -ne 2 ]; then
     echo "::error::usage: verify-apk.sh --validate-seed <file>" >&2
@@ -456,6 +593,16 @@ fi
 
 # shellcheck disable=SC1091
 . scripts/pins.env
+
+if [ "${1:-}" = "--native-api" ]; then
+  shift
+  if [ "$#" -lt 1 ]; then
+    echo "::error::usage: verify-apk.sh --native-api <lib.so> [...]" >&2
+    exit 1
+  fi
+  check_native_api "$@"
+  exit 0
+fi
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
   echo "::error::usage: verify-apk.sh <apk> [--release]" >&2
@@ -534,6 +681,13 @@ if [ "$apk_name" != "$expected_name" ]; then
   echo "::error::APK versionName $apk_name does not match code versionName $expected_name" >&2
   exit 1
 fi
+floor="$(native_api_floor)"
+sdk_line="$(printf '%s\n' "$badging" | grep '^sdkVersion:' | head -n 1 || true)"
+apk_sdk="$(printf '%s' "$sdk_line" | sed -n "s/.*sdkVersion:'\([0-9][0-9]*\)'.*/\1/p")"
+if [ "$apk_sdk" != "$floor" ]; then
+  echo "::error::APK sdkVersion $apk_sdk does not match the API $floor floor (minSdk and CORE_ANDROID_API)" >&2
+  exit 1
+fi
 native_line="$(printf '%s\n' "$badging" | grep '^native-code:' | head -n 1 || true)"
 case "$native_line" in
   "native-code: 'arm64-v8a'") abi="arm64-v8a"; offset=1 ;;
@@ -548,7 +702,7 @@ if [ "$apk_code" != "$expected_code" ]; then
   echo "::error::APK versionCode $apk_code does not match $abi split code $expected_code (base $base_code + $offset)" >&2
   exit 1
 fi
-echo "APK badging OK: versionName $apk_name, versionCode $apk_code, native-code $abi"
+echo "APK badging OK: versionName $apk_name, versionCode $apk_code, sdkVersion $apk_sdk, native-code $abi"
 
 # Contents guard: the seed list and every bundled core for
 # this ABI must be inside the APK exactly once, and no other
@@ -599,8 +753,20 @@ for needle in (b"libzeptun.so", b"zeptun_set_flow_callback", b"JNI_OnLoad"):
         sys.exit(1)
 PYEOF
 echo "APK contents OK: seed list validated and $abi cores present, no foreign ABI"
+# Native API floor on what shipped: extract every core of
+# this ABI and read its ELF Android note. An API 29 core
+# (the upstream release shape) fails here, before publish,
+# not on an Android 8 phone.
+native_extract="$(mktemp -d)"
+trap 'rm -f "$seed_extract" "$jni_extract"; rm -rf "$native_extract"' EXIT
+for lib in libaether.so libgojni.so libzeptun.so libzeptun-jni.so libhev-socks5-tunnel.so; do
+  unzip -p "$apk" "lib/$abi/$lib" > "$native_extract/$lib"
+done
+check_native_api "$native_extract"/libaether.so "$native_extract"/libgojni.so \
+  "$native_extract"/libzeptun.so "$native_extract"/libzeptun-jni.so \
+  "$native_extract"/libhev-socks5-tunnel.so
 
-# Section 7: release signing certificate against the pin.
+# Section 8: release signing certificate against the pin.
 if [ "$release" = "--release" ]; then
   certs="$("$apksigner" verify --print-certs "$apk")"
   digest="$(printf '%s\n' "$certs" | sed -n 's/.*certificate SHA-256 digest: *\([0-9a-fA-F]\{64\}\).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')"

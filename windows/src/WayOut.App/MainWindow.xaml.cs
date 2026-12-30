@@ -279,7 +279,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<Border, DropShadowEffect> _panelShadows = new();
     private readonly Dictionary<Border, DropShadowEffect> _cleanShadows = new();
     private static readonly string EnglishKicker =
-        string.Join("\u200a", "SEAMLESS CONNECTION".ToCharArray());
+        string.Join("\u200a", "FREE INTERNET".ToCharArray());
     // Rebuild guards: country rows and log text only rebuild when
     // their inputs actually change, never on a traffic tick.
     private long? _countryRowsSignature;
@@ -1216,7 +1216,7 @@ public partial class MainWindow : Window
             AmbientBottom.Opacity = pureBlack ? 10 / 255.0
                 : palette.Dark ? 20 / 255.0 : 14 / 255.0;
             SetText(Kicker, L10n.Language == L10n.English
-                ? EnglishKicker : L10n.T("SEAMLESS CONNECTION"));
+                ? EnglishKicker : L10n.T("FREE INTERNET"));
             SetToolTip(ShareButton, L10n.T("Share proxy"));
             SetName(ShareButton, L10n.T("Share proxy"));
             SetAccess(ShareButton, "Alt+H", L10n.T("Share proxy"));
@@ -1282,7 +1282,7 @@ public partial class MainWindow : Window
                 CountryValueText.Text);
             SetAccess(CountryButton, "Alt+E",
                 L10n.T("Exit country. Tap to choose."));
-            SetText(FooterText, L10n.T("Made by Sh.T with love ♥️ in Iran"));
+            SetText(FooterText, "t.me/androidcoffe");
             FitFooter();
             // Hidden panels do not rebuild on traffic ticks. Each
             // open handler renders its panel before showing it, and

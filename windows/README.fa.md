@@ -90,6 +90,6 @@ GitHub Actions بسازد و منتشر کند.
 https://github.com/justVisiting992/WayOut (نگاه کنید به ../NOTICE).
 نقشه: WINDOWS-EXECUTION-PLAN.md.
 
-ساخته شده توسط ش.ط با عشق ♥️ در ایران
+t.me/androidcoffe
 
 </div>

@@ -57,7 +57,7 @@ fun writeIfChanged(target: File, bytes: ByteArray) {
 // Berim fork: base 20, so arm64-v8a ships versionCode 21
 // and armeabi-v7a 22, above 0.3.0-berim (11/12) so this
 // build installs over it.
-val baseVersionCode = 30
+val baseVersionCode = 40
 
 android {
     namespace = "app.wayout"
@@ -68,22 +68,29 @@ android {
         // it is only the code/R namespace, and renaming it
         // would churn every file for no user-visible gain.
         applicationId = "ir.azadnet.app"
-        // Android 10 floor, set by the bundled cores, not by
-        // the Kotlin code: the Aether, AndroidLibXrayLite
-        // (libgojni.so) and Zeptun native libraries carry
-        // Android API 29 in their ELF notes, so they do not
-        // load below it, and VpnService.Builder.setMetered
-        // plus isAlwaysOn and isLockdownEnabled are API 29
-        // calls the service makes. Lowering this number
-        // alone would claim an Android the cores cannot run
-        // on; a lower floor needs cores rebuilt for that API
-        // and proven on such a device. Recorded in
-        // BatteryReliability, which guards its own later-API
-        // diagnostics by exact level instead.
-        minSdk = 29
+        // Android 8 floor (API 26). The Kotlin code fits it:
+        // notification channels and java.time start at 26,
+        // and every later-API call (setMetered, isAlwaysOn
+        // and isLockdownEnabled at 29, the rest above) is
+        // guarded by exact SDK level in WayOutVpnService
+        // and BatteryReliability. The bundled cores are the
+        // real floor, so they are built for 26, not taken
+        // from the upstream API 29 release artifacts:
+        // scripts/fetch-cores.sh rebuilds Aether and
+        // AndroidLibXrayLite (libgojni.so) from their pinned
+        // sources at API 26 and builds the Zeptun JNI bridge
+        // for android26, while hev already ships at API 24
+        // and the Zeptun core carries no API note and no
+        // libc dependency beyond getauxval. scripts/
+        // verify-apk.sh reads the ELF Android note of every
+        // shipped native library and fails the build if any
+        // one stands above this floor, so lowering this
+        // number alone can never claim an Android the cores
+        // cannot load on.
+        minSdk = 26
         targetSdk = 35
         versionCode = baseVersionCode
-        versionName = "0.3.2-berim"
+        versionName = "0.3.3-berim"
         // Log header truth: exact build and core versions,
         // read from the one pins file and the CI commit, so
         // an exported log names its build without guessing.

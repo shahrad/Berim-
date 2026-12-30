@@ -89,4 +89,4 @@ License AGPL-3.0. Berim is a fork of WayOut; upstream source:
 https://github.com/justVisiting992/WayOut (see ../NOTICE).
 Plan: WINDOWS-EXECUTION-PLAN.md.
 
-Made by Sh.T with love ♥️ in Iran
+t.me/androidcoffe

@@ -82,6 +82,16 @@ import kotlin.concurrent.thread
  *   bodies to the v2rayNG agent PattNG sends, and a Clash agent
  *   would be served YAML this parser cannot read.
  *
+ * Berim item 11 adds the per-entry enable switch ([setEnabled],
+ * [Entry.enabled]): a disabled entry stays stored and listed
+ * with its link and cache, but kindOf, singleRaw,
+ * manualCandidates, subCandidates, subRawSet and the
+ * auto-update due roads answer as if it were absent, so no
+ * selection, pool, connect or auto update uses it. The field
+ * is additive in the version 1 store; a store written before
+ * it reads enabled. Item 10's dead-config deletion is
+ * [removeConfigs], driven by ConfigTester.
+ *
  * Nothing here logs a raw config, a subscription URL path or query,
  * or a credential. Logs carry host, road, status and counts only.
  * That rule binds callers too: Stored, ParsedUrl, Fetched and
@@ -127,6 +137,12 @@ object Subscriptions {
         val updateIntervalMinutes: Long = DEFAULT_UPDATE_INTERVAL_MINUTES,
         val fetchedAt: Long = 0L,
         val refreshing: Boolean = false,
+        // Berim item 11: the per-entry enable switch. A
+        // disabled entry stays stored and listed, but no
+        // selection, pool or connect road may use it; the
+        // Engine-facing roads below answer as if it were
+        // absent. Absent in an old store means enabled.
+        val enabled: Boolean = true,
     )
 
     /**
@@ -159,6 +175,7 @@ object Subscriptions {
         // migrated entry.
         var autoUpdate: Boolean = false,
         var updateIntervalMinutes: Long = DEFAULT_UPDATE_INTERVAL_MINUTES,
+        var enabled: Boolean = true,
     ) {
         /** Parsed single detail, computed once: all() runs on menu open. */
         var detailCache: String? = null
@@ -350,16 +367,206 @@ object Subscriptions {
         Engine.onSubscriptionRemoved(context, gone.id, gone.raw)
     }
 
+    /**
+     * Berim item 11: switch one entry (subscription link,
+     * pasted list or single config) on or off. Off keeps the
+     * entry, its link and its cached configs stored and
+     * listed, but every Engine-facing road below then answers
+     * as if it were absent, so it cannot be selected, pooled
+     * or connected through, and auto update skips it. Manual
+     * refresh of a disabled link still works: that is the
+     * user explicitly asking for fresh data, not a connect.
+     * Disabling notifies Engine on the removal road, so a
+     * selection or exact pick pointing at it clears and its
+     * spares drop; a session already serving through it is
+     * not torn down here. False when the entry is gone or
+     * the write failed and the old value stands.
+     */
+    fun setEnabled(context: Context, id: String, enabled: Boolean): Boolean {
+        var singleRaw: String? = null
+        var flipped = false
+        synchronized(lock) {
+            ensureLoaded(context)
+            val entry = entries.firstOrNull { it.id == id } ?: return false
+            if (entry.enabled == enabled) return true
+            if (!flipEnabledLocked(context, entry, enabled)) return false
+            singleRaw = if (entry.kind == Kind.SINGLE) entry.raw else null
+            flipped = true
+        }
+        if (!flipped) return false
+        LivingLog.log(
+            "SUB", "subscription entry switched",
+            mapOf("on" to enabled.toString()),
+        )
+        // Outside the storage lock, like remove: Engine pool
+        // work reads storage back.
+        if (enabled) {
+            Engine.onSubscriptionRefreshed(context, id)
+        } else {
+            Engine.onSubscriptionRemoved(context, id, singleRaw)
+        }
+        return true
+    }
+
+    /** Caller holds [lock]. Persist-or-rollback, the setAutoUpdate shape. */
+    private fun flipEnabledLocked(context: Context, entry: Stored, enabled: Boolean): Boolean {
+        val old = entry.enabled
+        entry.enabled = enabled
+        bumpVersion()
+        if (!persist(context)) {
+            entry.enabled = old
+            bumpVersion()
+            LivingLog.log("SUB", "enable switch not saved, old value kept")
+            return false
+        }
+        return true
+    }
+
+    /** Outcome of [removeConfigs]; counts and entry ids only, never a raw. */
+    class RemoveConfigsResult(
+        val saved: Boolean,
+        val removedConfigs: Int,
+        val removedEntryIds: List<String>,
+        val emptiedEntryIds: List<String>,
+    )
+
+    /**
+     * Berim item 10, the deletion half: remove named configs
+     * from named entries in one persisted write, the road a
+     * config test's dead list takes (ConfigTester.deadRemovals).
+     * A single config named here removes its whole entry. A
+     * subscription emptied by the removal keeps its entry and
+     * link when it has a URL, so a later refresh can refill
+     * it; an emptied pasted list has nothing to refill from
+     * and its entry goes. Unknown ids and raws are ignored,
+     * only real removals count. On a failed write nothing is
+     * removed and [RemoveConfigsResult.saved] is false.
+     */
+    fun removeConfigs(
+        context: Context,
+        removals: Map<String, Set<String>>,
+    ): RemoveConfigsResult {
+        if (removals.isEmpty()) {
+            return RemoveConfigsResult(true, 0, emptyList(), emptyList())
+        }
+        var removedConfigs = 0
+        val removedEntries = ArrayList<Pair<String, String?>>()
+        val emptiedIds = ArrayList<String>()
+        val touchedIds = ArrayList<String>()
+        synchronized(lock) {
+            ensureLoaded(context)
+            // Snapshot for rollback: config lists by entry id
+            // and every entry this call may drop, with place.
+            val oldConfigs = HashMap<String, List<String>>()
+            val dropped = ArrayList<Pair<Int, Stored>>()
+            for ((id, raws) in removals) {
+                val entry = entries.firstOrNull { it.id == id } ?: continue
+                when (entry.kind) {
+                    Kind.SINGLE -> {
+                        if (entry.raw != null && entry.raw in raws) {
+                            dropped.add(entries.indexOf(entry) to entry)
+                            removedConfigs++
+                        }
+                    }
+                    Kind.SUB -> {
+                        val kept = configsAfterRemoval(entry.configs, raws)
+                        val gone = entry.configs.size - kept.size
+                        if (gone == 0) continue
+                        oldConfigs[id] = entry.configs
+                        entry.configs = kept
+                        removedConfigs += gone
+                        if (entryRemovedWhenEmptied(entry.kind, entry.url != null, kept.size)) {
+                            dropped.add(entries.indexOf(entry) to entry)
+                        } else {
+                            touchedIds.add(id)
+                            if (kept.isEmpty()) emptiedIds.add(id)
+                        }
+                    }
+                }
+            }
+            if (removedConfigs == 0) {
+                return RemoveConfigsResult(true, 0, emptyList(), emptyList())
+            }
+            for ((_, entry) in dropped) entries.remove(entry)
+            bumpVersion()
+            if (!persist(context)) {
+                for ((id, configs) in oldConfigs) {
+                    entries.firstOrNull { it.id == id }?.configs = configs
+                }
+                for ((index, entry) in dropped.sortedBy { it.first }) {
+                    // A dropped subscription's own list was
+                    // already trimmed above; restore it whole.
+                    oldConfigs[entry.id]?.let { entry.configs = it }
+                    entries.add(index.coerceAtMost(entries.size), entry)
+                }
+                bumpVersion()
+                LivingLog.log("SUB", "config removal not saved, entries kept")
+                return RemoveConfigsResult(false, 0, emptyList(), emptyList())
+            }
+            for ((_, entry) in dropped) {
+                removedEntries.add(entry.id to entry.raw)
+            }
+        }
+        LivingLog.log(
+            "SUB", "configs removed",
+            mapOf(
+                "configs" to removedConfigs.toString(),
+                "entriesRemoved" to removedEntries.size.toString(),
+                "entriesEmptied" to emptiedIds.size.toString(),
+            ),
+        )
+        for ((id, raw) in removedEntries) {
+            Engine.onSubscriptionRemoved(context, id, raw)
+        }
+        for (id in touchedIds) {
+            Engine.onSubscriptionRefreshed(context, id)
+        }
+        return RemoveConfigsResult(
+            saved = true,
+            removedConfigs = removedConfigs,
+            removedEntryIds = removedEntries.map { it.first },
+            emptiedEntryIds = emptiedIds,
+        )
+    }
+
+    /** Pure removal arithmetic, unit-tested: stored order stands, only named raws go. */
+    internal fun configsAfterRemoval(
+        configs: List<String>,
+        remove: Set<String>,
+    ): List<String> = configs.filter { it !in remove }
+
+    /**
+     * Pure emptied-entry verdict, unit-tested: a URL
+     * subscription emptied by dead-config removal keeps its
+     * link for a later refresh; a pasted list or single
+     * emptied the same way has nothing left to keep.
+     */
+    internal fun entryRemovedWhenEmptied(
+        kind: Kind,
+        hasUrl: Boolean,
+        remainingConfigs: Int,
+    ): Boolean = remainingConfigs <= 0 && !(kind == Kind.SUB && hasUrl)
+
+    /** Pure migration verdict, unit-tested: a store written before the switch reads enabled. */
+    internal fun storedEnabled(hasField: Boolean, value: Boolean): Boolean =
+        !hasField || value
+
     // ------------------------------------------------- Engine-facing
 
+    /**
+     * Engine-facing kind. A disabled entry answers null, the
+     * absent answer, so selection validation clears a stored
+     * pool pointing at it and selecting it is refused; the
+     * entry itself stays stored and listed in [all].
+     */
     internal fun kindOf(context: Context, id: String): Kind? = synchronized(lock) {
         ensureLoaded(context)
-        entries.firstOrNull { it.id == id }?.kind
+        entries.firstOrNull { it.id == id && it.enabled }?.kind
     }
 
     internal fun singleRaw(context: Context, id: String): String? = synchronized(lock) {
         ensureLoaded(context)
-        entries.firstOrNull { it.id == id && it.kind == Kind.SINGLE }?.raw
+        entries.firstOrNull { it.id == id && it.kind == Kind.SINGLE && it.enabled }?.raw
     }
 
     internal fun entryName(context: Context, id: String): String? = synchronized(lock) {
@@ -375,6 +582,10 @@ object Subscriptions {
             manualCache?.let { if (it.first == version) return it.second }
             val raws = LinkedHashSet<String>()
             for (entry in entries) {
+                // Disabled entries never pool. A raw also held
+                // by an enabled entry still stands, through
+                // that entry.
+                if (!entry.enabled) continue
                 entry.raw?.let { raws.add(it) }
                 raws.addAll(entry.configs)
             }
@@ -392,8 +603,9 @@ object Subscriptions {
         synchronized(lock) {
             ensureLoaded(context)
             subCache[id]?.let { if (it.first == version) return it.second }
-            val configs = entries.firstOrNull { it.id == id && it.kind == Kind.SUB }
-                ?.configs ?: return emptyList()
+            val configs = entries.firstOrNull {
+                it.id == id && it.kind == Kind.SUB && it.enabled
+            }?.configs ?: return emptyList()
             snapshot = version to ArrayList(configs)
         }
         val parsed = snapshot.second.mapNotNull { ProxyLink.parse(it) }
@@ -413,8 +625,25 @@ object Subscriptions {
      * Parsing rides the same cached candidates the pool serves
      * from, so a row shown here is a config the pool can check.
      */
-    fun configsOf(context: Context, id: String): List<ConfigEntry> =
-        configRowsOf(subCandidates(context, id))
+    fun configsOf(context: Context, id: String): List<ConfigEntry> {
+        // Detail rows are the user's own list, not a pool: a
+        // disabled subscription still shows its configs, so
+        // this reads storage directly instead of riding the
+        // enabled-only candidate road.
+        val snapshot = synchronized(lock) {
+            ensureLoaded(context)
+            entries.firstOrNull { it.id == id && it.kind == Kind.SUB }
+                ?.let { it.enabled to ArrayList(it.configs) }
+                ?: return emptyList()
+        }
+        // Enabled rides the cached candidate parse; only a
+        // disabled entry parses here, off the pool road.
+        return if (snapshot.first) {
+            configRowsOf(subCandidates(context, id))
+        } else {
+            configRowsOf(snapshot.second.mapNotNull { ProxyLink.parse(it) })
+        }
+    }
 
     /** Detail rows from raws, pure for tests: distinct, parseable only, name cleaned, endpoint masked. */
     internal fun configRows(raws: List<String>): List<ConfigEntry> =
@@ -438,8 +667,64 @@ object Subscriptions {
 
     internal fun subRawSet(context: Context, id: String): Set<String> = synchronized(lock) {
         ensureLoaded(context)
-        entries.firstOrNull { it.id == id && it.kind == Kind.SUB }
+        entries.firstOrNull { it.id == id && it.kind == Kind.SUB && it.enabled }
             ?.configs?.toHashSet() ?: emptySet()
+    }
+
+    /**
+     * One user config as a test target, ConfigTester's input.
+     * [candidate] carries the raw; plain class, never logged.
+     */
+    internal class UserConfigTarget(
+        val entryId: String,
+        val entryEnabled: Boolean,
+        val candidate: ProxyCandidate,
+    )
+
+    /**
+     * Every user config a test run covers, in stored order:
+     * singles and subscription caches alike. With [entryId]
+     * set, exactly that entry, even while disabled, because
+     * opening it and tapping test is explicit. Without it,
+     * every entry, disabled ones only when [includeDisabled].
+     * The same raw in two entries stands twice, once per
+     * entry, so a dead verdict can remove it from both;
+     * ConfigTester measures each distinct raw once.
+     */
+    internal fun userConfigTargets(
+        context: Context,
+        entryId: String?,
+        includeDisabled: Boolean,
+    ): List<UserConfigTarget> {
+        val snapshot = synchronized(lock) {
+            ensureLoaded(context)
+            entries.filter { entry ->
+                if (entryId != null) {
+                    entry.id == entryId
+                } else {
+                    includeDisabled || entry.enabled
+                }
+            }.map { entry ->
+                Triple(
+                    entry.id,
+                    entry.enabled,
+                    when (entry.kind) {
+                        Kind.SINGLE -> listOfNotNull(entry.raw)
+                        Kind.SUB -> ArrayList(entry.configs)
+                    },
+                )
+            }
+        }
+        val targets = ArrayList<UserConfigTarget>()
+        for ((id, enabled, raws) in snapshot) {
+            val seen = HashSet<String>()
+            for (raw in raws) {
+                if (!seen.add(raw)) continue
+                val candidate = ProxyLink.parse(raw) ?: continue
+                targets.add(UserConfigTarget(id, enabled, candidate))
+            }
+        }
+        return targets
     }
 
     /**
@@ -453,7 +738,8 @@ object Subscriptions {
     internal fun isStale(context: Context, id: String, maxAgeMs: Long): Boolean = synchronized(lock) {
         ensureLoaded(context)
         val entry = entries.firstOrNull {
-            it.id == id && it.kind == Kind.SUB && it.url != null && it.autoUpdate
+            it.id == id && it.kind == Kind.SUB && it.url != null &&
+                it.autoUpdate && it.enabled
         } ?: return false
         isDue(entry, maxAgeMs, System.currentTimeMillis())
     }
@@ -492,7 +778,7 @@ object Subscriptions {
             val now = System.currentTimeMillis()
             entries.filter {
                 it.kind == Kind.SUB && it.url != null && it.autoUpdate &&
-                    isDue(it, maxAgeMs, now)
+                    it.enabled && isDue(it, maxAgeMs, now)
             }.map { it.id }
         }
 
@@ -625,7 +911,14 @@ object Subscriptions {
         synchronized(lock) {
             ensureLoaded(context)
             val existing = entries.firstOrNull { it.kind == Kind.SINGLE && it.raw == raw }
-            if (existing != null) return "Already added: ${existing.name}"
+            if (existing != null) {
+                // Pasting a disabled config again is the user
+                // asking for it back, not a duplicate to refuse.
+                if (!existing.enabled && flipEnabledLocked(context, existing, true)) {
+                    return "Already added, re-enabled: ${existing.name}"
+                }
+                return "Already added: ${existing.name}"
+            }
             checkRoom(incomingBytes = raw.length.toLong() * 3 + 256)
             val name = cleanName(candidate.name) ?: defaultSingleName(candidate)
             val stored = Stored(
@@ -655,7 +948,12 @@ object Subscriptions {
             val existing = entries.firstOrNull {
                 it.kind == Kind.SUB && it.url == null && it.configs.toHashSet() == asSet
             }
-            if (existing != null) return "Already added: ${existing.name} (${existing.configs.size} configs)"
+            if (existing != null) {
+                if (!existing.enabled && flipEnabledLocked(context, existing, true)) {
+                    return "Already added, re-enabled: ${existing.name} (${existing.configs.size} configs)"
+                }
+                return "Already added: ${existing.name} (${existing.configs.size} configs)"
+            }
             checkRoom(raws.size, raws.sumOf { it.length.toLong() } * 3 + 256)
             val stored = Stored(
                 id = UUID.randomUUID().toString(), kind = Kind.SUB, name = "Pasted list",
@@ -690,6 +988,9 @@ object Subscriptions {
             val refreshed = !alreadyRunning && runCatching {
                 refreshNow(context, existingId, allowDirect = true)
             }.getOrDefault(false)
+            // Re-pasting a disabled link re-enables it, the
+            // same user intent as pasting a disabled config.
+            setEnabled(context, existingId, true)
             val entry = synchronized(lock) { entries.firstOrNull { it.id == existingId } }
             return if (entry == null) {
                 "Subscription removed while updating"
@@ -1095,7 +1396,7 @@ object Subscriptions {
                 }
                 Entry(
                     id = id, kind = kind, name = name, detail = detail, count = 1,
-                    fetchedAt = fetchedAt,
+                    fetchedAt = fetchedAt, enabled = enabled,
                 )
             }
             Kind.SUB -> Entry(
@@ -1105,7 +1406,7 @@ object Subscriptions {
                 hasUrl = url != null,
                 autoUpdate = url != null && autoUpdate,
                 updateIntervalMinutes = updateIntervalMinutes,
-                fetchedAt = fetchedAt,
+                fetchedAt = fetchedAt, enabled = enabled,
             )
         }
     }
@@ -1410,6 +1711,7 @@ object Subscriptions {
                 wrongType("fetchedAt") { it is Number }
                 wrongType("addedAt") { it is Number }
                 wrongType("autoUpdate") { it is Boolean }
+                wrongType("enabled") { it is Boolean }
                 wrongType("updateIntervalMinutes") { it is Number }
                 val configsArray = item.optJSONArray("configs") ?: JSONArray()
                 val configs = ArrayList<String>()
@@ -1442,7 +1744,11 @@ object Subscriptions {
                 val valid = when (kind) {
                     Kind.SINGLE -> raw != null && raw.length <= MAX_LINE_CHARS &&
                         ProxyLink.parse(raw) != null
-                    Kind.SUB -> configs.isNotEmpty() &&
+                    // An emptied URL subscription stands: dead
+                    // config removal keeps its link for a later
+                    // refresh. An empty pasted list has no link
+                    // and is not a stored shape.
+                    Kind.SUB -> (configs.isNotEmpty() || url != null) &&
                         (url == null || parseUrl(url) != null)
                 }
                 if (!valid) {
@@ -1484,6 +1790,16 @@ object Subscriptions {
                                 MIN_UPDATE_INTERVAL_MINUTES,
                                 30L * 24 * 60,
                             ),
+                        // Entries stored before the enable
+                        // switch migrate to enabled, the only
+                        // state they ever had. A wrong-typed
+                        // field counts as loss above and reads
+                        // enabled, with the partial backup
+                        // preserving the original bytes.
+                        enabled = storedEnabled(
+                            item.has("enabled"),
+                            item.optBoolean("enabled", true),
+                        ),
                     ),
                 )
             }
@@ -1600,6 +1916,7 @@ object Subscriptions {
                 .put("fetchedAt", entry.fetchedAt)
                 .put("addedAt", entry.addedAt)
                 .put("autoUpdate", entry.autoUpdate)
+                .put("enabled", entry.enabled)
                 .put("updateIntervalMinutes", entry.updateIntervalMinutes)
             val configs = JSONArray()
             for (config in entry.configs) configs.put(config)

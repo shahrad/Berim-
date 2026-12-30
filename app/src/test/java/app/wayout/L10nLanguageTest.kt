@@ -52,11 +52,11 @@ class L10nLanguageTest {
     }
 
     @Test
-    fun footerReadsNaturallyInEveryLanguage() {
-        val footer = "Made by Sh.T with love ♥️ in Iran"
+    fun footerIsTheChannelIdInEveryLanguage() {
+        val footer = "t.me/androidcoffe"
         assertEquals(footer, L10n.translate(footer, L10n.ENGLISH))
-        // The user's exact Persian wording and order.
-        assertEquals("ساخته شده توسط ش.ط با عشق ♥️ در ایران", L10n.translate(footer, L10n.PERSIAN))
+        // Persian wraps the Latin channel id in bidi isolates.
+        assertTrue(L10n.translate(footer, L10n.PERSIAN).contains(footer))
     }
 
     @Test

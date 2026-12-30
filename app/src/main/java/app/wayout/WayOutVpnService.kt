@@ -84,6 +84,23 @@ class WayOutVpnService : VpnService() {
     @Volatile
     private var descriptor: ParcelFileDescriptor? = null
 
+    // Always-on and lockdown are Android 10 (API 29)
+    // switches; Berim's floor is Android 8 (API 26), where
+    // the platform has neither switch and the getters do
+    // not exist. Guarded by exact level, not by catching
+    // the missing method: below 29 both read false, which
+    // is the truth there (no always-on start can happen
+    // and no lockdown can block the phone), and at 29 and
+    // above the live platform value stands, still under
+    // runCatching for a service Android has not bound.
+    private fun alwaysOnVpn(): Boolean =
+        Build.VERSION.SDK_INT >= 29 &&
+            runCatching { isAlwaysOn }.getOrDefault(false)
+
+    private fun lockdownVpn(): Boolean =
+        Build.VERSION.SDK_INT >= 29 &&
+            runCatching { isLockdownEnabled }.getOrDefault(false)
+
     /**
      * The one lifecycle lock. Start claim, stop claim, destroy
      * claim, TUN publish and failure marking are each atomic
@@ -638,7 +655,7 @@ class WayOutVpnService : VpnService() {
             // plainly and point at VPN settings instead of
             // pretending. Judged live, so turning always-on off
             // in system settings restores the stop at once.
-            val alwaysOnNow = runCatching { isAlwaysOn }.getOrDefault(false)
+            val alwaysOnNow = alwaysOnVpn()
             if (alwaysOnNow && working && !destroyed) {
                 // The refused stop never stood: the standing
                 // intent stays connected, newest generation.
@@ -1122,8 +1139,8 @@ class WayOutVpnService : VpnService() {
         // restarts proxy-only. The effective mode is persisted
         // here, before prepare, so a kill at any later point
         // restarts this same session shape.
-        val alwaysOn = runCatching { isAlwaysOn }.getOrDefault(false)
-        val lockdown = runCatching { isLockdownEnabled }.getOrDefault(false)
+        val alwaysOn = alwaysOnVpn()
+        val lockdown = lockdownVpn()
         val savedVpnMode = Engine.isVpnMode(this)
         val desiredVpnMode = if (sessionStickyRestart) {
             persistedDesiredVpnMode() ?: savedVpnMode
@@ -1238,10 +1255,8 @@ class WayOutVpnService : VpnService() {
             LivingLog.log(
                 "APP", "power state at session start",
                 BatteryReliability.diagnostics(this) + mapOf(
-                    "alwaysOn" to runCatching { isAlwaysOn.toString() }
-                        .getOrDefault("unknown"),
-                    "lockdown" to runCatching { isLockdownEnabled.toString() }
-                        .getOrDefault("unknown"),
+                    "alwaysOn" to alwaysOnVpn().toString(),
+                    "lockdown" to lockdownVpn().toString(),
                     "lanSharing" to Engine.lanSharing(this).toString(),
                     "vpnMode" to Engine.isVpnMode(this).toString(),
                     "effectiveVpnMode" to sessionVpnMode.toString(),
@@ -1934,7 +1949,15 @@ class WayOutVpnService : VpnService() {
         }
         val builder = Builder()
             .setSession("Berim")
-            .setMetered(false)
+        // setMetered is Android 10 (API 29); on Android 8
+        // and 9 the method does not exist and the TUN is
+        // unmetered by default, which is what false asks
+        // for above. Guarded by exact level so the call is
+        // never made where it would crash the service.
+        if (Build.VERSION.SDK_INT >= 29) {
+            builder.setMetered(false)
+        }
+        builder
             .setMtu(TUN_MTU)
             .addAddress(TUN_ADDRESS, 30)
             // IPv6 captured too, PattNG's Builder shape: address /126.

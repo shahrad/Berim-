@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim home-screen widget shape; color from values/widget_berim.xml
+     (dark twin in values-night), so the launcher recolors it with
+     the system night mode. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="24dp" />
+    <solid android:color="@color/widget_berim_secondary" />
+</shape>

@@ -6,6 +6,10 @@
 // worded for the WARP-entry-plus-exit chain).
 package app.wayout.engine
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -1017,25 +1021,47 @@ object NetworkTools {
     }
 
     /**
-     * The public IP this phone presents on a direct connection,
-     * asked from Cloudflare's trace endpoint over a verified TLS
-     * handshake to a literal edge address (no DNS to forge).
-     * Blocking; null when the road does not answer. The tools
-     * panel compares it with the tunnel exit: equal while
-     * connected would mean traffic is leaking beside the tunnel,
-     * different is the healthy shape. While disconnected it is
-     * simply the network's own public IP.
+     * The public IP this phone presents on a direct connection.
+     * The socket is bound to the underlying non-VPN network, so
+     * while Berim is connected this measures the road beside the
+     * tunnel instead of asking through the tunnel itself (the old
+     * unbound socket rode the TUN and the check failed or, worse,
+     * could only ever echo the exit). Two literal Cloudflare edge
+     * addresses are tried over verified TLS; no DNS is involved.
      */
-    fun directPublicIp(): String? {
+    fun directPublicIp(context: Context? = null): String? {
+        val network = context?.let { underlyingNetwork(it) }
+        for (edge in listOf("1.1.1.1", "1.0.0.1")) {
+            directIpVia(edge, network)?.let { return it }
+        }
+        return null
+    }
+
+    private fun underlyingNetwork(context: Context): Network? {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? ConnectivityManager ?: return null
+        fun usable(network: Network?): Boolean {
+            if (network == null) return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+        val active = cm.activeNetwork
+        if (usable(active)) return active
+        return cm.allNetworks.firstOrNull { usable(it) }
+    }
+
+    private fun directIpVia(edge: String, network: Network?): String? {
         val host = "one.one.one.one"
         return try {
             val raw = Socket()
+            network?.bindSocket(raw)
             raw.connect(
-                InetSocketAddress(InetAddress.getByName("1.1.1.1"), 443),
+                InetSocketAddress(InetAddress.getByName(edge), 443),
                 DIAG_TIMEOUT_MS,
             )
             val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
-            val tls = factory.createSocket(raw, "1.1.1.1", 443, true) as SSLSocket
+            val tls = factory.createSocket(raw, edge, 443, true) as SSLSocket
             tls.soTimeout = DIAG_TIMEOUT_MS
             tls.sslParameters = tls.sslParameters.apply {
                 serverNames = listOf(SNIHostName(host))
@@ -1049,8 +1075,6 @@ object NetworkTools {
                         .toByteArray(StandardCharsets.US_ASCII),
                 )
                 socket.outputStream.flush()
-                // Bounded read: the trace answer is a few
-                // hundred bytes; anything past the cap is not it.
                 val buffer = ByteArray(8192)
                 var total = 0
                 while (total < buffer.size) {
@@ -1069,4 +1093,53 @@ object NetworkTools {
             null
         }
     }
+
+    /**
+     * Plain-text diagnostics report meant to be pasted to an AI
+     * assistant (or a human) for analysis: every check with its
+     * status, latency and technical detail, the recommendations,
+     * and an explicit request for a diagnosis and next steps.
+     * Contains no personal data beyond the probe answers already
+     * shown on screen.
+     */
+    fun diagnosticsReportText(
+        report: DiagnosticsReport,
+        generatedAt: String,
+        appVersion: String,
+        connected: Boolean,
+    ): String = buildString {
+        appendLine("Berim network test report")
+        appendLine("Generated: $generatedAt")
+        appendLine("App version: $appVersion")
+        appendLine("VPN connected during test: ${if (connected) "yes" else "no"}")
+        appendLine()
+        appendLine("Checks:")
+        for (check in report.checks) {
+            append("- ").append(check.id.name).append(": ").append(check.status.name)
+            check.latencyMs?.let { append(" (").append(it).append(" ms)") }
+            if (check.detail.isNotEmpty()) append(" — ").append(check.detail)
+            appendLine()
+        }
+        appendLine()
+        appendLine("Recommendations: " +
+            report.recommendations.joinToString(", ") { it.name })
+        appendLine()
+        appendLine(
+            "Please analyse this network's condition from the checks " +
+                "above, explain what is filtered or broken, and suggest " +
+                "concrete next steps for connecting from this network.",
+        )
+    }
+
+    /** Healthy clean IPs as copyable text, one per line with timings. */
+    fun cleanIpListText(results: List<CleanIpResult>, generatedAt: String): String =
+        buildString {
+            appendLine("Berim clean IPs — $generatedAt")
+            results.forEachIndexed { index, result ->
+                appendLine(
+                    "${index + 1}. ${result.ip}  TLS ${result.tlsMs} ms · TCP ${result.tcpMs} ms",
+                )
+            }
+        }
+
 }

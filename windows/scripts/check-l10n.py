@@ -110,9 +110,10 @@ for lit in re.findall(r'Error\s*=.*?(' + STR + r')',
         fails.append(f'SpeedTest.cs: error key {unq(lit)!r} '
                      f'is not a table key')
 
-footer_key = 'Made by Sh.T with love ♥️ in Iran'
-if fa.get(footer_key) != 'ساخته شده توسط ش.ط با عشق ♥️ در ایران':
-    fails.append(f'footer fa: {fa.get(footer_key)!r}')
+# Footer is the channel id in both languages (user order);
+# it must not ride the translation table.
+if 'Made by Sh.T' in l10n:
+    fails.append('footer: old made-by line still in L10n.cs')
 connect = {"Let's go?": 'بریم؟', 'On our way': 'راه افتادیم',
            "Let's head back": 'برگردیم'}
 for key, want in connect.items():

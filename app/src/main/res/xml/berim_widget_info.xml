@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim home-screen widget (item 13), base info for
+     minSdk 26. The API 31 attributes (target cells,
+     description, preview layout) live in the xml-v31 twin;
+     nothing here needs an API above 26.
+     updatePeriodMillis=0: no periodic wake-up. The widget
+     repaints on placement, resize, tap, enable/disable and
+     the coordinator's BerimWidgetProvider.refreshAll call
+     beside phase changes. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="140dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_berim"
+    android:previewImage="@mipmap/ic_launcher"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

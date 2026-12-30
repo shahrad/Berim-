@@ -16,7 +16,7 @@ A WARP entry over MASQUE, your proxy config chained behind it as the
 exit. The exit is never dialed directly. Everything passes through
 the entry first.
 
-[![Version](https://img.shields.io/badge/version-v0.3.2--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.2-berim)
+[![Version](https://img.shields.io/badge/version-v0.3.3--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.3-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -65,16 +65,16 @@ unless you want to.
 
 <div align="center">
 
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.2-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.2-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.3-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.3-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
-Android 10 (API 29) and up, arm64 and armv7 phones and tablets.
+Android 8 (API 26) and up, arm64 and armv7 phones and tablets.
 Each release carries two APKs: `arm64-v8a` for almost every phone
 since 2015, and `armeabi-v7a` for older 32-bit ARM phones. If you
 are not sure, try arm64 first; it refuses to install on a phone
-that cannot run it, and then the armv7 one is yours. Android 10 is
+that cannot run it, and then the armv7 one is yours. Android 8 is
 the floor for both: the bundled cores are built for it, so an older
 Android cannot install Berim at all, armv7 or not. Older versions
 live on the

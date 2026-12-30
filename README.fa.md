@@ -18,7 +18,7 @@
 خروجی. خروجی هیچ‌وقت مستقیم گرفته نمی‌شود و همهٔ داده‌ها اول از
 ورودی رد می‌شوند.
 
-[![Version](https://img.shields.io/badge/version-v0.3.2--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.2-berim)
+[![Version](https://img.shields.io/badge/version-v0.3.3--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.3-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -71,17 +71,17 @@
 
 <div align="center">
 
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.2-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.2-berim/Berim-v0.3.2-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.2-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.2--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.3-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.3-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
-برای Android 10 (API 29) و بالاتر، گوشی‌ها و تبلت‌های arm64 و armv7.
+برای Android 8 (API 26) و بالاتر، گوشی‌ها و تبلت‌های arm64 و armv7.
 هر نسخه دو APK دارد: `arm64-v8a` برای تقریباً همهٔ گوشی‌های بعد از
 ۲۰۱۵ و `armeabi-v7a` برای گوشی‌های قدیمی‌تر ۳۲ بیتی. اگر مطمئن
 نیستید، اول arm64 را امتحان کنید؛ روی گوشی‌ای که نتواند اجراش کند
 اصلاً نصب نمی‌شود و آن وقت نوبت نسخهٔ armv7 است. حداقل نسخه برای
-هر دو اندروید ۱۰ است، چون هسته‌های همراه اپ برای همین نسخه
+هر دو اندروید ۸ است، چون هسته‌های همراه اپ برای همین نسخه
 ساخته شده‌اند؛ اندروید قدیمی‌تر اصلاً نمی‌تواند Berim را نصب
 کند، چه armv7 باشد چه نباشد. نسخه‌های قبلی در
 **[صفحهٔ نسخه‌ها](https://github.com/shahrad/Berim-/releases)**
