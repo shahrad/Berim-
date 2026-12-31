@@ -1,7 +1,7 @@
 # Authenticode signing. Berim fork note: the pin in
-# scripts/pins.env is still the upstream WayOut certificate
+# scripts/pins.env is still the upstream certificate (CN=WayOut)
 # (CN=WayOut, RSA-4096, valid to 2051); Berim does not hold
-# that private key and must never ship signed as WayOut.
+# that private key and must never ship signed as the upstream project.
 # Before the first signed Berim Windows release, replace the
 # pin with Berim's own signing identity (SignPath Foundation
 # application drafted; see docs/windows-signing.md) and set
@@ -80,7 +80,7 @@ function Import-SigningCert {
   # parallel run or leave a predictable certificate file
   # behind. Deleted in the finally, the moment import lands.
   $pfx = Join-Path $env:TEMP `
-    "wayout-signing-$([guid]::NewGuid().ToString('N')).pfx"
+    "berim-signing-$([guid]::NewGuid().ToString('N')).pfx"
   try {
     [IO.File]::WriteAllBytes($pfx,
       [Convert]::FromBase64String($script:certBase64))
@@ -123,7 +123,7 @@ function Import-SigningCert {
   if ($actualSha256 -ne $script:pinSha256) {
     Remove-Item $script:storePath -Force `
       -ErrorAction SilentlyContinue
-    throw "Imported certificate SHA-256 is not the pinned WayOut fingerprint."
+    throw "Imported certificate SHA-256 is not the pinned Berim fingerprint."
   }
   if (-not $imported.HasPrivateKey) {
     Remove-Item $script:storePath -Force `

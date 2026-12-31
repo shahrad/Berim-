@@ -2,7 +2,7 @@ from PIL import Image, ImageDraw
 import os, base64, io
 import sys
 src=sys.argv[1] if len(sys.argv)>1 else os.path.expanduser('~/workspace/user/media_library/image/1797075624066.jpg')
-proj=os.path.expanduser('~/workspace/wayout-app/project')
+proj=os.path.expanduser('~/workspace/berim-app/project')
 im=Image.open(src).convert('RGB')
 w,h=im.size; s=min(w,h); im=im.crop(((w-s)//2,(h-s)//2,(w+s)//2,(h+s)//2))
 # master 1024, rounded mask removing white corners, radius sampled from artwork rim
@@ -40,6 +40,6 @@ for name,size in dens.items():
     fg=int(size*2.25)
     master.resize((fg,fg),Image.LANCZOS).save(f'{d}/ic_launcher_foreground.png',optimize=True)
     print(name,size,fg)
-os.makedirs(os.path.expanduser('~/workspace/wayout-icons'),exist_ok=True)
-ring(master.resize((512,512),Image.LANCZOS)).save(os.path.expanduser('~/workspace/wayout-icons/store-icon-512.png'),optimize=True)
+os.makedirs(os.path.expanduser('~/workspace/berim-icons'),exist_ok=True)
+ring(master.resize((512,512),Image.LANCZOS)).save(os.path.expanduser('~/workspace/berim-icons/store-icon-512.png'),optimize=True)
 ring(master.resize((512,512),Image.LANCZOS)).save(f'{proj}/app/icon/preview-512.png',optimize=True)

@@ -9,17 +9,17 @@ assets/geo-seed/
 # Fonts materialize at build time from app/font chunks
 assets/fonts/*.ttf
 dist/
-src/WayOut.App/Assets/Berim.ico
-src/WayOut.App/Assets/Berim.png
+src/Berim.App/Assets/Berim.ico
+src/Berim.App/Assets/Berim.png
 
 # Signing material and decode temps never enter git
 *.pfx
 *.p12
-src/WayOut.App/Assets/*.tmp
+src/Berim.App/Assets/*.tmp
 assets/*.tmp
 assets/.mixed_seed.tmp
 *.zip
 !assets/icon/*.zip
 __pycache__/
-src/WayOut.App/Assets/WizardImage.bmp
-src/WayOut.App/Assets/WizardSmallImage.bmp
+src/Berim.App/Assets/WizardImage.bmp
+src/Berim.App/Assets/WizardSmallImage.bmp

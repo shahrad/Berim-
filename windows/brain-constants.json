@@ -1,5 +1,5 @@
 {
-  "source": "WayOut Android v0.9.18-beta, diffed by scripts/check-constants.py",
+  "source": "Berim Android v0.9.18-beta, diffed by scripts/check-constants.py",
   "entry": {
     "bind": "127.0.0.1:10819",
     "protocol": "masque",

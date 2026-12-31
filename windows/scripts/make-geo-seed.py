@@ -2,7 +2,7 @@
 """Build the bundled geo seed from the pinned Xray geo files.
 
 The full geosite.dat and geoip.dat in the pinned Xray zip are
-about 30 MB together, and WayOut routing reads exactly five
+about 30 MB together, and Berim routing reads exactly five
 categories from them: geosite PRIVATE, CATEGORY-ADS-ALL and
 CATEGORY-IR, geoip IR, and the small ext file PRIVATE plus CN
 (RoutingRules preset, GeoData required categories). Shipping

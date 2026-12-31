@@ -20,7 +20,7 @@ PINS = {
     "WizardSmallImage.bmp": "ba63d13cc9dab309170ed8021e1dd20bfbe9b734c5adbae3d27241277d908e7b",
 }
 def main():
-    out = ROOT / "src/WayOut.App/Assets"
+    out = ROOT / "src/Berim.App/Assets"
     out.mkdir(parents=True, exist_ok=True)
     for name, pin in PINS.items():
         data = base64.b64decode((ROOT / "assets/icon" / (name + ".b64")).read_text())

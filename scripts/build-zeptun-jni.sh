@@ -3,7 +3,7 @@
 # Copyright (C) 2026 the WayOut project
 # Build libzeptun-jni.so for both ABIs from the vendored
 # upstream JNI source (app/src/main/cpp/zeptun_jni.c, MIT)
-# plus the WayOut flow-callback adaptation, linked against
+# plus the Berim flow-callback adaptation, linked against
 # the shared libzeptun.so fetch-cores.sh landed.
 #
 # Why not the release zip's bridge: it statically links its

@@ -13,7 +13,7 @@
 ; For contributions, please visit:
 ;   https://github.com/peymanr34/inno-setup-translations
 
-; Vendored in WayOut windows/packaging/languages, modified:
+; Vendored in Berim windows/packaging/languages, modified:
 ; LanguageName uses the project word, ZWNJ compounds joined,
 ; one corrupted word repaired. Translator credit above stands.
 

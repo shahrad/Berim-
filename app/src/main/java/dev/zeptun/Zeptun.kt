@@ -35,7 +35,7 @@ import java.util.concurrent.locks.ReentrantLock
 // the load guard and the singleton lock.
 object Zeptun {
     /**
-     * Flow observer (WayOut adaptation, user order
+     * Flow observer (Berim adaptation, user order
      * 2026-12-24): the CI-built JNI bridge registers
      * zeptun_set_flow_callback before the engine starts and
      * forwards every new TCP/UDP tuple here, always proxying

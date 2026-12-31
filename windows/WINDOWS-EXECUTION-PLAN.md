@@ -1,7 +1,7 @@
-# WayOut Windows: execution plan, ready to cook
+# Berim Windows: execution plan, ready to cook
 
 Prepared overnight 2026-12-20. Road A confirmed by the user 2026-12-20.
-Decision 2026-12-20: Windows lives inside the existing WayOut repo under
+Decision 2026-12-20: Windows lives inside the existing Berim repo under
 windows/, no new repo, and ALL versions land in the SAME GitHub release:
 one version release carries the Android APKs and the Windows assets
 together, bot-authored, notes bilingual in one file. CI uses path filters
@@ -15,14 +15,14 @@ Evidence base, all read before this plan was written: PattN
 (patterniha/PattN, branch my-releases, commit 64f9d38, v2rayN fork, C#/.NET
 10) machinery read file by file on 2026-12-19; ArtCraft (storytold org,
 craft-launcher 0.21.1 as the native utility reference, egui artcraft-native)
-for shell, tray and packaging discipline; WayOut Android v0.9.18-beta brain,
+for shell, tray and packaging discipline; Berim Android v0.9.18-beta brain,
 constants and log evidence; Patt channel archive through post 274
 (SNI-Spoofing for Windows coming soon, no code yet, no entry change founded).
 
 ## 1. Stack decision
 
 **Road A: C#/.NET, PattN machinery extracted file by file, new WPF
-interface, WayOut brain ported to C# behind shared spec tests. Avalonia head
+interface, Berim brain ported to C# behind shared spec tests. Avalonia head
 later for Linux.**
 
 Why A wins for a no-complaints exe:
@@ -53,7 +53,7 @@ and 6 change, the rest stands.
 
 ## 2. Repo and structure
 
-Inside `justVisiting992/WayOut` under `windows/`, AGPL-3.0 (PattN is GPL-3.0;
+Inside `shahrad/Berim-` under `windows/`, AGPL-3.0 (PattN is GPL-3.0;
 combined conveyed work under AGPL whole is permitted, with notices,
 modified-file marks, complete source and build scripts; Aether and Xray run
 as separate processes, aggregation, each under its own license).
@@ -61,18 +61,18 @@ as separate processes, aggregation, each under its own license).
 ```
 windows/
   src/
-    WayOut.Core/        brain: pool, selection, watcher, ghost, memory,
+    Berim.Core/        brain: pool, selection, watcher, ghost, memory,
                         cluster guard, cleanness, narration. No Windows API.
-    WayOut.Engine/      process supervision: Aether, Xray, chain config gen,
+    Berim.Engine/      process supervision: Aether, Xray, chain config gen,
                         delay testing, list fetch and seed.
-    WayOut.Windows/     TUN, WFP, system proxy, terminal proxy, tray,
+    Berim.Windows/     TUN, WFP, system proxy, terminal proxy, tray,
                         autostart, elevation helper client, LAN sharing.
-    WayOut.App/         WPF interface, landscape layout, themes, L10n.
-    WayOut.Helper/      small elevated helper: TUN/WFP/proxy operations only,
+    Berim.App/         WPF interface, landscape layout, themes, L10n.
+    Berim.Helper/      small elevated helper: TUN/WFP/proxy operations only,
                         named-pipe IPC, no UI, no network.
   tests/
-    WayOut.Core.Tests/  shared scenario suite, mirrors Android tests.
-    WayOut.Engine.Tests/
+    Berim.Core.Tests/  shared scenario suite, mirrors Android tests.
+    Berim.Engine.Tests/
   cores/                pinned core manifest, fetched at build, never in git.
   assets/               seed list snapshot slot, fonts, icons, geo data.
   scripts/              fetch-cores, verify-exe, check-version, pins.env.
@@ -81,7 +81,7 @@ windows/
 ```
 
 State lives per-user, resolved before any elevation:
-`%LOCALAPPDATA%\WayOut\` for config, learned memory, cache list, logs;
+`%LOCALAPPDATA%\Berim\` for config, learned memory, cache list, logs;
 WARP identity under the same tree, never under the install folder and never
 under an admin profile. Portable mode: a `portable.txt` marker beside the
 exe switches state to `.\data\`, ArtCraft's portable-marker discipline.
@@ -116,7 +116,7 @@ Copy (founded, take as-is with attribution and modified-file marks):
 - `p-xray-p.exe` discipline: the running Xray is a byte-identical copy,
   SHA-256 checked, update refused while in use, cannot-equal means do not
   run.
-- Delay-test subprocess shape. Selection semantics stay WayOut's.
+- Delay-test subprocess shape. Selection semantics stay Berim's.
 - Xray native TUN sample: name `xray_tun`, MTU 9000 fresh, gateway
   172.18.0.1/30 plus IPv6, auto routes 0.0.0.0/0 and ::/0, sniffing copied,
   StrictRoute WFP block for leak, DNS and misconfig. IPv6 fail-closed
@@ -124,54 +124,54 @@ Copy (founded, take as-is with attribution and modified-file marks):
 - Test, scan and key Xrays bind the physical uplink interface so they never
   detour through the session TUN.
 
-Adapt (mechanism founded, WayOut semantics on top):
+Adapt (mechanism founded, Berim semantics on top):
 
 - System proxy: PattN writes WinINET only, modes ForcedClear, ForcedChange,
   Unchanged, Pac, mixed port plus LAN and RAS entries, no WinHTTP, registry
-  fallback incomplete, and no snapshot of prior settings. WayOut adaptation:
+  fallback incomplete, and no snapshot of prior settings. Berim adaptation:
   snapshot the full prior WinINET and RAS state before first write, restore
   it exactly on disconnect, on crash recovery and on uninstall; write
   WinHTTP too only behind an explicit user toggle with its own snapshot.
 - Terminal proxy: PattN is clipboard only, copy `set` and PowerShell
-  `$env:` lines. WayOut keeps per-shell copy (cmd, PowerShell, Git Bash,
+  `$env:` lines. Berim keeps per-shell copy (cmd, PowerShell, Git Bash,
   WSL note) and adds an optional user-environment toggle with snapshot,
   restore, `no_proxy` covering localhost and LAN, and a plain warning that
   already-open terminals keep the old value.
 - Elevation: PattN elevates the whole GUI; TUN relaunch intent is not
   carried, UAC decline still exits, a different admin account splits proxy,
-  autostart and config hive. WayOut adaptation: GUI always runs as the
+  autostart and config hive. Berim adaptation: GUI always runs as the
   user; a small helper process elevates only for TUN, WFP and machine-wide
   proxy writes, over a named pipe with a strict operation whitelist. UAC
   decline leaves the app alive in SOCKS and system-proxy mode with honest
   narration, never a dead exit.
 - LAN sharing: PattN's AllowLAN can make the main inbound 0.0.0.0
-  unauthenticated even when credentials are set. WayOut shows bind address
+  unauthenticated even when credentials are set. Berim shows bind address
   and auth state in the UI at all times; LAN on without credentials needs
   an explicit user ruling in the toggle itself, default authenticated.
 - Tray and autostart: PattN tray encodes proxy mode only, duplicate launch
-  paths possible. WayOut tray encodes connection state first (disconnected,
+  paths possible. Berim tray encodes connection state first (disconnected,
   connecting, connected, jammed, error), single-instance mutex with
   second-launch focusing the window, one autostart road (Task Scheduler
   per-user, delayed start, no duplicate Run-key entry).
 - Self-update: PattN extracts in place, no rollback, no integrity check.
-  WayOut copies ArtCraft instead: format-aware verified update, SHA-256
+  Berim copies ArtCraft instead: format-aware verified update, SHA-256
   from the release, stage beside the install, swap, keep the previous
   version until the new one starts and proves itself, then clean up.
 
 Reject (do not copy):
 
 - PattN defaults WireGuard, h3-only, balanced-only, chrome fingerprint.
-  WayOut spawn contract stands: MASQUE, balanced, `--ip both`, explicit
+  Berim spawn contract stands: MASQUE, balanced, `--ip both`, explicit
   SNI order, equal h2/h3 testing, Patt's five fingerprints, learned second
   on known MCI, never `--fragment` on IR-MCI, never chrome on IR-MCI.
 - Profile-centric model: no automatic pool, no checked-first selection, no
   serving plus spares, no watcher, no learned rotation, no cluster guard,
-  no cleanness. The brain is WayOut's, ported, not PattN's.
+  no cleanness. The brain is Berim's, ported, not PattN's.
 - Legacy sing-box TUN, Clash/mihomo wholesale TUN, settings fog. One TUN
-  road: Xray native TUN. One settings surface, WayOut-shaped.
+  road: Xray native TUN. One settings surface, Berim-shaped.
 - Floating latest cores, unchecksummed downloads, the disabled WiX script
   (wrong cores, no Aether, deletes config and WARP identity).
-- Handshake-via plus appended upstream (PattN issue 57): WayOut does not
+- Handshake-via plus appended upstream (PattN issue 57): Berim does not
   use handshake-via; the upstream road still needs device proof on Windows
   before it is called working.
 
@@ -269,7 +269,7 @@ kill switch and always-on guidance live inside it.
   failure tears TUN down, restores prior state, and narrates the failing
   leg. No silent proxy-on-TUN-absent state, which PattN's legacy road
   allows with a log line only.
-- Kill switch: WFP filters owned by WayOut, installed by the helper before
+- Kill switch: WFP filters owned by Berim, installed by the helper before
   TUN rises, blocking all egress except the tunnel interface, the physical
   uplink paths the cores themselves need, DHCP and captive-portal essentials
   the user explicitly allows. Blocking hold covers the reload window:
@@ -294,7 +294,7 @@ kill switch and always-on guidance live inside it.
 ## 6. System proxy, terminal proxy, tray, autostart
 
 - System proxy snapshot and restore as in section 3. A crash leaves a
-  recovery record; next launch detects a stale WayOut proxy pointing at a
+  recovery record; next launch detects a stale Berim proxy pointing at a
   dead port and offers one-click restore before anything else. The single
   most complaint-generating failure of Windows proxy clients is a dead
   system proxy after a crash; this road is designed out first.
@@ -312,7 +312,7 @@ kill switch and always-on guidance live inside it.
 
 ## 7. Interface: native WPF, landscape, Persian, light
 
-- Layout: the WayOut landscape and tablet two-column layout as the permanent
+- Layout: the Berim landscape and tablet two-column layout as the permanent
   Windows shape. Left column hero power key with rings and heartbeat,
   status, Next exit, country. Right column traffic graph, session steps
   with autoscroll following the newest entry (scroll-up never yanked),
@@ -389,9 +389,9 @@ kill switch and always-on guidance live inside it.
   `docs/releases/<version>.md`, bilingual English and پارسی in one file,
   manual workflow run with the version typed in, github-actions[bot]
   creates the prerelease and uploads both arch assets. Ordinary pushes
-  publish nothing. Asset names `WayOut-<version>-win-x64.zip`,
-  `WayOut-<version>-win-arm64.zip`, installer
-  `WayOut-<version>-win-x64-setup.exe`. The arch in the name is what the
+  publish nothing. Asset names `Berim-<version>-win-x64.zip`,
+  `Berim-<version>-win-arm64.zip`, installer
+  `Berim-<version>-win-x64-setup.exe`. The arch in the name is what the
   update checker matches on.
 
 ## 10. Crash recovery, orphan cleanup, steadfastness
@@ -512,7 +512,7 @@ reject record. Nothing user-facing ships from M0.
 - Patt post 274, SNI-Spoofing for Windows coming soon: watched, not waited
   on. If it publishes a founded entry road, it enters as a measured change
   after the first release, one variable at a time.
-- Scope creep toward a profile manager. Rejected in advance: WayOut is one
+- Scope creep toward a profile manager. Rejected in advance: Berim is one
   button, checked-first, honest narration. Settings fog is a complaint
   source, not a feature.
 
@@ -530,7 +530,7 @@ The first public Windows release is done when all of these are true:
 3. Crashing or force-killing the app never strands a dead system proxy,
    orphan cores or WFP filters; next launch reconciles and says so.
 4. Persian and English are complete, RTL correct, notes bilingual and
-   styled, heartbeat and animation feel like WayOut, idle cost invisible.
+   styled, heartbeat and animation feel like Berim, idle cost invisible.
 5. Update preserves identity, memory and settings; a failed update rolls
    back; uninstall never silently deletes the WARP identity.
 6. Every failure a user can hit names its layer in the UI and in one log

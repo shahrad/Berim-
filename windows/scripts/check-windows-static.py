@@ -93,9 +93,9 @@ for path in xaml_files:
 # Exact-tablet press and elevation contracts: timed pointer
 # press in code, no instant XAML scale, pressed fills named,
 # sheet/panel/clean shadows present, update Later separated.
-app_xaml = read(os.path.join(root, "src/WayOut.App/App.xaml"))
-main_cs = read(os.path.join(root, "src/WayOut.App/MainWindow.xaml.cs"))
-press_cs = read(os.path.join(root, "src/WayOut.App/PressScale.cs"))
+app_xaml = read(os.path.join(root, "src/Berim.App/App.xaml"))
+main_cs = read(os.path.join(root, "src/Berim.App/MainWindow.xaml.cs"))
+press_cs = read(os.path.join(root, "src/Berim.App/PressScale.cs"))
 if 'ScaleTransform ScaleX="0.98"' in app_xaml:
     fails.append("App.xaml: instant press scale trigger remains")
 for token in ("PrimaryPressed", "SecondaryPressed"):
@@ -201,7 +201,7 @@ for path in xaml_files:
 # BMPs must carry the founded dimensions. Inno embeds wizard
 # bitmaps in setup data, not PE resources, so this static
 # gate is the only pre-device check on them.
-iss = read(os.path.join(root, "packaging/WayOut.iss"))
+iss = read(os.path.join(root, "packaging/Berim.iss"))
 # Encoding contract, founded on Inno Setup translation rules:
 # the .iss carries Persian custom
 # messages, so it is UTF-8 with BOM, the marker ISCC uses to
@@ -210,13 +210,13 @@ iss = read(os.path.join(root, "packaging/WayOut.iss"))
 # are UTF-8 without BOM, CRLF, LanguageCodePage naming the
 # legacy page (1256 for Persian). Either marker flipped
 # compiles silently into mojibake wizard text.
-with open(os.path.join(root, "packaging/WayOut.iss"), "rb") as _h:
+with open(os.path.join(root, "packaging/Berim.iss"), "rb") as _h:
     if not _h.read(3).startswith(b"\xef\xbb\xbf"):
         fails.append(
-            "WayOut.iss: missing UTF-8 BOM, custom messages "
+            "Berim.iss: missing UTF-8 BOM, custom messages "
             "would compile as mojibake")
 for token in ("SetupIconFile=", "UninstallDisplayIcon=",
-              'IconFilename: "{app}\\WayOut.exe"',
+              'IconFilename: "{app}\\Berim.exe"',
               "WizardImageFile=", "WizardSmallImageFile=",
               "WizardImageBackColor=", "WizardSmallImageBackColor=",
               "VersionInfoCopyright=", "VersionInfoProductName=",
@@ -224,13 +224,13 @@ for token in ("SetupIconFile=", "UninstallDisplayIcon=",
               "VersionInfoProductTextVersion=",
               "VersionInfoOriginalFileName=", "AppCopyright="):
     if token not in iss:
-        fails.append(f"WayOut.iss: {token} missing")
+        fails.append(f"Berim.iss: {token} missing")
 import struct as _struct
 for bmp_name, want_w, want_h in (
         ("WizardImage.bmp", 246, 471),
         ("WizardSmallImage.bmp", 147, 147)):
     bmp_path = os.path.join(
-        root, "src/WayOut.App/Assets", bmp_name)
+        root, "src/Berim.App/Assets", bmp_name)
     if not os.path.exists(bmp_path):
         fails.append(f"{bmp_name}: not decoded, run decode-icon.py")
         continue
@@ -248,7 +248,7 @@ for bmp_name, want_w, want_h in (
 
 # Every ApplicationIcon named by a src project must be a file
 # decode-icon.py actually produces. The Helper project kept
-# naming the pre-Berim WayOut.ico after the rename, no test
+# naming the pre-Berim Berim.ico after the rename, no test
 # project builds the Helper, and packaging died at its first
 # publish (Build Windows run 6) instead of at this gate.
 import glob as _glob
@@ -276,7 +276,7 @@ for token in ('Name: "english"; MessagesFile: "compiler:Default.isl"',
               "CustomMessage('DowngradeRefused')",
               "{cm:StrandedRecovery}", "{cm:KeepData}"):
     if token not in iss:
-        fails.append(f"WayOut.iss: {token} missing")
+        fails.append(f"Berim.iss: {token} missing")
 custom = {}
 for lang, key, value in re.findall(
         r"^(english|persian)"
@@ -285,27 +285,26 @@ for lang, key, value in re.findall(
 for key, by_lang in sorted(custom.items()):
     if set(by_lang) != {"english", "persian"}:
         fails.append(
-            f"WayOut.iss: custom message {key} languages "
+            f"Berim.iss: custom message {key} languages "
             f"{sorted(by_lang)}, want all four")
         continue
     want = sorted(re.findall(r"%\d", by_lang["english"]))
     for lang, value in by_lang.items():
         if sorted(re.findall(r"%\d", value)) != want:
             fails.append(
-                f"WayOut.iss: custom message {key} {lang} "
+                f"Berim.iss: custom message {key} {lang} "
                 f"placeholders differ from english")
         if "\u2014" in value:
             fails.append(
-                f"WayOut.iss: custom message {key} {lang} "
+                f"Berim.iss: custom message {key} {lang} "
                 f"em dash is banned")
 if len(custom) != 6:
     fails.append(
-        f"WayOut.iss: {len(custom)} custom messages, want 6")
+        f"Berim.iss: {len(custom)} custom messages, want 6")
 import hashlib as _hashlib
 for isl_name, isl_pin, isl_tokens in (
         ("Farsi.isl",
-         "7554d5513e72165894f2a4c1db5eb75adf0c53f"
-         "16ba0f8ae1147aecc05153fff",
+         "b8b5fde767778e3caed592b9c7cecb22f874fef43235c5db352c473a5caf3e04",
          ("LanguageID=$0429", "LanguageCodePage=1256",
           "RightToLeft=yes", "Peyman Mohammadi")),
 ):
@@ -355,14 +354,14 @@ _code_at = next(
     (n for n, line in enumerate(_iss_lines)
      if line.strip() == "[Code]"), None)
 if _code_at is None:
-    fails.append("WayOut.iss: [Code] section missing")
+    fails.append("Berim.iss: [Code] section missing")
 else:
     _state = "code"
     for _n in range(_code_at + 1, len(_iss_lines)):
         _line = _iss_lines[_n]
         if _state == "code" and _line.lstrip().startswith("["):
             fails.append(
-                f"WayOut.iss:{_n + 1}: line starts with [, "
+                f"Berim.iss:{_n + 1}: line starts with [, "
                 "ISCC reads it as a section header")
         _j = 0
         while _j < len(_line):
@@ -380,7 +379,7 @@ else:
                     break
                 elif _c == "}":
                     fails.append(
-                        f"WayOut.iss:{_n + 1}: stray closing "
+                        f"Berim.iss:{_n + 1}: stray closing "
                         "brace in [Code]")
             elif _state == "string":
                 if _c == "'":
@@ -393,7 +392,7 @@ else:
                     _state = "code"
                 elif _c == "{":
                     fails.append(
-                        f"WayOut.iss:{_n + 1}: brace inside a "
+                        f"Berim.iss:{_n + 1}: brace inside a "
                         "brace comment in [Code], its closing "
                         "brace ends the comment early")
             elif _state == "paren" and _two == "*)":
@@ -402,17 +401,17 @@ else:
             _j += 1
         if _state == "string":
             fails.append(
-                f"WayOut.iss:{_n + 1}: unterminated string "
+                f"Berim.iss:{_n + 1}: unterminated string "
                 "in [Code]")
             _state = "code"
     if _state != "code":
         fails.append(
-            f"WayOut.iss: unterminated {_state} comment "
+            f"Berim.iss: unterminated {_state} comment "
             "in [Code]")
 
 # Workflow source of truth: the live separated trio when
 # it stands beside this tree (../.github/workflows/ in the
-# WayOut repo, .github/workflows/ when windows/ is the
+# Berim repo, .github/workflows/ when windows/ is the
 # repo root), else the proposal copies. Ordinary pushes
 # build Android and Windows separately (android.yml,
 # windows.yml, each path-filtered); build.yml is the
@@ -468,7 +467,7 @@ else:
 # and FitFooter carries the scale in base and fit key. A
 # drift here silently breaks either portrait text or the
 # exact tablet landscape shape at scale 1.
-main_xaml = read(os.path.join(root, "src/WayOut.App/MainWindow.xaml"))
+main_xaml = read(os.path.join(root, "src/Berim.App/MainWindow.xaml"))
 main_bases = {
     "Wordmark": "32", "Kicker": "12", "StatusText": "14",
     "NextExitText": "14", "ExitText": "16",
@@ -514,17 +513,17 @@ if re.search(r"signtool[^\n]*/p\s", sign_ps1) or \
         "/p $env:WINDOWS_CERT_PASSWORD" in sign_ps1:
     fails.append("sign-windows.ps1: password on signtool argv")
 for token in ("Invoke-SignImport", "Get-InnoSignToolCommand",
-              "/DSignUninstaller=1", "/Swayoutsign=",
+              "/DSignUninstaller=1", "/Sberimsign=",
               "/DSignedUninstallerDir=", "Invoke-VerifySigned",
               '"--signed"'):
     if token not in package_ps1:
         fails.append(f"package-windows.ps1: {token} missing")
-for token in ("#ifdef SignUninstaller", "SignTool=wayoutsign",
+for token in ("#ifdef SignUninstaller", "SignTool=berimsign",
               "SignedUninstaller=yes",
               "SignedUninstallerDir={#SignedUninstallerDir}",
               "SignToolRetryCount=2"):
     if token not in iss:
-        fails.append(f"WayOut.iss: {token} missing")
+        fails.append(f"Berim.iss: {token} missing")
 if "signed by the pinned certificate" not in wf_text:
     fails.append(
         f"{wf_label}: signed uninstaller smoke gate missing")
@@ -558,9 +557,9 @@ if re.search(r"git fetch[^\n]*github\.ref", wf_text):
         "fetch github.sha")
 for token in ("dotnet --version", "DOTNET_SDK_VERSION",
               "working-directory: windows",
-              "dotnet test tests/WayOut.Core.Tests",
-              "dotnet test tests/WayOut.Windows.Tests",
-              "dotnet test tests/WayOut.App.Tests"):
+              "dotnet test tests/Berim.Core.Tests",
+              "dotnet test tests/Berim.Windows.Tests",
+              "dotnet test tests/Berim.App.Tests"):
     if token not in wf_text:
         fails.append(f"{wf_label}: {token} missing")
 if "dotnet test windows/tests" in wf_text:
@@ -601,7 +600,7 @@ for token in ('#error Unknown Arch',
               "GetFileAttributesW@kernel32.dll",
               "TreeHasReparsePoint(DataDir, 0)"):
     if token not in iss:
-        fails.append(f"WayOut.iss: {token} missing")
+        fails.append(f"Berim.iss: {token} missing")
 # Token presence alone would pass with the two arch
 # branches swapped, an arm64-named setup refusing arm64
 # machines. Each branch must carry its own defines.
@@ -614,14 +613,14 @@ for _branch in (
         r'#define MinWinVersion "10\.0\.17763"'):
     if not re.search(_branch, iss):
         fails.append(
-            f"WayOut.iss: arch branch shape missing: {_branch}")
+            f"Berim.iss: arch branch shape missing: {_branch}")
 # Manifest elevation contract, both exes: explicit
 # asInvoker, never requireAdministrator, long paths and
 # the Windows 10 supportedOS id. verify-exe gates the
 # produced PE resources; this gates the source manifests
 # before a publish spends time proving the same drift.
-for _manifest in ("src/WayOut.App/app.manifest",
-                  "src/WayOut.Helper/app.manifest"):
+for _manifest in ("src/Berim.App/app.manifest",
+                  "src/Berim.Helper/app.manifest"):
     _text = read(os.path.join(root, _manifest))
     for _token in ('level="asInvoker"', 'uiAccess="false"',
                    "longPathAware",
@@ -643,7 +642,7 @@ _verify = _ilu.module_from_spec(_spec)
 _spec.loader.exec_module(_verify)
 _bin_ok = {"bin/aether/aether.exe", "bin/xray/p-xray-p.exe",
            "bin/xray/wintun.dll", "bin/xray/LICENSE.txt",
-           "bin/aether/README.md", "WayOut.exe",
+           "bin/aether/README.md", "Berim.exe",
            # Aether v2.5.4 pinned zip LICENSES folder, whole.
            "bin/aether/LICENSES/THIRD-PARTY-NOTICES.txt",
            "bin/aether/LICENSES/aether-LICENSE.txt",
@@ -682,17 +681,17 @@ def _deps_problem(assets, files, arch="win-x64"):
         "runtimeTarget": {"name": target},
         "targets": {target: {"Lib/1.0.0": assets}},
     }).encode()
-    store = {"WayOut.deps.json": deps,
-             "WayOut.Helper.deps.json": deps}
+    store = {"Berim.deps.json": deps,
+             "Berim.Helper.deps.json": deps}
     store.update(files)
     return _verify.check_deps(
         set(store), lambda name: store[name], arch)
 
 
 _deps_ok = _deps_problem(
-    {"runtime": {"WayOut.dll": {}},
+    {"runtime": {"Berim.dll": {}},
      "native": {"coreclr.dll": {}, "createdump.exe": {}}},
-    {"WayOut.dll": _pe(0x14C), "coreclr.dll": _pe(0x8664)})
+    {"Berim.dll": _pe(0x14C), "coreclr.dll": _pe(0x8664)})
 if _deps_ok is not None:
     fails.append(f"verify-exe: clean deps refused: {_deps_ok}")
 if _deps_problem({"runtime": {"Missing.dll": {}}},
@@ -742,9 +741,9 @@ if "verify-exe.py --cores-dir cores" not in fetch_sh:
     fails.append(
         "fetch-cores.sh: core arch precheck missing")
 _update_cs = read(os.path.join(
-    root, "src/WayOut.App/UpdateCheck.cs"))
+    root, "src/Berim.App/UpdateCheck.cs"))
 _verified_cs = read(os.path.join(
-    root, "src/WayOut.Windows/VerifiedUpdate.cs"))
+    root, "src/Berim.Windows/VerifiedUpdate.cs"))
 for token in ("AssetNameFor", "SetupAssetName",
               "-{arch}-setup.exe"):
     if token not in _verified_cs and token not in _update_cs:
@@ -826,26 +825,26 @@ if "build-windows:" in wf_text or "needs.build.outputs" in wf_text:
 # Synthetic verify-exe and seedcheck fixtures.
 import tempfile as _tempfile
 _root_store = {
-    "WayOut.deps.json": _json.dumps({"targets": {"t": {
-        "Lib/1.0.0": {"runtime": {"WayOut.dll": {},
+    "Berim.deps.json": _json.dumps({"targets": {"t": {
+        "Lib/1.0.0": {"runtime": {"Berim.dll": {},
                                   "System.Foo.dll": {}}}}}}).encode(),
-    "WayOut.Helper.deps.json": _json.dumps(
+    "Berim.Helper.deps.json": _json.dumps(
         {"targets": {"t": {}}}).encode(),
 }
 _root_names = set(_root_store) | {
-    "WayOut.exe", "WayOut.Helper.exe", "coreclr.dll",
+    "Berim.exe", "Berim.Helper.exe", "coreclr.dll",
     "hostfxr.dll", "System.Foo.dll", "mixed_seed.txt"}
 if _verify.check_root_binaries(
         _root_names, lambda n: _root_store[n]) is not None:
     fails.append("verify-exe: clean root refused")
 for _bad in ("evil.exe", "planted.dll", "extra.sys",
-             "WayOut-Setup.exe",
+             "Berim-Setup.exe",
              # Subfolder and script payloads: the old root
              # only gate looked at neither, so a planted
              # plugins/evil.exe or run.bat shipped clean.
              "plugins/evil.exe",
              "runtimes/win-arm64/native/planted.dll",
-             "run.bat", "tools/setup.ps1", "WayOut.dll.config",
+             "run.bat", "tools/setup.ps1", "Berim.dll.config",
              # The Inno uninstaller is installed-only: in a
              # zip or staging tree it is a planted payload.
              "unins000.exe"):
@@ -897,7 +896,7 @@ with _tempfile.TemporaryDirectory() as _td:
             lambda n: _signed[n], _td) is not None:
         fails.append("verify-exe: identical signed zip refused")
     _swapped = dict(_signed)
-    _swapped["WayOut.exe"] = _pe(0x8664) + b"swapped"
+    _swapped["Berim.exe"] = _pe(0x8664) + b"swapped"
     if _verify.check_signed_identity(
             lambda n: _swapped[n], _td) is None:
         fails.append(
@@ -934,13 +933,13 @@ except ValueError:
 # the internal surface for nothing. A missing or extra
 # grant fails here, not first on the CI runner.
 ivt_expected = {
-    "src/WayOut.App/WayOut.App.csproj": {"WayOut.App.Tests"},
-    "src/WayOut.Engine/WayOut.Engine.csproj": {
-        "WayOut.Core.Tests", "WayOut.Windows.Tests"},
-    "src/WayOut.Windows/WayOut.Windows.csproj": {
-        "WayOut.Windows.Tests"},
-    "src/WayOut.Core/WayOut.Core.csproj": set(),
-    "src/WayOut.Helper/WayOut.Helper.csproj": set(),
+    "src/Berim.App/Berim.App.csproj": {"Berim.App.Tests"},
+    "src/Berim.Engine/Berim.Engine.csproj": {
+        "Berim.Core.Tests", "Berim.Windows.Tests"},
+    "src/Berim.Windows/Berim.Windows.csproj": {
+        "Berim.Windows.Tests"},
+    "src/Berim.Core/Berim.Core.csproj": set(),
+    "src/Berim.Helper/Berim.Helper.csproj": set(),
 }
 for rel, want in sorted(ivt_expected.items()):
     got = set(re.findall(
@@ -960,7 +959,7 @@ if "InternalsVisibleTo(" in all_cs:
 # the palette hash, so a system theme change or an idle
 # window never leaves stale colors or a stale Copied note.
 _main = read(os.path.join(
-    root, "src/WayOut.App/MainWindow.xaml.cs"))
+    root, "src/Berim.App/MainWindow.xaml.cs"))
 if _main.count("ArmTransientTimer();") < 11:
     fails.append(
         "MainWindow: transient setter without timer arm")
@@ -979,11 +978,11 @@ for _token in ("cache.Palette == _app.Palette.GetHashCode()",
 # arm run only while sharing is on, so a disabled guest
 # spends no listener and no watcher wake.
 _settings = read(os.path.join(
-    root, "src/WayOut.App/Settings.cs"))
+    root, "src/Berim.App/Settings.cs"))
 if "public bool LanOn { get; set; } = false;" not in _settings:
     fails.append("Settings: LanOn default is not explicit false")
 _share_xaml = read(os.path.join(
-    root, "src/WayOut.App/MainWindow.xaml"))
+    root, "src/Berim.App/MainWindow.xaml"))
 if not (0 <= _share_xaml.find('x:Name="ShareEnableButton"')
         < _share_xaml.find('x:Name="ShareGuideCard"')):
     fails.append(
@@ -997,13 +996,13 @@ for _token in (
     if _token not in _main:
         fails.append(f"SharePanel: {_token} missing")
 _watcher = read(os.path.join(
-    root, "src/WayOut.App/AppController.Watcher.cs"))
+    root, "src/Berim.App/AppController.Watcher.cs"))
 if "if (_settings.LanOn\n            && (_guestBindCheckPending" \
         not in _watcher:
     fails.append(
         "Watcher: guest bind poll is not gated on LanOn")
 _controller = read(os.path.join(
-    root, "src/WayOut.App/AppController.cs"))
+    root, "src/Berim.App/AppController.cs"))
 if "if (_settings.LanOn) _guestBindCheckPending = true;" \
         not in _controller:
     fails.append(
@@ -1017,7 +1016,7 @@ if "if (_settings.LanOn) _guestBindCheckPending = true;" \
 # state and reduced motion, dialogue floating above About
 # in z-order.
 _donation_xaml = read(os.path.join(
-    root, "src/WayOut.App/MainWindow.xaml"))
+    root, "src/Berim.App/MainWindow.xaml"))
 if not (0 <= _donation_xaml.find('x:Name="AboutExplainCard"')
         < _donation_xaml.find('x:Name="AboutDonationCard"')
         < _donation_xaml.find('x:Name="AboutProjectCard"')):
@@ -1040,7 +1039,7 @@ for _gone in ("AboutDonationButton", "SafeDonationUrl",
     if _gone in _main or _gone in _donation_xaml:
         fails.append(f"Donation: old hidden road {_gone} remains")
 _donations = read(os.path.join(
-    root, "src/WayOut.App/Donations.cs"))
+    root, "src/Berim.App/Donations.cs"))
 for _entry in (
         '"USDT", "TRC20",\n'
         '                "TM1af8sE86r61wqwpuicD46EK622FWDnut"',
@@ -1085,7 +1084,7 @@ if not (0 <= _main.find("Berim is free and independent, made")
 # close, and the donation flow washes behind the words only
 # while the announcement is on screen.
 _announcements = read(os.path.join(
-    root, "src/WayOut.App/Announcements.cs"))
+    root, "src/Berim.App/Announcements.cs"))
 for _token in ('"dismiss_delay_seconds", "dismissDelaySeconds"',
                "MaxDismissDelaySeconds = 60",
                "DismissRemainingSeconds",
@@ -1122,12 +1121,12 @@ for _token in ('L10n.T("Support")', 'L10n.T("Not now")',
                "SyncPowerBlock", "_supportFlowOpen"):
     if _token not in _main:
         fails.append(f"Announcement dialogue: {_token} missing")
-_app = read(os.path.join(root, "src/WayOut.App/App.xaml.cs"))
+_app = read(os.path.join(root, "src/Berim.App/App.xaml.cs"))
 for _token in ("ShowLaunchAnnouncementOr",
                "Controller.LaunchAnnouncement()"):
     if _token not in _app:
         fails.append(f"Launch order: {_token} missing")
-_state = read(os.path.join(root, "src/WayOut.App/AppState.cs"))
+_state = read(os.path.join(root, "src/Berim.App/AppState.cs"))
 if "PowerBlocked" not in _state:
     fails.append("AppIntents: power block gate missing")
 

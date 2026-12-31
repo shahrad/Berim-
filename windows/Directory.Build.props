@@ -1,5 +1,5 @@
 <Project>
-  <!-- The WayOut repository uses SHA-256 object IDs, and
+  <!-- The Berim repository uses SHA-256 object IDs, and
        Microsoft.Build.Tasks.Git cannot read such a repo:
        its LocateRepository task dies on the objectformat
        extension and takes every Windows build with it

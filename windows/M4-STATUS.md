@@ -1,6 +1,6 @@
 # M4 status, 2026-12-20
 
-Interface complete written under windows/ in the WayOut repo.
+Interface complete written under windows/ in the Berim repo.
 Same repo, same release decision stands. Subscription list only,
 no Psiphon.
 

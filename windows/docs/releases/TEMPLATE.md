@@ -9,7 +9,7 @@ first-run step, identity preserved across update.
 
 ## English
 
-WayOut <version>
+Berim <version>
 
 - Biggest fact first.
 - Windows: installer and portable zip for win-x64, portable zip
@@ -20,7 +20,7 @@ WayOut <version>
 
 ## پارسی
 
-WayOut <version>
+Berim <version>
 
 - مهم‌ترین نکته اول.
 - ویندوز: نصب‌کننده و نسخهٔ قابل حمل win-x64 و نسخهٔ قابل حمل

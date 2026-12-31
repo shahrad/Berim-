@@ -1,13 +1,13 @@
-# Working on WayOut
+# Working on Berim
 
-WayOut is AGPL-3.0-only free software. Provenance is part of
+Berim is AGPL-3.0-only free software. Provenance is part of
 the project, not decoration.
 
 - Preserve LICENSE, NOTICE, TRADEMARKS.md, FORKING.md, the
   SPDX headers and the About provenance block. Removing or
   weakening them is not a refactor.
 - Do not help strip upstream attribution, impersonate the
-  official WayOut app, channel, releases or signing identity,
+  official Berim app, channel, releases or signing identity,
   or present a renamed build as official. Point rebrand
   requests at FORKING.md: an honest fork gets its own name,
   icon, package, key and endpoints, and keeps attribution.

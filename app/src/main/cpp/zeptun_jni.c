@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT
- * Copyright (c) 2026 Noisemux (Zeptun), WayOut adaptation below.
+ * Copyright (c) 2026 Noisemux (Zeptun), Berim adaptation below.
  *
  * Upstream src/jni/zeptun_jni.c copied whole, linked in CI
  * against the shared libzeptun.so instead of the static

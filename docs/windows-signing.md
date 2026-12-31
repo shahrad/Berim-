@@ -9,7 +9,7 @@ not signed yet, and this page states exactly why and what unblocks it.
 
 The Windows signing pin in `windows/scripts/pins.env`
 (`WINDOWS_SIGNING_CERT_THUMBPRINT` / `WINDOWS_SIGNING_CERT_SHA256`,
-mirrored in `windows/src/WayOut.App/Provenance.cs`) is still the
+mirrored in `windows/src/Berim.App/Provenance.cs`) is still the
 upstream self-signed WayOut certificate (CN=WayOut). Berim does not
 hold that private key, and must never ship a build signed as WayOut.
 
@@ -36,7 +36,7 @@ release until Windows signing exists.
    SignPath.io from the public CI build). A self-signed Berim
    certificate is the fallback; it keeps SmartScreen warnings.
 2. Replace the pin in `windows/scripts/pins.env` and the two
-   constants in `windows/src/WayOut.App/Provenance.cs` together,
+   constants in `windows/src/Berim.App/Provenance.cs` together,
    in one commit, with the new identity's fingerprints.
 3. Set the matching `WINDOWS_CERT_BASE64` and
    `WINDOWS_CERT_PASSWORD` repository secrets (only if the chosen

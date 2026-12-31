@@ -1,7 +1,7 @@
 # M2 status, 2026-12-20
 
 System proxy and terminal proxy written under windows/ in the
-WayOut repo (src/WayOut.Windows plus tests/WayOut.Windows.Tests).
+Berim repo (src/Berim.Windows plus tests/Berim.Windows.Tests).
 Same repo, same release decision stands: one version release
 carries Android and Windows assets together. Subscription list
 only, no Psiphon.

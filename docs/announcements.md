@@ -68,7 +68,7 @@ new paragraph.
     {
       "id": "2026-12-21-formatting-example",
       "title_en": "Formatting example",
-      "body_en": "## Thank you\n\nWayOut is **free** and *open source*.\n\n- **Share it** with someone who needs it.\n- Keep `min_successful_connections` in mind when you write the file.\n\n1. Read the note.\n2. Tap Got it.\n\nMore at https://example.com, or use the button below."
+      "body_en": "## Thank you\n\nBerim is **free** and *open source*.\n\n- **Share it** with someone who needs it.\n- Keep `min_successful_connections` in mind when you write the file.\n\n1. Read the note.\n2. Tap Got it.\n\nMore at https://example.com, or use the button below."
     }
   ]
 }
@@ -125,10 +125,10 @@ it stands out, and check every character before pushing.
   "announcements": [
     {
       "id": "donation-note-example",
-      "title_en": "WayOut needs your support",
-      "title_fa": "حمایت شما به ادامهٔ WayOut کمک می‌کند",
-      "body_en": "## Thank you\n\nWayOut is **free**, and it stays free for everyone. If it helps you, your support keeps development and maintenance going.\n\n- **Share WayOut** with someone who needs it.\n- **Donate** if you can, with the button below.\n- **Report problems** and send feature requests in the Telegram channel.\n\n*Thank you for standing with WayOut.*",
-      "body_fa": "## ممنونم\n\nWayOut **رایگان** است و برای همه رایگان می‌ماند. اگر این برنامه برایتان مفید بوده، حمایت شما کمک می‌کند توسعه و نگهداری آن ادامه پیدا کند.\n\n- **به اشتراک بگذارید:** WayOut را به کسی معرفی کنید که به آن نیاز دارد.\n- **حمایت مالی کنید:** اگر می‌توانید، با دکمهٔ زیر به صفحهٔ حمایت بروید.\n- **گزارش بدهید:** مشکل‌ها و پیشنهادها را در کانال تلگرام بفرستید.\n\n*از همراهی‌تان ممنونم.*",
+      "title_en": "Berim needs your support",
+      "title_fa": "حمایت شما به ادامهٔ Berim کمک می‌کند",
+      "body_en": "## Thank you\n\nBerim is **free**, and it stays free for everyone. If it helps you, your support keeps development and maintenance going.\n\n- **Share Berim** with someone who needs it.\n- **Donate** if you can, with the button below.\n- **Report problems** and send feature requests in the Telegram channel.\n\n*Thank you for standing with Berim.*",
+      "body_fa": "## ممنونم\n\nBerim **رایگان** است و برای همه رایگان می‌ماند. اگر این برنامه برایتان مفید بوده، حمایت شما کمک می‌کند توسعه و نگهداری آن ادامه پیدا کند.\n\n- **به اشتراک بگذارید:** Berim را به کسی معرفی کنید که به آن نیاز دارد.\n- **حمایت مالی کنید:** اگر می‌توانید، با دکمهٔ زیر به صفحهٔ حمایت بروید.\n- **گزارش بدهید:** مشکل‌ها و پیشنهادها را در کانال تلگرام بفرستید.\n\n*از همراهی‌تان ممنونم.*",
       "link_label_en": "Donate",
       "link_label_fa": "حمایت مالی"
     }

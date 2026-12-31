@@ -11,7 +11,7 @@
          CHANGE_NETWORK_STATE is what requesting that
          underlying network by capability requires, so the
          VPN never pins itself as its own upstream
-         (WayOutVpnService network callback). -->
+         (BerimVpnService network callback). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
@@ -28,7 +28,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Battery exemption request only: the settings entry sends
          the user to the system dialog that sets no restriction,
-         so vendor battery managers stop freezing WayOut with the
+         so vendor battery managers stop freezing Berim with the
          screen off. Hiddify and sing-box declare the same. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- LAN sharing only: while the local proxy serves other
@@ -37,7 +37,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Two roads only: the split tunneling app picker lists
          installed apps so the user can choose which ones use
-         WayOut, and the Connections page resolves a connection
+         Berim, and the Connections page resolves a connection
          owner UID to its package name, label and icon so rows
          and per-app totals can name the app. Nothing else reads
          the package list, and neither road logs or sends it. -->
@@ -51,12 +51,12 @@
     <!-- GPS spoofing only: ACCESS_MOCK_LOCATION is a
          signature level permission a third party app is
          never granted and never requests at runtime.
-         Declaring it is what lists WayOut in the Developer
+         Declaring it is what lists Berim in the Developer
          options mock location app picker; the actual
          authorization is the android:mock_location app-op
          the system sets for the one package the user picks
          there. No fine or coarse location permission: mock
-         injection needs none and WayOut never reads the
+         injection needs none and Berim never reads the
          real GPS position. -->
     <uses-permission
         android:name="android.permission.ACCESS_MOCK_LOCATION"
@@ -73,10 +73,11 @@
          executes it from nativeLibraryDir. supportsRtl for
          the Persian interface. -->
     <application
+        android:name=".BerimApplication"
         android:label="Berim"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@style/Theme.WayOut"
+        android:theme="@style/Theme.Berim"
         android:allowBackup="false"
         android:supportsRtl="true"
         android:resizeableActivity="true"
@@ -84,7 +85,7 @@
         android:usesCleartextTraffic="false">
         <!-- No android:localeConfig: it needs a
              res/xml/locales_config.xml resource beside it,
-             and on its own it would offer WayOut in the
+             and on its own it would offer Berim in the
              system per-app language picker while the in-app
              choice in preferences still decides, so the
              system pick would silently do nothing after
@@ -109,13 +110,13 @@
             </intent-filter>
             <!-- Quick Settings tile long-press: Android opens
                  App info by default; this founded override
-                 sends the long-press to WayOut's main window
+                 sends the long-press to Berim's main window
                  instead. Tile tap road is untouched. -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
         </activity>
-        <!-- QR scanner: not exported, only WayOut opens it,
+        <!-- QR scanner: not exported, only Berim opens it,
              and the camera permission above is asked at
              runtime inside it. -->
         <activity
@@ -129,7 +130,7 @@
              is the Android 14 declaration for a VPN session
              that must outlive the activity. -->
         <service
-            android:name=".WayOutVpnService"
+            android:name=".BerimVpnService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
@@ -145,7 +146,7 @@
              only the system can. ACTIVE_TILE keeps its state
              current with the connection. -->
         <service
-            android:name=".WayOutTileService"
+            android:name=".BerimTileService"
             android:exported="true"
             android:icon="@drawable/ic_stat_power"
             android:label="Berim"

@@ -1,6 +1,6 @@
 # M5 status, 2026-12-20
 
-Packaging and release road written under windows/ in the WayOut
+Packaging and release road written under windows/ in the Berim
 repo. Same repo, same release ruling binding: one version release
 carries Android APKs and Windows assets together, bot-authored.
 Subscription list only, no Psiphon.

@@ -1,4 +1,4 @@
-# Package WayOut Windows, plan sections 8 and 9. One script CI and
+# Package Berim Windows, plan sections 8 and 9. One script CI and
 # a human run alike: fetch pinned cores, list seed and geo seed,
 # decode fonts,
 # publish self-contained per arch the PattN way (user ruling
@@ -16,7 +16,7 @@
 # Staging is cleaned first for the same reason. portable.txt goes
 # only into the zip staging; the installer staging is a separate
 # copy without it, so an installed copy keeps state in
-# %LOCALAPPDATA%\WayOut and never beside the exe.
+# %LOCALAPPDATA%\Berim and never beside the exe.
 param(
   [Parameter(Mandatory = $true)][string]$Version,
   [switch]$Release
@@ -115,7 +115,7 @@ function Get-InnoSignToolCommand {
   # The thumbprint is public and safe to echo.
   return '$q' + $signtool.FullName + '$q sign /sha1 ' + $pin +
     ' /s My /fd SHA256 /tr http://timestamp.digicert.com' +
-    ' /td SHA256 /d $qWayOut$q $f'
+    ' /td SHA256 /d $qBerim$q $f'
 }
 
 # Native arguments are printed on failure: secrets must
@@ -163,7 +163,7 @@ $numeric = ($Version -replace '^v', '' -replace '-.*$', '')
 # Build commit stamp, Android BUILD_COMMIT road: About shows
 # version (commit12). InformationalVersion carries it after +,
 # CurrentVersion strips it, so update comparison never sees it.
-$buildCommit = $env:WAYOUT_BUILD_COMMIT
+$buildCommit = $env:BERIM_BUILD_COMMIT
 if (-not $buildCommit) { $buildCommit = $env:GITHUB_SHA }
 if (-not $buildCommit) {
   $buildCommit = (git -C $root rev-parse HEAD 2>$null)
@@ -219,7 +219,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
   # real device, plus a verify-exe gate that proves R2R images
   # actually landed. Guessing a startup win is not a measurement.
   Invoke-Native dotnet @(
-    "publish", "src/WayOut.Helper/WayOut.Helper.csproj", "-c", "Release",
+    "publish", "src/Berim.Helper/Berim.Helper.csproj", "-c", "Release",
     "-r", $arch, "--self-contained", "true",
     "-p:PublishSingleFile=false", "-p:PublishTrimmed=false",
     "-p:PublishReadyToRun=false",
@@ -228,7 +228,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     "-p:SatelliteResourceLanguages=en",
     "-p:InformationalVersion=$informational", "-o", $out)
   Invoke-Native dotnet @(
-    "publish", "src/WayOut.App/WayOut.App.csproj", "-c", "Release",
+    "publish", "src/Berim.App/Berim.App.csproj", "-c", "Release",
     "-r", $arch, "--self-contained", "true",
     "-p:PublishSingleFile=false", "-p:PublishTrimmed=false",
     "-p:PublishReadyToRun=false",
@@ -236,21 +236,21 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     "-p:Version=$numeric", "-p:FileVersion=$numeric.0",
     "-p:SatelliteResourceLanguages=en",
     "-p:InformationalVersion=$informational", "-o", $out)
-  if (-not (Test-Path "$out/WayOut.exe")) {
-    throw "publish produced no WayOut.exe for $arch (AssemblyName drift?)"
+  if (-not (Test-Path "$out/Berim.exe")) {
+    throw "publish produced no Berim.exe for $arch (AssemblyName drift?)"
   }
-  if (-not (Test-Path "$out/WayOut.Helper.exe")) {
-    throw "publish produced no WayOut.Helper.exe for $arch"
+  if (-not (Test-Path "$out/Berim.Helper.exe")) {
+    throw "publish produced no Berim.Helper.exe for $arch"
   }
   # The shared runtime must actually be in the folder: a silent
   # framework-dependent fallback would strand users at a runtime
   # download prompt, the exact road the ruling rejected.
   foreach ($runtimeFile in @("coreclr.dll", "hostfxr.dll",
       "hostpolicy.dll", "System.Private.CoreLib.dll",
-      "PresentationFramework.dll", "WayOut.dll",
-      "WayOut.Helper.dll", "WayOut.runtimeconfig.json",
-      "WayOut.Helper.runtimeconfig.json", "WayOut.deps.json",
-      "WayOut.Helper.deps.json")) {
+      "PresentationFramework.dll", "Berim.dll",
+      "Berim.Helper.dll", "Berim.runtimeconfig.json",
+      "Berim.Helper.runtimeconfig.json", "Berim.deps.json",
+      "Berim.Helper.deps.json")) {
     if (-not (Test-Path "$out/$runtimeFile")) {
       throw "self-contained publish missing $runtimeFile for $arch"
     }
@@ -281,7 +281,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
   # cut from these pinned files rides beside the exe below.
   # Symbols never ship.
   # Aether pluggable transports are Psiphon and Tor cores:
-  # WayOut runs MASQUE only and rejects both roads in code, so
+  # Berim runs MASQUE only and rejects both roads in code, so
   # 41 MB of rejected transports never ship. The batch and
   # no-window launchers are upstream conveniences, not ours.
   Remove-Item "$out/bin/aether/pt" -Recurse -Force -ErrorAction SilentlyContinue
@@ -323,7 +323,7 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     }
     Copy-Item $noticePath "$out/$notice" -Force
   }
-  if ($Release) { Invoke-Sign -Path "$out/WayOut.exe", "$out/WayOut.Helper.exe", "$out/WayOut.dll", "$out/WayOut.Helper.dll", "$out/WayOut.Core.dll", "$out/WayOut.Engine.dll", "$out/WayOut.Windows.dll" }
+  if ($Release) { Invoke-Sign -Path "$out/Berim.exe", "$out/Berim.Helper.exe", "$out/Berim.dll", "$out/Berim.Helper.dll", "$out/Berim.Core.dll", "$out/Berim.Engine.dll", "$out/Berim.Windows.dll" }
   # Portable: marker switches state to .\data beside the exe. It
   # is written after signing and only into this zip staging.
   "portable" | Out-File "$out/portable.txt" -Encoding ascii
@@ -345,14 +345,14 @@ foreach ($arch in @("win-x64", "win-arm64")) {
 # portable.txt. State and identity live outside the install
 # folder, so upgrades preserve them by construction. The user
 # downloads only their arch, setup and zip alike.
-# CI probes the real ISCC and passes it in WAYOUT_ISCC; the
+# CI probes the real ISCC and passes it in BERIM_ISCC; the
 # first ISCC.exe on PATH can be a shim the probe exists to avoid.
 # The Inno pin lives in scripts/pins.env (INNO_SETUP_VERSION):
 # the exact version CI installs when Inno is absent, and the
 # floor a probed compiler must meet, because the runner image
 # preinstalls a newer Inno that choco refuses to downgrade.
 # CI passes the version its probe resolved in
-# WAYOUT_ISCC_VERSION (the ISCC FileVersion can be blank, run
+# BERIM_ISCC_VERSION (the ISCC FileVersion can be blank, run
 # 221, so this script never re-probes it); a probed version
 # below the pin refuses here too, so the pass-through cannot
 # silently build the installer with an older compiler. A human
@@ -366,28 +366,28 @@ foreach ($line in Get-Content "scripts/pins.env") {
 if (-not $innoPin) {
   throw "INNO_SETUP_VERSION pin missing or unparseable in scripts/pins.env"
 }
-$isccPath = $env:WAYOUT_ISCC
+$isccPath = $env:BERIM_ISCC
 # A probed compiler path that no longer stands must fail,
 # never fall back to whatever ISCC.exe PATH offers first
 # (the shim the probe exists to avoid) while the probed
-# version claim in WAYOUT_ISCC_VERSION still rides along.
+# version claim in BERIM_ISCC_VERSION still rides along.
 # A version claim without the probed path is the same
 # unproven compiler wearing a proven version.
 if ($isccPath -and -not (Test-Path $isccPath -PathType Leaf)) {
-  throw "WAYOUT_ISCC '$isccPath' does not stand; refusing to fall back to a PATH ISCC.exe."
+  throw "BERIM_ISCC '$isccPath' does not stand; refusing to fall back to a PATH ISCC.exe."
 }
-if ($env:WAYOUT_ISCC_VERSION -and -not $isccPath) {
-  throw "WAYOUT_ISCC_VERSION stands without WAYOUT_ISCC; refusing to trust a version claim for an unprobed compiler."
+if ($env:BERIM_ISCC_VERSION -and -not $isccPath) {
+  throw "BERIM_ISCC_VERSION stands without BERIM_ISCC; refusing to trust a version claim for an unprobed compiler."
 }
 if (-not $isccPath) {
   $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
   if ($iscc) { $isccPath = $iscc.Source }
 }
 if (-not $isccPath) { throw "Inno Setup ISCC.exe not found. Install innosetup $innoPin or newer first." }
-if ($env:WAYOUT_ISCC_VERSION) {
+if ($env:BERIM_ISCC_VERSION) {
   $isccVersion = $null
-  if (-not [version]::TryParse($env:WAYOUT_ISCC_VERSION, [ref]$isccVersion)) {
-    throw "WAYOUT_ISCC_VERSION '$env:WAYOUT_ISCC_VERSION' is not a version; refusing to build the installer with an unproven compiler."
+  if (-not [version]::TryParse($env:BERIM_ISCC_VERSION, [ref]$isccVersion)) {
+    throw "BERIM_ISCC_VERSION '$env:BERIM_ISCC_VERSION' is not a version; refusing to build the installer with an unproven compiler."
   }
   if ($isccVersion -lt [version]$innoPin) {
     throw "ISCC $isccVersion is below the pinned Inno floor $innoPin (scripts/pins.env); refusing to build the installer with it."
@@ -430,9 +430,9 @@ foreach ($arch in @("win-x64", "win-arm64")) {
     New-Item -ItemType Directory -Force $signedUninstallerDir | Out-Null
     $isccArgs += "/DSignUninstaller=1"
     $isccArgs += "/DSignedUninstallerDir=$signedUninstallerDir"
-    $isccArgs += "/Swayoutsign=$(Get-InnoSignToolCommand)"
+    $isccArgs += "/Sberimsign=$(Get-InnoSignToolCommand)"
   }
-  $isccArgs += "packaging/WayOut.iss"
+  $isccArgs += "packaging/Berim.iss"
   $isccSession = $null
   try {
     if ($Release) { $isccSession = Invoke-SignImport }
@@ -476,10 +476,10 @@ if ($Release) {
   foreach ($arch in @("win-x64", "win-arm64")) {
     $stage = Join-Path $dist "installer-$arch"
     Invoke-VerifySigned -Path `
-      "$stage/WayOut.exe", "$stage/WayOut.Helper.exe", `
-      "$stage/WayOut.dll", "$stage/WayOut.Helper.dll", `
-      "$stage/WayOut.Core.dll", "$stage/WayOut.Engine.dll", `
-      "$stage/WayOut.Windows.dll", `
+      "$stage/Berim.exe", "$stage/Berim.Helper.exe", `
+      "$stage/Berim.dll", "$stage/Berim.Helper.dll", `
+      "$stage/Berim.Core.dll", "$stage/Berim.Engine.dll", `
+      "$stage/Berim.Windows.dll", `
       (Join-Path $dist "Berim-$Version-$arch-setup.exe")
     Invoke-Native $script:python @(
       "scripts/verify-exe.py",

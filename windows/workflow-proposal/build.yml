@@ -1,4 +1,4 @@
-name: Build WayOut
+name: Build Berim
 
 # Release coordinator only (user ruling 2026-12-21):
 # ordinary pushes build Android and Windows separately
@@ -32,7 +32,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wayout-release-coordinator
+  group: berim-release-coordinator
   cancel-in-progress: false
 
 jobs:
@@ -178,7 +178,7 @@ jobs:
       - name: Download release APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: wayout-release
+          name: berim-release
           path: dist-in
 
       # Same release ruling: Windows assets ride the same version
@@ -187,7 +187,7 @@ jobs:
         if: needs.mode.outputs.platforms == 'both'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: wayout-windows
+          name: berim-windows
           path: dist-win
 
       # The release is created here, with the built-in
@@ -239,10 +239,10 @@ jobs:
           # of being skipped with a warning.
           if [ "$PLATFORMS" = "both" ]; then
           expected_sums="$(printf '%s\n' \
-            "WayOut-${RELEASE_VERSION}-win-arm64-setup.exe" \
-            "WayOut-${RELEASE_VERSION}-win-arm64.zip" \
-            "WayOut-${RELEASE_VERSION}-win-x64-setup.exe" \
-            "WayOut-${RELEASE_VERSION}-win-x64.zip")"
+            "Berim-${RELEASE_VERSION}-win-arm64-setup.exe" \
+            "Berim-${RELEASE_VERSION}-win-arm64.zip" \
+            "Berim-${RELEASE_VERSION}-win-x64-setup.exe" \
+            "Berim-${RELEASE_VERSION}-win-x64.zip")"
           actual_sums="$(cut -c67- dist-win/SHA256SUMS.txt | LC_ALL=C sort)"
           if [ "$actual_sums" != "$expected_sums" ]; then
             echo "::error::Windows SHA256SUMS.txt does not name exactly the four expected assets for ${RELEASE_VERSION}."
@@ -250,27 +250,27 @@ jobs:
           fi
           (cd dist-win && sha256sum --strict -c SHA256SUMS.txt)
           fi
-          cp dist-in/app-arm64-v8a-release.apk "dist/WayOut-${RELEASE_VERSION}-arm64-v8a.apk"
-          cp dist-in/app-armeabi-v7a-release.apk "dist/WayOut-${RELEASE_VERSION}-armeabi-v7a.apk"
+          cp dist-in/app-arm64-v8a-release.apk "dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
+          cp dist-in/app-armeabi-v7a-release.apk "dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
           if [ "$PLATFORMS" = "both" ]; then
-            cp dist-win/WayOut-${RELEASE_VERSION}-win-x64.zip dist/
-            cp dist-win/WayOut-${RELEASE_VERSION}-win-arm64.zip dist/
-            cp dist-win/WayOut-${RELEASE_VERSION}-win-x64-setup.exe dist/
-            cp dist-win/WayOut-${RELEASE_VERSION}-win-arm64-setup.exe dist/
+            cp dist-win/Berim-${RELEASE_VERSION}-win-x64.zip dist/
+            cp dist-win/Berim-${RELEASE_VERSION}-win-arm64.zip dist/
+            cp dist-win/Berim-${RELEASE_VERSION}-win-x64-setup.exe dist/
+            cp dist-win/Berim-${RELEASE_VERSION}-win-arm64-setup.exe dist/
           fi
           # Release sums cover every asset in this release,
           # APKs included, as the README promises.
-          (cd dist && sha256sum WayOut-${RELEASE_VERSION}-* | sort -k2) > dist/SHA256SUMS.txt
-          APK_ARM64="dist/WayOut-${RELEASE_VERSION}-arm64-v8a.apk"
-          APK_ARMV7="dist/WayOut-${RELEASE_VERSION}-armeabi-v7a.apk"
+          (cd dist && sha256sum Berim-${RELEASE_VERSION}-* | sort -k2) > dist/SHA256SUMS.txt
+          APK_ARM64="dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
+          APK_ARMV7="dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
           SUMS="dist/SHA256SUMS.txt"
           ASSETS=("$APK_ARM64" "$APK_ARMV7")
           if [ "$PLATFORMS" = "both" ]; then
             ASSETS+=(
-              "dist/WayOut-${RELEASE_VERSION}-win-x64.zip"
-              "dist/WayOut-${RELEASE_VERSION}-win-arm64.zip"
-              "dist/WayOut-${RELEASE_VERSION}-win-x64-setup.exe"
-              "dist/WayOut-${RELEASE_VERSION}-win-arm64-setup.exe"
+              "dist/Berim-${RELEASE_VERSION}-win-x64.zip"
+              "dist/Berim-${RELEASE_VERSION}-win-arm64.zip"
+              "dist/Berim-${RELEASE_VERSION}-win-x64-setup.exe"
+              "dist/Berim-${RELEASE_VERSION}-win-arm64-setup.exe"
             )
           fi
           ASSETS+=("$SUMS")
@@ -285,9 +285,9 @@ jobs:
             echo "Bot-created release already exists, refreshing asset and notes."
             gh release upload "${RELEASE_VERSION}" "${ASSETS[@]}" --clobber
             if [ -n "$PRE" ]; then
-              gh release edit "${RELEASE_VERSION}" --title "WayOut ${RELEASE_VERSION}" --notes-file "$NOTES" --prerelease
+              gh release edit "${RELEASE_VERSION}" --title "Berim ${RELEASE_VERSION}" --notes-file "$NOTES" --prerelease
             else
-              gh release edit "${RELEASE_VERSION}" --title "WayOut ${RELEASE_VERSION}" --notes-file "$NOTES" --prerelease=false
+              gh release edit "${RELEASE_VERSION}" --title "Berim ${RELEASE_VERSION}" --notes-file "$NOTES" --prerelease=false
             fi
           else
             TARGET=""
@@ -299,7 +299,7 @@ jobs:
               TARGET="--target ${GITHUB_SHA}"
             fi
             gh release create "${RELEASE_VERSION}" \
-              --title "WayOut ${RELEASE_VERSION}" \
+              --title "Berim ${RELEASE_VERSION}" \
               --notes-file "$NOTES" \
               $PRE \
               $TARGET \

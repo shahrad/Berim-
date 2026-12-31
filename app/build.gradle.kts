@@ -60,13 +60,13 @@ fun writeIfChanged(target: File, bytes: ByteArray) {
 val baseVersionCode = 50
 
 android {
-    namespace = "app.wayout"
+    namespace = "app.berim"
     compileSdk = 35
 
     defaultConfig {
-        // Berim fork package. The namespace stays app.wayout:
-        // it is only the code/R namespace, and renaming it
-        // would churn every file for no user-visible gain.
+        // Berim package: applicationId is the install identity
+        // upgrades key on; namespace app.berim is the code/R
+        // namespace.
         applicationId = "ir.azadnet.app"
         // Android 10 floor (API 29), as in 0.3.2/0.3.3: the bundled
         // cores are the pinned upstream release artifacts
@@ -135,7 +135,7 @@ android {
         buildConfigField(
             "String", "BUILD_COMMIT",
             quoted(
-                System.getenv("WAYOUT_BUILD_COMMIT")?.takeIf { it.isNotBlank() }
+                System.getenv("BERIM_BUILD_COMMIT")?.takeIf { it.isNotBlank() }
                     ?: System.getenv("GITHUB_SHA")?.takeIf { it.isNotBlank() }
                     ?: "local",
             ),
@@ -507,7 +507,7 @@ dependencies {
     implementation("androidx.core:core:1.13.1")
     // QR scanner, PattNG's set (libs.versions.toml: camerax 1.6.2,
     // zxing core 3.5.4). PattNG takes camera-compose for its Compose
-    // viewfinder; WayOut is Views, so camera-view's PreviewView takes
+    // viewfinder; Berim is Views, so camera-view's PreviewView takes
     // that seat. Named adaptation: camerax 1.6.2 requires compileSdk
     // 36 and AGP 8.9.1, while this project and its CI are pinned to
     // compileSdk 35, AGP 8.7.3 and Gradle 8.9, so the same camera set

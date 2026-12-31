@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 the WayOut project
-# Fetch the pinned native cores WayOut bundles, verified by sha256,
+# Fetch the pinned native cores Berim bundles, verified by sha256,
 # plus the built-in seed list. Used by CI and by humans building
 # from a fresh clone: the pins live in scripts/pins.env, this
 # script only knows the road each artifact takes into the tree.

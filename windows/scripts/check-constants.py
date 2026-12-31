@@ -7,7 +7,7 @@
 import json, os, re, sys
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-android = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/workspace/wayout-app/project')
+android = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/workspace/berim-app/project')
 c = json.load(open(os.path.join(root, 'brain-constants.json'), encoding='utf-8'))
 fails = []
 
@@ -41,8 +41,8 @@ def kt_const(text, name):
     m = re.search(rf'\b{name}\s*=\s*([0-9][0-9_]*)\s*L?\b', text)
     return int(m.group(1).replace('_', '')) if m else None
 
-eng = os.path.join(android, 'app/src/main/java/app/wayout/engine')
-proxy = os.path.join(android, 'app/src/main/java/app/wayout/proxy')
+eng = os.path.join(android, 'app/src/main/java/app/berim/engine')
+proxy = os.path.join(android, 'app/src/main/java/app/berim/proxy')
 sup = read(os.path.join(eng, 'AetherSupervisor.kt'))
 ghost = read(os.path.join(eng, 'GhostEntryGuard.kt'))
 dead = read(os.path.join(eng, 'DeadMemoryGuard.kt'))
@@ -53,9 +53,9 @@ speed = read(os.path.join(eng, 'SpeedTest.kt'))
 living = read(os.path.join(eng, 'LivingLog.kt'))
 countries = read(os.path.join(proxy, 'Countries.kt'))
 listseed = read(os.path.join(proxy, 'ListSeed.kt'))
-brain = read(os.path.join(root, 'src/WayOut.Core/BrainConstants.cs'))
-enginecs = read(os.path.join(root, 'src/WayOut.Engine/EngineConstants.cs'))
-fpcs = read(os.path.join(root, 'src/WayOut.Engine/AetherFingerprints.cs'))
+brain = read(os.path.join(root, 'src/Berim.Core/BrainConstants.cs'))
+enginecs = read(os.path.join(root, 'src/Berim.Engine/EngineConstants.cs'))
+fpcs = read(os.path.join(root, 'src/Berim.Engine/AetherFingerprints.cs'))
 
 # SNI order and entry shape.
 m = re.search(r'private val SNIS = listOf\((.*?)\)', sup, re.S)
@@ -79,10 +79,10 @@ for label, needle in [
 # Ghost recovery batch 2026-12-24: selected dial silence bound is
 # one number on both platforms, 10 seconds.
 check("android selected dial TLS ms", kt_const(sup, 'SELECTED_DIAL_TLS_MS'), 10000)
-chaincs = read(os.path.join(root, 'src/WayOut.Engine/ChainSupervisor.cs'))
+chaincs = read(os.path.join(root, 'src/Berim.Engine/ChainSupervisor.cs'))
 if 'TimeSpan.FromSeconds(10)' not in chaincs:
     fails.append("windows selected dial TLS timeout 10s not found")
-argscs = read(os.path.join(root, 'src/WayOut.Engine/AetherArguments.cs'))
+argscs = read(os.path.join(root, 'src/Berim.Engine/AetherArguments.cs'))
 for needle in ['"--no-quick-reconnect"', '"--scan", attempt.ScanRoad',
                '? "verified" : "balanced"', '"--quick-reconnect"']:
     if needle not in argscs:

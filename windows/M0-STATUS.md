@@ -17,7 +17,7 @@ so arm64 is a device-proof question, not a dead end. Xray pin filled
 version as Android), hash from downloaded bytes cross-checked against
 the release .dgst; the zip carries xray.exe, wintun.dll and geo data.
 Decision 2026-12-20: same repo, same release. Windows lands inside
-justVisiting992/WayOut under windows/, no new repo, and every version
+shahrad/Berim- under windows/, no new repo, and every version
 release carries Android APKs and Windows assets together. The two
 Vazirmatn TTFs ride the founded Android road: base64 chunks already in
 app/font/, decoded at build time by scripts/decode-fonts.py with SHA-256

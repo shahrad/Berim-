@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a WayOut Windows portable zip or installer staging.
+"""Verify a Berim Windows portable zip or installer staging.
 
 Mirrors Android verify-apk (plan section 8): seed present and
 parseable past the 1000 floor, every core present under the exact
@@ -506,7 +506,7 @@ def check_version(data: bytes, label: str, version: str,
         # field this script can read without reimplementing
         # the Inno format per compiler version. What the PE
         # does carry is VersionInfoOriginalFileName, stamped
-        # in WayOut.iss from the same Arch define that picks
+        # in Berim.iss from the same Arch define that picks
         # ArchitecturesAllowed and MinWinVersion, and the
         # static gate pins that mapping in the .iss. Exact
         # match here, arch included, so an x64 setup cannot
@@ -532,7 +532,7 @@ def check_version(data: bytes, label: str, version: str,
 def designed_ico():
     path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..",
-        "src", "WayOut.App", "Assets", "Berim.ico")
+        "src", "Berim.App", "Assets", "Berim.ico")
     with open(path, "rb") as f:
         return ico_payloads(f.read())
 
@@ -566,9 +566,9 @@ def check_manifest(data: bytes, label: str):
 
 
 FIRST_PARTY_SIGNED = (
-    "WayOut.exe", "WayOut.Helper.exe", "WayOut.dll",
-    "WayOut.Helper.dll", "WayOut.Core.dll",
-    "WayOut.Engine.dll", "WayOut.Windows.dll")
+    "Berim.exe", "Berim.Helper.exe", "Berim.dll",
+    "Berim.Helper.dll", "Berim.Core.dll",
+    "Berim.Engine.dll", "Berim.Windows.dll")
 
 
 def pe_signed(data: bytes) -> bool:
@@ -670,8 +670,8 @@ def check_deps(names, read, arch):
     arch truth."""
     import json
     folded = {name.lower(): name for name in names}
-    for deps_name in ("WayOut.deps.json",
-                      "WayOut.Helper.deps.json"):
+    for deps_name in ("Berim.deps.json",
+                      "Berim.Helper.deps.json"):
         try:
             deps = json.loads(read(deps_name))
         except ValueError as ex:
@@ -739,7 +739,7 @@ def check_deps(names, read, arch):
 # Payload gate: bin/ had a strict allowlist while the rest
 # of the package accepted any extra exe or dll a stray
 # publish output or a planted file dropped beside
-# WayOut.exe, where the loader searches first, or under a
+# Berim.exe, where the loader searches first, or under a
 # subfolder such as plugins/ or runtimes/<foreign-arch>/,
 # where no gate looked at all. Every executable, library
 # or script payload anywhere in the package must now be
@@ -773,8 +773,8 @@ def check_root_binaries(names, read, installed=False,
     accounted = {name.lower() for name in FIRST_PARTY_SIGNED}
     accounted.update(ROOT_HOST_BINARIES)
     accounted.update(BIN_ALLOWED)
-    for deps_name in ("WayOut.deps.json",
-                      "WayOut.Helper.deps.json"):
+    for deps_name in ("Berim.deps.json",
+                      "Berim.Helper.deps.json"):
         try:
             deps = json.loads(read(deps_name))
         except (ValueError, KeyError) as ex:
@@ -863,22 +863,22 @@ def check(names, read, arch, portable, version, signed=False,
     # and helper. The runtime files are required by name so
     # a framework-dependent fallback, which would strand
     # users at a runtime download, cannot pass.
-    needed = ["WayOut.exe", "WayOut.Helper.exe",
+    needed = ["Berim.exe", "Berim.Helper.exe",
               "mixed_seed.txt", "LICENSE", "NOTICE",
-              "WayOut.dll",
-              "WayOut.Helper.dll",
+              "Berim.dll",
+              "Berim.Helper.dll",
               # First-party assemblies by name: app and helper
               # share one folder and one protocol assembly, and
               # a stale or missing copy must fail here, not as
               # a refused helper install on a user machine.
-              "WayOut.Core.dll", "WayOut.Engine.dll",
-              "WayOut.Windows.dll", "coreclr.dll",
+              "Berim.Core.dll", "Berim.Engine.dll",
+              "Berim.Windows.dll", "coreclr.dll",
               "hostfxr.dll", "hostpolicy.dll",
               "System.Private.CoreLib.dll",
               "PresentationFramework.dll",
-              "WayOut.runtimeconfig.json",
-              "WayOut.Helper.runtimeconfig.json",
-              "WayOut.deps.json", "WayOut.Helper.deps.json",
+              "Berim.runtimeconfig.json",
+              "Berim.Helper.runtimeconfig.json",
+              "Berim.deps.json", "Berim.Helper.deps.json",
               # Geo seed beside the exe, whole: exact
               # categories plus manifest, proven below.
               "geo-seed/geosite.dat", "geo-seed/geoip.dat",
@@ -945,7 +945,7 @@ def check(names, read, arch, portable, version, signed=False,
     # could carry state into a fresh install, so both fail
     # here instead of on a user machine. Installer staging
     # carries no marker at all: an installed copy keeps state
-    # in %LOCALAPPDATA%\WayOut, never beside the exe.
+    # in %LOCALAPPDATA%\Berim, never beside the exe.
     markers = [n for n in names
                if n.rsplit("/", 1)[-1].lower() == "portable.txt"]
     want_markers = ["portable.txt"] if portable else []
@@ -993,9 +993,9 @@ def check(names, read, arch, portable, version, signed=False,
     # head and carries NETCore; both must be included, not
     # merely referenced, or the package is not self-contained.
     for rc_name, framework in (
-            ("WayOut.runtimeconfig.json",
+            ("Berim.runtimeconfig.json",
              "Microsoft.WindowsDesktop.App"),
-            ("WayOut.Helper.runtimeconfig.json",
+            ("Berim.Helper.runtimeconfig.json",
              "Microsoft.NETCore.App")):
         rc = json.loads(read(rc_name))
         included = rc.get("runtimeOptions", {}).get(
@@ -1030,7 +1030,7 @@ def check(names, read, arch, portable, version, signed=False,
     # or dbgshim passes every presence gate and dies at
     # first launch. The optional pair gates only when the
     # publish emitted it.
-    host_binaries = ["WayOut.exe", "WayOut.Helper.exe",
+    host_binaries = ["Berim.exe", "Berim.Helper.exe",
                      "coreclr.dll", "hostfxr.dll",
                      "hostpolicy.dll"]
     host_binaries.extend(
@@ -1062,7 +1062,7 @@ def check(names, read, arch, portable, version, signed=False,
     except (OSError, ValueError) as ex:
         print(f"verify-exe: designed Berim.ico unreadable: {ex}")
         return 1, 0
-    for binary in ("WayOut.exe", "WayOut.Helper.exe"):
+    for binary in ("Berim.exe", "Berim.Helper.exe"):
         data = read(binary)
         problem = check_icon(data, binary, want_icon) or \
             check_version(data, binary, version) or \

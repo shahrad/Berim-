@@ -1,7 +1,7 @@
 # M1 status, 2026-12-20
 
-Brain port (src/WayOut.Core) and engine supervision (src/WayOut.Engine)
-written and pushed under windows/ in the WayOut repo. Same repo, same
+Brain port (src/Berim.Core) and engine supervision (src/Berim.Engine)
+written and pushed under windows/ in the Berim repo. Same repo, same
 release decision stands: one version release carries Android and
 Windows assets together.
 
@@ -18,7 +18,7 @@ stdin closed, ANSI-stripped UTF-8 pump, NO_COLOR, env scrub, identity
 under user state, whole-tree kill), fail-closed chain order, Xray swap
 under running Aether, checked-first selection batch 15 spares 4, seed
 bootstrap, decisive log 512 KB cap with redaction. Adaptations named
-in src/WayOut.Engine/README.md.
+in src/Berim.Engine/README.md.
 
 Gate proof owed on a real Windows device, nothing here is called
 working until then: compile and test run, spike screenshot Persian and

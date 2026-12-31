@@ -26,7 +26,7 @@ device gates below.
   bypass, second-launch restore and connect forwarding. A config link
   parser now exists (vless, vmess, trojan, ss, socks; hy2, tuic and
   wireguard lines skipped, never half-parsed).
-- Exe name mismatch: project now builds WayOut.exe with icon and
+- Exe name mismatch: project now builds Berim.exe with icon and
   metadata. Icon rides the base64 road like the fonts.
 - Package script masked native failures and zipped stale staging;
   every native call is fatal now, staging is cleaned, portable.txt

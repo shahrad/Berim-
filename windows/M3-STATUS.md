@@ -1,7 +1,7 @@
 # M3 status, 2026-12-20
 
 TUN, WFP kill switch and elevated helper written under windows/ in
-the WayOut repo. Same repo, same release decision stands: one
+the Berim repo. Same repo, same release decision stands: one
 version release carries Android and Windows assets together.
 Subscription list only, no Psiphon.
 
@@ -19,7 +19,7 @@ exit-node direct.
 Kill switch: WFP writer on the OpenVPN wfp_block road (ALE
 auth-connect v4 and v6, app-id permit for both cores, TUN
 interface permit, loopback and DHCP permits, block the rest).
-Persistent filters under a fixed WayOut provider and sublayer, so
+Persistent filters under a fixed Berim provider and sublayer, so
 helper death does not fail open. Blocking hold: install before TUN
 rises, stay across exit switch, core restart and core death;
 removed only on clean disconnect or crash-recovery sweep.

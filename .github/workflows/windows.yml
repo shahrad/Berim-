@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.release && 'berim-release-windows' || format('wayout-{0}-{1}', github.workflow, github.sha) }}
+  group: ${{ inputs.release && 'berim-release-windows' || format('berim-{0}-{1}', github.workflow, github.sha) }}
   cancel-in-progress: false
 
 jobs:
@@ -126,8 +126,8 @@ jobs:
       # Inno is absent, and a probed preinstalled ISCC must
       # meet it as a floor, because the image's newer compiler
       # cannot be downgraded to the pin (run 212). The resolved
-      # version rides to packaging as WAYOUT_ISCC_VERSION
-      # beside WAYOUT_ISCC, and package-windows.ps1 refuses a
+      # version rides to packaging as BERIM_ISCC_VERSION
+      # beside BERIM_ISCC, and package-windows.ps1 refuses a
       # probed version below the same pin. Run 221
       # found Inno 6.7.1 registered at Program Files (x86) with
       # ISCC.exe present there, but its FileVersion and
@@ -301,16 +301,16 @@ jobs:
             throw "ISCC $version is below the pinned floor $floor; refusing to build the installer with it."
           }
           Split-Path $iscc.Path | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          "WAYOUT_ISCC=$($iscc.Path)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "WAYOUT_ISCC_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BERIM_ISCC=$($iscc.Path)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BERIM_ISCC_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       # Icon and font binaries are not in git, only base64 text:
       # icon under windows/assets/icon/, Vazirmatn chunks under
-      # app/font/ at the repository root. WayOut.App.csproj names
+      # app/font/ at the repository root. Berim.App.csproj names
       # Assets\Berim.ico as ApplicationIcon, Assets\Berim.png
       # and both Vazirmatn TTFs as Resources. Package-windows.ps1
       # decodes all of them, but it runs after the tests, and the
-      # App test project builds WayOut.App, so without this step
+      # App test project builds Berim.App, so without this step
       # the first run to reach the tests fails on a missing
       # binary instead of testing anything. Same decode scripts,
       # same hash pins, earlier.
@@ -342,18 +342,18 @@ jobs:
 
       - name: Test Windows brain
         working-directory: windows
-        run: dotnet test tests/WayOut.Core.Tests -c Release
+        run: dotnet test tests/Berim.Core.Tests -c Release
       - name: Test Windows machinery
         working-directory: windows
-        run: dotnet test tests/WayOut.Windows.Tests -c Release
+        run: dotnet test tests/Berim.Windows.Tests -c Release
       - name: Test Windows app head
         working-directory: windows
-        run: dotnet test tests/WayOut.App.Tests -c Release
+        run: dotnet test tests/Berim.App.Tests -c Release
 
       # A signed release without Berim's own Windows certificate
       # secrets can only fail deep inside packaging. Name the
       # blocker by name before packaging instead: the pin in
-      # windows/scripts/pins.env is still upstream WayOut's and
+      # windows/scripts/pins.env is still upstream's and
       # Berim holds no matching private key. Unsigned push and
       # dispatch builds never reach this gate.
       - name: Refuse signed release without Berim signing secrets
@@ -418,7 +418,7 @@ jobs:
       # carrying the exact asset version, prerelease included,
       # and DisplayIcon naming the installed exe) exist, then
       # uninstall removes exe, shortcut and registration while
-      # a sentinel planted in %LOCALAPPDATA%\WayOut survives
+      # a sentinel planted in %LOCALAPPDATA%\Berim survives
       # byte for byte: silent uninstall keeps data by design,
       # and this is the gate that would catch it deleting the
       # saved identity. A failure here blocks the upload, so a
@@ -437,9 +437,9 @@ jobs:
             throw "installer smoke: setup name carries no version: $($setup.Name)"
           }
           $assetVersion = $Matches[1]
-          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\WayOut'
-          $dataDir = Join-Path $env:LOCALAPPDATA 'WayOut'
-          $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\WayOut.lnk'
+          $installDir = Join-Path $env:LOCALAPPDATA 'Programs\Berim'
+          $dataDir = Join-Path $env:LOCALAPPDATA 'Berim'
+          $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Berim.lnk'
           $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F2C1A44-7B3E-4D2A-9E51-7A90C41D2B03}_is1'
           if (Test-Path $installDir) {
             throw "installer smoke: $installDir already exists; smoke needs a fresh runner, not an upgrade"
@@ -468,7 +468,7 @@ jobs:
           function Assert-Sentinel([string]$when) {
             foreach ($file in $script:sentinels) {
               if (-not (Test-Path $file.Path)) {
-                throw "installer smoke: data sentinel $($file.Path) gone $when; install or uninstall touched %LOCALAPPDATA%\WayOut"
+                throw "installer smoke: data sentinel $($file.Path) gone $when; install or uninstall touched %LOCALAPPDATA%\Berim"
               }
               $hash = (Get-FileHash $file.Path -Algorithm SHA256).Hash
               if ($hash -ne $file.Hash) {
@@ -484,7 +484,7 @@ jobs:
             (Join-Path $dataDir "smoke-nested-$stamp\identity.bin")
           )
           New-Item -ItemType Directory -Force (Split-Path $sentinelPaths[1]) | Out-Null
-          'wayout smoke sentinel, must survive install and uninstall' |
+          'berim smoke sentinel, must survive install and uninstall' |
             Out-File $sentinelPaths[0] -Encoding ascii
           [IO.File]::WriteAllBytes($sentinelPaths[1], [byte[]](1..64))
           $script:sentinels = @($sentinelPaths | ForEach-Object {
@@ -497,9 +497,9 @@ jobs:
           $uninstalled = $false
           try {
             Invoke-Silent $setup.FullName `
-              (Join-Path $env:RUNNER_TEMP 'wayout-setup-smoke.log') 'silent install'
+              (Join-Path $env:RUNNER_TEMP 'berim-setup-smoke.log') 'silent install'
             $installed = $true
-            foreach ($needed in @('WayOut.exe', 'WayOut.Helper.exe',
+            foreach ($needed in @('Berim.exe', 'Berim.Helper.exe',
                 'LICENSE', 'NOTICE', 'mixed_seed.txt')) {
               if (-not (Test-Path (Join-Path $installDir $needed))) {
                 throw "installer smoke: $needed missing from $installDir after install"
@@ -513,7 +513,7 @@ jobs:
             }
             $shell = New-Object -ComObject WScript.Shell
             $target = $shell.CreateShortcut($shortcut).TargetPath
-            if ($target -ne (Join-Path $installDir 'WayOut.exe')) {
+            if ($target -ne (Join-Path $installDir 'Berim.exe')) {
               throw "installer smoke: shortcut target '$target' is not the installed exe"
             }
             $reg = Get-ItemProperty $uninstallKey -ErrorAction SilentlyContinue
@@ -523,7 +523,7 @@ jobs:
             if ($reg.DisplayVersion -ne $assetVersion) {
               throw "installer smoke: DisplayVersion '$($reg.DisplayVersion)' is not the asset version '$assetVersion'"
             }
-            $exePath = Join-Path $installDir 'WayOut.exe'
+            $exePath = Join-Path $installDir 'Berim.exe'
             if (-not $reg.DisplayIcon -or
                 -not $reg.DisplayIcon.StartsWith($exePath, [StringComparison]::OrdinalIgnoreCase)) {
               throw "installer smoke: DisplayIcon '$($reg.DisplayIcon)' does not name the installed exe"
@@ -560,8 +560,8 @@ jobs:
               }
               $pin = $Matches[1].ToUpperInvariant()
               foreach ($signedFile in @($setup.FullName,
-                  (Join-Path $installDir 'WayOut.exe'),
-                  (Join-Path $installDir 'WayOut.Helper.exe'),
+                  (Join-Path $installDir 'Berim.exe'),
+                  (Join-Path $installDir 'Berim.Helper.exe'),
                   $uninstaller)) {
                 $sig = Get-AuthenticodeSignature $signedFile
                 # Same allowlist as sign-windows.ps1: the
@@ -573,7 +573,7 @@ jobs:
                 }
                 if (-not $sig.SignerCertificate -or
                     $sig.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $pin) {
-                  throw "installer smoke: $signedFile is not signed by the pinned WayOut certificate"
+                  throw "installer smoke: $signedFile is not signed by the pinned certificate"
                 }
                 if (-not $sig.TimeStamperCertificate) {
                   throw "installer smoke: $signedFile has no timestamp countersignature"
@@ -588,7 +588,7 @@ jobs:
               }
             }
             Invoke-Silent $uninstaller `
-              (Join-Path $env:RUNNER_TEMP 'wayout-uninstall-smoke.log') 'silent uninstall'
+              (Join-Path $env:RUNNER_TEMP 'berim-uninstall-smoke.log') 'silent uninstall'
             # The Inno uninstaller relaunches itself from a temp
             # copy, so its first process can exit before the
             # removal lands; poll bounded instead of asserting
@@ -601,7 +601,7 @@ jobs:
             }
             $uninstalled = $true
             if (Test-Path $exePath) {
-              throw 'installer smoke: WayOut.exe still present after uninstall'
+              throw 'installer smoke: Berim.exe still present after uninstall'
             }
             if (Test-Path $uninstallKey) {
               throw 'installer smoke: uninstall registration still present after uninstall'
@@ -619,9 +619,9 @@ jobs:
             # A broken .isl would fail or fall back here, not on
             # a Persian user first run.
             Invoke-Silent $setup.FullName `
-              (Join-Path $env:RUNNER_TEMP 'wayout-setup-fa-smoke.log') 'Persian silent install' '/LANG=persian'
+              (Join-Path $env:RUNNER_TEMP 'berim-setup-fa-smoke.log') 'Persian silent install' '/LANG=persian'
             if (-not (Test-Path $exePath)) {
-              throw 'installer smoke: WayOut.exe missing after Persian install'
+              throw 'installer smoke: Berim.exe missing after Persian install'
             }
             $regFa = Get-ItemProperty $uninstallKey -ErrorAction SilentlyContinue
             if (-not $regFa -or $regFa.DisplayVersion -ne $assetVersion) {
@@ -629,14 +629,14 @@ jobs:
             }
             Assert-Sentinel 'after Persian install'
             Invoke-Silent $uninstaller `
-              (Join-Path $env:RUNNER_TEMP 'wayout-uninstall-fa-smoke.log') 'Persian silent uninstall'
+              (Join-Path $env:RUNNER_TEMP 'berim-uninstall-fa-smoke.log') 'Persian silent uninstall'
             $deadline = (Get-Date).AddSeconds(60)
             while ((Get-Date) -lt $deadline -and
                    ((Test-Path $exePath) -or (Test-Path $uninstallKey) -or (Test-UninsLeftovers))) {
               Start-Sleep -Seconds 2
             }
             if (Test-Path $exePath) {
-              throw 'installer smoke: WayOut.exe still present after Persian uninstall'
+              throw 'installer smoke: Berim.exe still present after Persian uninstall'
             }
             if (Test-UninsLeftovers) {
             throw 'installer smoke: uninstaller leftovers remain after Persian uninstall'
@@ -649,7 +649,7 @@ jobs:
               if (Test-Path $leftover) {
                 try {
                   Invoke-Silent $leftover `
-                    (Join-Path $env:RUNNER_TEMP 'wayout-uninstall-cleanup.log') 'cleanup uninstall'
+                    (Join-Path $env:RUNNER_TEMP 'berim-uninstall-cleanup.log') 'cleanup uninstall'
                 } catch {
                   Write-Host "installer smoke cleanup uninstall failed: $_"
                 }
@@ -671,7 +671,7 @@ jobs:
       - name: Upload Windows assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: wayout-windows
+          name: berim-windows
           path: |
             windows/dist/Berim-*-win-x64.zip
             windows/dist/Berim-*-win-arm64.zip

@@ -16,7 +16,7 @@ import sys
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 android = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser(
-    '~/workspace/wayout-app/project')
+    '~/workspace/berim-app/project')
 fails = []
 STR = r'"(?:\\.|[^"\\])*"'
 
@@ -37,7 +37,7 @@ def read(path):
         return ''
 
 
-l10n = read(os.path.join(root, 'src/WayOut.App/L10n.cs'))
+l10n = read(os.path.join(root, 'src/Berim.App/L10n.cs'))
 
 
 def cs_table(name):
@@ -87,12 +87,12 @@ for path in glob.glob(os.path.join(root, 'src/**/*.cs'), recursive=True):
 # test errors render through L10n.T(variable), so their
 # literals are displayed text too.
 dynamic = (
-    ('src/WayOut.App/Tray.cs',
+    ('src/Berim.App/Tray.cs',
      r'\b(?:Item|AddMode)\(\s*(' + STR + r')'),
-    ('src/WayOut.App/UpdateCheck.cs',
+    ('src/Berim.App/UpdateCheck.cs',
      r'UpdateFailure\.\w+(?:\s+or\s+UpdateFailure\.\w+)?'
      r'\s*=>\s*(' + STR + r')'),
-    ('src/WayOut.App/Provenance.cs',
+    ('src/Berim.App/Provenance.cs',
      r'\?\s*(' + STR + r')\s*\n\s*:\s*(' + STR + r')'),
 )
 for rel, pattern in dynamic:
@@ -103,7 +103,7 @@ for rel, pattern in dynamic:
             if lit and unq(lit) not in fa:
                 fails.append(f'{rel}: dynamic key '
                              f'{unq(lit)!r} is not a table key')
-speed = read(os.path.join(root, 'src/WayOut.App/SpeedTest.cs'))
+speed = read(os.path.join(root, 'src/Berim.App/SpeedTest.cs'))
 for lit in re.findall(r'Error\s*=.*?(' + STR + r')',
                       speed, re.S):
     if unq(lit) and unq(lit) not in fa:
@@ -133,7 +133,7 @@ for const in ('English = "en"', 'Persian = "fa"'):
 # the tree stands there: a moved L10n.kt must fail this
 # gate, never silently drop the parity check.
 kt_path = os.path.join(
-    android, 'app/src/main/java/app/wayout/L10n.kt')
+    android, 'app/src/main/java/app/berim/L10n.kt')
 if len(sys.argv) > 1 and not os.path.exists(kt_path):
     fails.append(
         f'Android L10n.kt missing under explicit tree '
