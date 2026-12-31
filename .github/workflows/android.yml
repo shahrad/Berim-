@@ -126,6 +126,22 @@ jobs:
       # scripts/pins.env, so a core bump needs no workflow
       # edit. This is the long step of the job; the timeout
       # above carries both ABI rebuilds.
+      # The hosted runner is small (4 cores, 16 GB RAM, about
+      # 14 GB free disk) and the next step builds two Rust
+      # ABIs after a gomobile build. Free the large preinstalled
+      # toolchains this job never uses and add swap, so the
+      # Aether build cannot die on memory or disk (exit 101,
+      # as Build Android #5 did on 2026-12-31).
+      - name: Free runner disk and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk || true
+          sudo fallocate -l 10G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          df -h . || true
+          free -m || true
+
       - name: Fetch and build pinned engine artifacts
         run: bash scripts/fetch-cores.sh
 

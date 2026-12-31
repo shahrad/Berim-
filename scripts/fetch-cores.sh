@@ -255,7 +255,7 @@ fi
 # proven and invoked through `cargo ndk`, never directly.
 if ! { command -v cargo-ndk >/dev/null 2>&1 && \
        cargo ndk --version 2>/dev/null | grep -q "$CARGO_NDK_VERSION"; }; then
-  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
+  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" \
     cargo install cargo-ndk --locked --version "$CARGO_NDK_VERSION" \
     --root "$work/cargo-root"
   PATH="$work/cargo-root/bin:$PATH"
@@ -271,15 +271,20 @@ build_aether() {
   free -m || true
   (
     cd "$work/aether-src/aether"
-    # Two parallel rustc jobs, not one per core: the final
-    # fat-LTO codegen of this crate peaks at several GB, and
-    # four heavy crates at once can exhaust the runner's
-    # 16 GB, which kills cargo with exit 101 (the shape of
-    # the v0.3.3 release failure, whose log was not readable
-    # from outside; the df/free prints above and the ERR
-    # trap exist so a repeat names itself in the log).
+    # One rustc job at a time and thin LTO, not the upstream
+    # fat LTO: the fat-LTO codegen of this crate peaks past
+    # the GitHub runner's 16 GB and cargo dies with exit 101.
+    # Two jobs with fat LTO still died that way on 2026-12-31
+    # (Build Android #5, 12 minutes into this step), so the
+    # memory peak itself comes down here; thin LTO keeps
+    # nearly all of the size and speed benefit. The workflow
+    # also adds swap and frees runner disk before this step.
+    # The df/free prints above and the ERR trap exist so a
+    # repeat names itself in the log.
     env "BORING_BSSL_RUST_CPPLIB_${under}=static:-bundle=c++" \
-      CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
+      CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" \
+      CARGO_INCREMENTAL=0 \
+      CARGO_PROFILE_RELEASE_LTO=thin \
       cargo ndk -t "$abi" --platform "$CORE_ANDROID_API" \
       build --release --features tor
   )
