@@ -246,6 +246,22 @@ for bmp_name, want_w, want_h in (
             f"{bmp_name}: {width}x{height} {bpp}bpp, "
             f"want {want_w}x{want_h} 24bpp")
 
+# Every ApplicationIcon named by a src project must be a file
+# decode-icon.py actually produces. The Helper project kept
+# naming the pre-Berim WayOut.ico after the rename, no test
+# project builds the Helper, and packaging died at its first
+# publish (Build Windows run 6) instead of at this gate.
+import glob as _glob
+for csproj in sorted(_glob.glob(os.path.join(root, "src/*/*.csproj"))):
+    for icon in re.findall(r"<ApplicationIcon>([^<]+)</ApplicationIcon>",
+                           read(csproj)):
+        icon_path = os.path.normpath(os.path.join(
+            os.path.dirname(csproj), icon.replace("\\", "/")))
+        if not os.path.exists(icon_path):
+            fails.append(
+                f"{os.path.relpath(csproj, root)}: ApplicationIcon "
+                f"{icon} not decoded, run decode-icon.py")
+
 
 # Installer languages: two entries, English and Persian
 # (Berim ships Persian and English only), the Persian file

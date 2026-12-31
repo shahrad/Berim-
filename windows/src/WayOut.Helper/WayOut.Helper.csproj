@@ -16,7 +16,7 @@
          app project already depends on. -->
     <Title>WayOut Helper</Title>
     <Description>Berim elevated helper: TUN core and kill switch only.</Description>
-    <ApplicationIcon>..\WayOut.App\Assets\WayOut.ico</ApplicationIcon>
+    <ApplicationIcon>..\WayOut.App\Assets\Berim.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
