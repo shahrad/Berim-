@@ -9,6 +9,7 @@
 # both arches in one download. Portable zip and per-user
 # installer per arch, SHA256SUMS beside every asset, verify gate.
 # Usage: package-windows.ps1 -Version v0.9.19-beta [-Release]
+#        package-windows.ps1 -Version v0.3.4-berim-windows-beta -UnsignedBeta
 #
 # Every native command goes through Invoke-Native: PowerShell does
 # not stop on a native non-zero exit by itself, and a failed
@@ -19,7 +20,8 @@
 # %LOCALAPPDATA%\Berim and never beside the exe.
 param(
   [Parameter(Mandatory = $true)][string]$Version,
-  [switch]$Release
+  [switch]$Release,
+  [switch]$UnsignedBeta
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
@@ -31,11 +33,21 @@ Set-Location $root
 
 # A release-shaped version without -Release would produce
 # unsigned assets that look publishable. Refuse: only a version
-# ending in the exact -dev suffix packages unsigned; -dev.1
+# ending in the exact -dev suffix packages unsigned as a dev
+# build, and only an explicit -UnsignedBeta run packages an
+# unsigned beta, under a version ending in -windows-beta so
+# the assets can never pass for a signed release. -dev.1
 # still looks like a release and signs or does not package.
 $isDevVersion = $Version -match '-dev$'
-if (-not $Release -and -not $isDevVersion) {
-  throw "Version $Version without -Release would ship unsigned release-shaped assets. Pass -Release or use a version ending in -dev."
+$isUnsignedBetaVersion = $Version -match '-windows-beta$'
+if ($Release -and $UnsignedBeta) {
+  throw "Pass -Release for a signed release or -UnsignedBeta for an unsigned beta, never both."
+}
+if ($UnsignedBeta -and -not $isUnsignedBetaVersion) {
+  throw "Unsigned beta packaging needs a version ending in -windows-beta, got: $Version"
+}
+if (-not $Release -and -not $UnsignedBeta -and -not $isDevVersion) {
+  throw "Version $Version without -Release would ship unsigned release-shaped assets. Pass -Release, -UnsignedBeta with a -windows-beta version, or use a version ending in -dev."
 }
 # A release-shaped version from a dirty tree would stamp the
 # HEAD commit on assets that commit does not describe. Refuse
@@ -66,6 +78,14 @@ $script:certBase64 = $env:WINDOWS_CERT_BASE64
 $script:certPassword = $env:WINDOWS_CERT_PASSWORD
 Remove-Item Env:WINDOWS_CERT_BASE64 -ErrorAction SilentlyContinue
 Remove-Item Env:WINDOWS_CERT_PASSWORD -ErrorAction SilentlyContinue
+if ($UnsignedBeta) {
+  # An unsigned beta must not sign even if secrets happen to
+  # stand in the environment: discard them outright. It also
+  # never touches the upstream pin or identity.
+  $script:certBase64 = $null
+  $script:certPassword = $null
+  Write-Host "Unsigned beta packaging: assets ship with no code signature."
+}
 if ($Release -and (-not $script:certBase64 -or
     -not $script:certPassword)) {
   throw "Release packaging needs WINDOWS_CERT_BASE64 and WINDOWS_CERT_PASSWORD. Refusing to ship unsigned."

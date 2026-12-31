@@ -766,12 +766,16 @@ for token in ("IsPortableInstall()",
 _coord = wf_texts["build.yml"]
 for token in ("name: Build Berim",
               "group: berim-release-coordinator",
-              "options: [android, both]",
+              "options: [android, both, windows-unsigned-beta]",
               "  mode:\n",
               "  android:\n    needs: mode\n"
+              "    if: needs.mode.outputs.platforms != "
+              "'windows-unsigned-beta'\n"
               "    uses: ./.github/workflows/android.yml",
               "  windows:\n    needs: mode\n"
-              "    if: needs.mode.outputs.platforms == 'both'\n"
+              "    if: needs.mode.outputs.platforms == 'both' || "
+              "needs.mode.outputs.platforms == "
+              "'windows-unsigned-beta'\n"
               "    uses: ./.github/workflows/windows.yml",
               "needs: [mode, android, windows]",
               "needs.android.result == 'success'",

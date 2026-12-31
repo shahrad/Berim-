@@ -10,8 +10,11 @@ name: Build Berim
 # same commit, and publishes only when every chosen
 # platform is green. Platforms input (2026-12-21):
 # android publishes the two APKs alone, Windows later;
-# both is the full same-release road. A tag push has no
-# input and keeps the full both-platforms road.
+# both is the full same-release road. The explicit
+# windows-unsigned-beta road publishes a Windows-only
+# unsigned prerelease (version must end -windows-beta)
+# until Berim holds its own signing certificate. A tag
+# push has no input and keeps the full both-platforms road.
 on:
   push:
     tags: ['v*']
@@ -22,11 +25,11 @@ on:
         required: true
         type: string
       platforms:
-        description: "android publishes APKs only; both adds Windows."
+        description: "android: APKs only; both: signed Windows too; windows-unsigned-beta: unsigned Windows beta only."
         required: true
         default: android
         type: choice
-        options: [android, both]
+        options: [android, both, windows-unsigned-beta]
 
 permissions:
   contents: read
@@ -93,9 +96,9 @@ jobs:
           fi
           PLATFORMS="${INPUT_PLATFORMS:-both}"
           case "$PLATFORMS" in
-            android|both) ;;
+            android|both|windows-unsigned-beta) ;;
             *)
-              echo "::error::Platforms must be android or both, got: $PLATFORMS"
+              echo "::error::Platforms must be android, both or windows-unsigned-beta, got: $PLATFORMS"
               exit 1
               ;;
           esac
@@ -118,6 +121,27 @@ jobs:
               exit 1
               ;;
           esac
+          # The unsigned road is explicit or it does not exist:
+          # it publishes Windows alone, only under a version that
+          # says windows-beta in its name, and that name is refused
+          # on every signed road so an unsigned beta can never be
+          # mistaken for, or upgraded into, a signed release.
+          if [ "$PLATFORMS" = "windows-unsigned-beta" ]; then
+            case "$VERSION" in
+              *-windows-beta) ;;
+              *)
+                echo "::error::windows-unsigned-beta needs a version ending in -windows-beta, got: $VERSION"
+                exit 1
+                ;;
+            esac
+          else
+            case "$VERSION" in
+              *-windows-beta)
+                echo "::error::Version $VERSION names an unsigned Windows beta; run it with platforms=windows-unsigned-beta."
+                exit 1
+                ;;
+            esac
+          fi
           NOTES="docs/releases/${VERSION}.md"
           if [ ! -s "$NOTES" ]; then
             echo "::error::Release notes file $NOTES is missing or empty. Commit it with the version bump, then run again."
@@ -131,6 +155,7 @@ jobs:
 
   android:
     needs: mode
+    if: needs.mode.outputs.platforms != 'windows-unsigned-beta'
     uses: ./.github/workflows/android.yml
     with:
       release: true
@@ -139,23 +164,29 @@ jobs:
 
   windows:
     needs: mode
-    if: needs.mode.outputs.platforms == 'both'
+    if: needs.mode.outputs.platforms == 'both' || needs.mode.outputs.platforms == 'windows-unsigned-beta'
     uses: ./.github/workflows/windows.yml
     with:
       release: true
+      unsigned_beta: ${{ needs.mode.outputs.platforms == 'windows-unsigned-beta' }}
       version: ${{ needs.mode.outputs.version }}
     secrets: inherit
 
   publish:
     needs: [mode, android, windows]
-    # Android-only road: windows is skipped, never failed.
-    # Publish still refuses unless Android is green and,
-    # on the both road, Windows is green too.
+    # Single-platform roads: the other platform job is
+    # skipped, never failed. Publish still refuses unless
+    # every chosen platform is green: Android on the
+    # android/both roads, Windows on the both and
+    # windows-unsigned-beta roads.
     if: >-
       always() && needs.mode.outputs.release == 'true' &&
-      needs.android.result == 'success' &&
-      (needs.mode.outputs.platforms == 'android' ||
-       needs.windows.result == 'success')
+      ((needs.mode.outputs.platforms == 'windows-unsigned-beta' &&
+        needs.windows.result == 'success') ||
+       (needs.mode.outputs.platforms != 'windows-unsigned-beta' &&
+        needs.android.result == 'success' &&
+        (needs.mode.outputs.platforms == 'android' ||
+         needs.windows.result == 'success')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -176,6 +207,7 @@ jobs:
           git checkout FETCH_HEAD
 
       - name: Download release APKs
+        if: needs.mode.outputs.platforms != 'windows-unsigned-beta'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: berim-release
@@ -184,7 +216,7 @@ jobs:
       # Same release ruling: Windows assets ride the same version
       # release as the APKs, never a separate Windows release.
       - name: Download Windows assets
-        if: needs.mode.outputs.platforms == 'both'
+        if: needs.mode.outputs.platforms == 'both' || needs.mode.outputs.platforms == 'windows-unsigned-beta'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: berim-windows
@@ -237,7 +269,7 @@ jobs:
           # rebuilt sums,
           # and --strict makes a malformed line fail instead
           # of being skipped with a warning.
-          if [ "$PLATFORMS" = "both" ]; then
+          if [ "$PLATFORMS" = "both" ] || [ "$PLATFORMS" = "windows-unsigned-beta" ]; then
           expected_sums="$(printf '%s\n' \
             "Berim-${RELEASE_VERSION}-win-arm64-setup.exe" \
             "Berim-${RELEASE_VERSION}-win-arm64.zip" \
@@ -250,9 +282,11 @@ jobs:
           fi
           (cd dist-win && sha256sum --strict -c SHA256SUMS.txt)
           fi
-          cp dist-in/app-arm64-v8a-release.apk "dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
-          cp dist-in/app-armeabi-v7a-release.apk "dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
-          if [ "$PLATFORMS" = "both" ]; then
+          if [ "$PLATFORMS" != "windows-unsigned-beta" ]; then
+            cp dist-in/app-arm64-v8a-release.apk "dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
+            cp dist-in/app-armeabi-v7a-release.apk "dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
+          fi
+          if [ "$PLATFORMS" = "both" ] || [ "$PLATFORMS" = "windows-unsigned-beta" ]; then
             cp dist-win/Berim-${RELEASE_VERSION}-win-x64.zip dist/
             cp dist-win/Berim-${RELEASE_VERSION}-win-arm64.zip dist/
             cp dist-win/Berim-${RELEASE_VERSION}-win-x64-setup.exe dist/
@@ -261,11 +295,15 @@ jobs:
           # Release sums cover every asset in this release,
           # APKs included, as the README promises.
           (cd dist && sha256sum Berim-${RELEASE_VERSION}-* | sort -k2) > dist/SHA256SUMS.txt
-          APK_ARM64="dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
-          APK_ARMV7="dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
           SUMS="dist/SHA256SUMS.txt"
-          ASSETS=("$APK_ARM64" "$APK_ARMV7")
-          if [ "$PLATFORMS" = "both" ]; then
+          ASSETS=()
+          if [ "$PLATFORMS" != "windows-unsigned-beta" ]; then
+            ASSETS+=(
+              "dist/Berim-${RELEASE_VERSION}-arm64-v8a.apk"
+              "dist/Berim-${RELEASE_VERSION}-armeabi-v7a.apk"
+            )
+          fi
+          if [ "$PLATFORMS" = "both" ] || [ "$PLATFORMS" = "windows-unsigned-beta" ]; then
             ASSETS+=(
               "dist/Berim-${RELEASE_VERSION}-win-x64.zip"
               "dist/Berim-${RELEASE_VERSION}-win-arm64.zip"

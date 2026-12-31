@@ -25,6 +25,10 @@ on:
         type: boolean
         required: false
         default: false
+      unsigned_beta:
+        type: boolean
+        required: false
+        default: false
       version:
         type: string
         required: false
@@ -357,7 +361,7 @@ jobs:
       # Berim holds no matching private key. Unsigned push and
       # dispatch builds never reach this gate.
       - name: Refuse signed release without Berim signing secrets
-        if: inputs.release
+        if: inputs.release && !inputs.unsigned_beta
         shell: pwsh
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
@@ -372,13 +376,22 @@ jobs:
       # Signing secrets exist only on the release step. A debug
       # package run never holds the certificate in its environment.
       - name: Package Windows assets (release, signed)
-        if: inputs.release
+        if: inputs.release && !inputs.unsigned_beta
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
           RELEASE_VERSION: ${{ inputs.version }}
         shell: pwsh
         run: ./windows/scripts/package-windows.ps1 -Version "$env:RELEASE_VERSION" -Release
+      # Explicit unsigned beta road: no signing secrets in the
+      # environment at all, and the packaging script refuses
+      # any version that does not say windows-beta.
+      - name: Package Windows assets (unsigned beta)
+        if: inputs.release && inputs.unsigned_beta
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        shell: pwsh
+        run: ./windows/scripts/package-windows.ps1 -Version "$env:RELEASE_VERSION" -UnsignedBeta
       - name: Package Windows assets (debug, unsigned)
         if: ${{ !inputs.release }}
         shell: pwsh
@@ -553,7 +566,7 @@ jobs:
             # timestamped like every other signed file. A dev
             # setup carries no certificate and skips this gate,
             # the same honesty as the dev setup itself.
-            if ($assetVersion -notmatch '-dev$') {
+            if ($assetVersion -notmatch '-dev$' -and $assetVersion -notmatch '-windows-beta$') {
               $pins = Get-Content windows/scripts/pins.env -Raw
               if ($pins -notmatch 'WINDOWS_SIGNING_CERT_THUMBPRINT="([0-9A-Fa-f]+)"') {
                 throw 'installer smoke: signing pin missing from pins.env'

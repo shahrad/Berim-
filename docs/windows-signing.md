@@ -25,8 +25,14 @@ A signed release therefore fails on purpose:
 Unsigned builds are unaffected: push and manual `Build Windows` runs
 package `v0.0.0-dev` assets unsigned, and Android releases
 (`Build Berim` with `platforms=android`) do not involve Windows
-signing at all. A release tag builds both platforms, so do not tag a
-release until Windows signing exists.
+signing at all. The one publishable unsigned road is explicit:
+`Build Berim` with `platforms=windows-unsigned-beta` and a version
+ending in `-windows-beta` publishes a Windows-only prerelease whose
+notes state plainly that the assets carry no code signature and
+Windows will warn about an unknown publisher. It never uses the
+upstream identity, and the signed road above stays exactly as
+strict as before. A release tag builds both platforms signed, so
+do not tag a release until Windows signing exists.
 
 ## The road out
 
