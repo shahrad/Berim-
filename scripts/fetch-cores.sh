@@ -65,13 +65,44 @@
 # This script carries no parser of its own: python3 is
 # required only because the validators it calls are the
 # embedded Python in verify-apk.sh.
+#
+# CI runs this script in parts (BERIM_CORES_PART), one
+# heavy core per fresh runner, because building gomobile
+# plus both Rust ABIs in one job died on the hosted
+# runner three times (exit 101, 2026-12-31) even with
+# one cargo job, thin LTO, swap and freed disk:
+#   go                  section 4 only (libv2ray.aar)
+#   aether-arm64-v8a    section 5, that ABI only
+#   aether-armeabi-v7a  section 5, that ABI only
+#   rest                sections 6-9; the AAR and both
+#                       libaether.so must already be in
+#                       place (CI downloads them from
+#                       the part jobs) and are proven
+#                       present before anything runs
+# Unset (a human fresh clone) runs every section.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC1091
 . scripts/pins.env
 
-for tool in curl tar unzip sha256sum python3 git go cargo rustc cmake; do
+part="${BERIM_CORES_PART:-all}"
+case "$part" in
+  all|go|aether-arm64-v8a|aether-armeabi-v7a|rest) ;;
+  *)
+    echo "fetch-cores: unknown BERIM_CORES_PART '$part'" >&2
+    exit 1
+    ;;
+esac
+echo "fetch-cores part: $part"
+tools="curl tar unzip sha256sum python3 git"
+case "$part" in
+  all) tools="$tools go cargo rustc cmake" ;;
+  go) tools="$tools go" ;;
+  aether-*) tools="$tools cargo rustc cmake" ;;
+  rest) ;;
+esac
+for tool in $tools; do
   command -v "$tool" >/dev/null 2>&1 || {
     echo "fetch-cores: $tool is required but not on PATH" >&2
     echo "fetch-cores: Aether and AndroidLibXrayLite are rebuilt from pinned source for Android API $CORE_ANDROID_API" >&2
@@ -81,16 +112,22 @@ done
 # Exact toolchain pins (scripts/pins.env): a drifted Go or
 # Rust would silently change the rebuilt cores, so it fails
 # here by name instead. CI installs exactly these versions.
-go_version="$(go version | awk '{print $3}')"
-if [ "$go_version" != "go$GO_VERSION" ]; then
-  echo "fetch-cores: go $GO_VERSION is pinned, found $go_version" >&2
-  exit 1
+if [ "$part" = all ] || [ "$part" = go ]; then
+  go_version="$(go version | awk '{print $3}')"
+  if [ "$go_version" != "go$GO_VERSION" ]; then
+    echo "fetch-cores: go $GO_VERSION is pinned, found $go_version" >&2
+    exit 1
+  fi
 fi
-rust_version="$(rustc --version | awk '{print $2}')"
-if [ "$rust_version" != "$RUST_VERSION" ]; then
-  echo "fetch-cores: rustc $RUST_VERSION is pinned, found $rust_version" >&2
-  exit 1
-fi
+case "$part" in
+  all|aether-*)
+    rust_version="$(rustc --version | awk '{print $2}')"
+    if [ "$rust_version" != "$RUST_VERSION" ]; then
+      echo "fetch-cores: rustc $RUST_VERSION is pinned, found $rust_version" >&2
+      exit 1
+    fi
+    ;;
+esac
 
 work="$(mktemp -d)"
 seed_tmp=""
@@ -111,11 +148,43 @@ mkdir -p app/libs app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7
 # anything is fetched, so any failure below leaves nothing
 # for a later packaging step to pick up by accident. Fresh
 # ones are installed only after their build proves out.
-rm -f app/src/main/assets/mixed_seed.txt \
-  app/src/main/assets/.mixed_seed.txt.* \
-  app/libs/libv2ray.aar \
-  app/src/main/jniLibs/arm64-v8a/libaether.so \
-  app/src/main/jniLibs/armeabi-v7a/libaether.so
+case "$part" in
+  all)
+    rm -f app/src/main/assets/mixed_seed.txt \
+      app/src/main/assets/.mixed_seed.txt.* \
+      app/libs/libv2ray.aar \
+      app/src/main/jniLibs/arm64-v8a/libaether.so \
+      app/src/main/jniLibs/armeabi-v7a/libaether.so
+    ;;
+  go)
+    rm -f app/libs/libv2ray.aar
+    ;;
+  aether-arm64-v8a)
+    rm -f app/src/main/jniLibs/arm64-v8a/libaether.so
+    ;;
+  aether-armeabi-v7a)
+    rm -f app/src/main/jniLibs/armeabi-v7a/libaether.so
+    ;;
+  rest)
+    # The part jobs' outputs must already stand here; a
+    # missing one fails by name instead of packaging an
+    # APK without that core.
+    for landed in app/libs/libv2ray.aar \
+      app/src/main/jniLibs/arm64-v8a/libaether.so \
+      app/src/main/jniLibs/armeabi-v7a/libaether.so; do
+      if [ ! -f "$landed" ]; then
+        echo "fetch-cores: part 'rest' needs $landed from its part job, absent" >&2
+        exit 1
+      fi
+    done
+    rm -f app/src/main/assets/mixed_seed.txt \
+      app/src/main/assets/.mixed_seed.txt.*
+    # Artifact download does not promise the executable
+    # bit the part job landed; restore it here.
+    chmod +x app/src/main/jniLibs/arm64-v8a/libaether.so \
+      app/src/main/jniLibs/armeabi-v7a/libaether.so
+    ;;
+esac
 
 # Section 2: the pinned NDK, installed through sdkmanager
 # only when absent, the same road CI and a fresh clone
@@ -191,6 +260,7 @@ clone_pinned() {
 # ships. The rebuilt AAR must carry those assets byte for
 # byte (same geo generation the log header stamps) and a
 # libgojni.so per shipped ABI at or below the API floor.
+if [ "$part" = all ] || [ "$part" = go ]; then
 echo "AndroidLibXrayLite $LIBV2RAY_VERSION (rebuilt for Android API $CORE_ANDROID_API)"
 fetch "$LIBV2RAY_URL" "$LIBV2RAY_SHA256" "$work/libv2ray-upstream.aar"
 mkdir -p "$work/libv2ray-upstream"
@@ -210,7 +280,7 @@ export PATH
 (
   cd "$work/libxray"
   GOBIN="$work/gobin" gomobile init
-  gomobile bind -v \
+  GOFLAGS=-p=2 GOMEMLIMIT=6GiB gomobile bind -v \
     -target=android/arm64,android/arm \
     -androidapi "$CORE_ANDROID_API" \
     -trimpath -ldflags='-s -w -buildid= -checklinkname=0' \
@@ -239,6 +309,7 @@ go clean -cache -modcache || true
 rm -rf "$work/libxray" "$work/libv2ray-upstream.aar" \
   "$work/libv2ray-upstream" "$work/gojni" "$work/gobin"
 df -h . "$work" || true
+fi
 
 # Section 5: Aether rebuilt at API 26, the upstream release
 # recipe with only the platform lowered: cargo-ndk,
@@ -246,6 +317,7 @@ df -h . "$work" || true
 # NEEDED list, as upstream proves it). Only the aether
 # binary lands, as before; the pluggable transports in the
 # upstream archive never rode into Berim.
+if [ "$part" = all ] || [ "${part#aether-}" != "$part" ]; then
 echo "Aether $AETHER_VERSION (rebuilt for Android API $CORE_ANDROID_API)"
 clone_pinned "$AETHER_SOURCE_URL" "$AETHER_SOURCE_COMMIT" "$work/aether-src"
 if command -v rustup >/dev/null 2>&1; then
@@ -255,7 +327,9 @@ fi
 # proven and invoked through `cargo ndk`, never directly.
 if ! { command -v cargo-ndk >/dev/null 2>&1 && \
        cargo ndk --version 2>/dev/null | grep -q "$CARGO_NDK_VERSION"; }; then
-  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" \
+  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
+    CARGO_PROFILE_RELEASE_LTO=off \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8 \
     cargo install cargo-ndk --locked --version "$CARGO_NDK_VERSION" \
     --root "$work/cargo-root"
   PATH="$work/cargo-root/bin:$PATH"
@@ -271,20 +345,28 @@ build_aether() {
   free -m || true
   (
     cd "$work/aether-src/aether"
-    # One rustc job at a time and thin LTO, not the upstream
-    # fat LTO: the fat-LTO codegen of this crate peaks past
-    # the GitHub runner's 16 GB and cargo dies with exit 101.
-    # Two jobs with fat LTO still died that way on 2026-12-31
-    # (Build Android #5, 12 minutes into this step), so the
-    # memory peak itself comes down here; thin LTO keeps
-    # nearly all of the size and speed benefit. The workflow
-    # also adds swap and frees runner disk before this step.
-    # The df/free prints above and the ERR trap exist so a
-    # repeat names itself in the log.
+    # Memory ceiling, learned the hard way: upstream's
+    # profile is opt-level 3, fat LTO, codegen-units=1, so
+    # one rustc process codegens the whole crate graph
+    # (arti, quiche, boring) at once. On the hosted runner
+    # that died with exit 101 three times on 2026-12-31:
+    # default jobs, then two jobs, then one job with thin
+    # LTO, swap and freed disk (19 minutes in). The peak
+    # is the single codegen unit, not the job count, so
+    # LTO goes off and codegen splits into 8 units; two
+    # cargo jobs then run smaller rustc processes. The
+    # BoringSSL C++ build inside boring-sys is capped to
+    # one parallel compile for the same reason. CI also
+    # builds each ABI in its own fresh job. The df/free
+    # prints above and the ERR trap exist so a repeat
+    # names itself in the log.
     env "BORING_BSSL_RUST_CPPLIB_${under}=static:-bundle=c++" \
-      CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}" \
+      CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
       CARGO_INCREMENTAL=0 \
-      CARGO_PROFILE_RELEASE_LTO=thin \
+      CARGO_PROFILE_RELEASE_LTO=off \
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8 \
+      CMAKE_BUILD_PARALLEL_LEVEL=1 \
+      NUM_JOBS=1 \
       cargo ndk -t "$abi" --platform "$CORE_ANDROID_API" \
       build --release --features tor
   )
@@ -308,9 +390,15 @@ build_aether() {
   rm -rf "$work/aether-src/aether/target/$target"
   df -h . "$work" || true
 }
-build_aether arm64-v8a aarch64-linux-android
-build_aether armeabi-v7a armv7-linux-androideabi
+if [ "$part" = all ] || [ "$part" = aether-arm64-v8a ]; then
+  build_aether arm64-v8a aarch64-linux-android
+fi
+if [ "$part" = all ] || [ "$part" = aether-armeabi-v7a ]; then
+  build_aether armeabi-v7a armv7-linux-androideabi
+fi
+fi
 
+if [ "$part" = all ] || [ "$part" = rest ]; then
 # Section 6: Zeptun and hev, pinned downloads. The Zeptun
 # core carries no Android note and no DT_NEEDED and hev
 # already ships at API 24; the floor check in section 8
@@ -404,6 +492,13 @@ scripts/verify-apk.sh --native-api \
   app/src/main/jniLibs/armeabi-v7a/libzeptun-jni.so \
   app/src/main/jniLibs/armeabi-v7a/libhev-socks5-tunnel.so
 
+fi
+
 # Section 9: report what landed.
-echo "Cores in place:"
-ls -l app/libs/libv2ray.aar app/src/main/jniLibs/arm64-v8a/ app/src/main/jniLibs/armeabi-v7a/ app/src/main/assets/
+echo "Cores in place (part: $part):"
+case "$part" in
+  go) ls -l app/libs/libv2ray.aar ;;
+  aether-arm64-v8a) ls -l app/src/main/jniLibs/arm64-v8a/libaether.so ;;
+  aether-armeabi-v7a) ls -l app/src/main/jniLibs/armeabi-v7a/libaether.so ;;
+  *) ls -l app/libs/libv2ray.aar app/src/main/jniLibs/arm64-v8a/ app/src/main/jniLibs/armeabi-v7a/ app/src/main/assets/ ;;
+esac
