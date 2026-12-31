@@ -256,12 +256,48 @@ class BerimWidgetProvider : AppWidgetProvider() {
         fun openAppIntent(context: Context): Intent =
             activityIntent(context, ACTION_OPEN_APP)
 
+        /**
+         * The one-tap road the minimal widgets (item 23)
+         * share with this widget's power button: an activity
+         * PendingIntent carrying connect while off or failed
+         * and disconnect while connecting, connected or held,
+         * exactly [activityIntent]'s road into MainActivity.
+         * While the widget is disabled in settings the tap
+         * only opens the app. One [requestCode] per widget
+         * kind is enough: the intent action is part of a
+         * PendingIntent's identity, so connect, disconnect
+         * and open stay three distinct PendingIntents.
+         */
+        internal fun tapPendingIntent(
+            context: Context,
+            display: Display,
+            requestCode: Int,
+        ): PendingIntent {
+            val action = when {
+                !display.enabled -> ACTION_OPEN_APP
+                display.intentActive -> ACTION_DISCONNECT
+                else -> ACTION_CONNECT
+            }
+            return PendingIntent.getActivity(
+                context,
+                requestCode,
+                activityIntent(context, action).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                ),
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
         // -------------------------------------------------- repaint
 
         /**
-         * Repaint every placed widget from the standing
-         * Engine state. No widget placed: returns at once.
-         * Unchanged display: skipped unless [force].
+         * Repaint every placed widget of all three kinds
+         * (this one plus item 23's minimal pair) from the
+         * standing Engine state. No widget placed: returns
+         * at once. Unchanged display: skipped unless
+         * [force].
          */
         fun refreshAll(context: Context, force: Boolean = false) {
             updateAll(context, force)
@@ -270,10 +306,29 @@ class BerimWidgetProvider : AppWidgetProvider() {
         private fun updateAll(context: Context, force: Boolean) {
             runCatching {
                 val manager = AppWidgetManager.getInstance(context)
+                // All three widget kinds (item 13's full
+                // widget plus item 23's 1x1 switch and 2x1
+                // exit-country widget) repaint from the one
+                // display read, so they can never disagree
+                // about the state or the exit country.
                 val ids = manager.getAppWidgetIds(
                     ComponentName(context, BerimWidgetProvider::class.java),
                 )
-                if (ids.isEmpty()) return
+                val miniIds = manager.getAppWidgetIds(
+                    ComponentName(
+                        context, BerimWidgetMiniProvider::class.java,
+                    ),
+                )
+                val countryIds = manager.getAppWidgetIds(
+                    ComponentName(
+                        context, BerimWidgetCountryProvider::class.java,
+                    ),
+                )
+                if (ids.isEmpty() && miniIds.isEmpty() &&
+                    countryIds.isEmpty()
+                ) {
+                    return
+                }
                 val display = readDisplay(context)
                 if (!force && display.key == lastDisplayKey) return
                 lastDisplayKey = display.key
@@ -284,6 +339,16 @@ class BerimWidgetProvider : AppWidgetProvider() {
                         display,
                     )
                     manager.updateAppWidget(id, views)
+                }
+                for (id in miniIds) {
+                    manager.updateAppWidget(
+                        id, buildMiniRemoteViews(context, display),
+                    )
+                }
+                for (id in countryIds) {
+                    manager.updateAppWidget(
+                        id, buildCountryRemoteViews(context, display),
+                    )
                 }
             }
         }
@@ -455,12 +520,29 @@ class BerimWidgetProvider : AppWidgetProvider() {
 
         // -------------------------------------------------- display state
 
-        private data class Display(
+        /**
+         * The one apparent state every widget paints, in
+         * the order [readDisplay] judges it. The minimal
+         * widgets (item 23) turn it into a background color:
+         * grey off (and grey while disabled), the in-between
+         * tone while connecting, the final bright tone once
+         * connected, amber while traffic is held, red on
+         * failure, matching the main screen's connect
+         * button (item 22).
+         */
+        internal enum class PowerVisual {
+            DISABLED, OFF, CONNECTING, CONNECTED, HELD, FAILED,
+        }
+
+        internal data class Display(
             val enabled: Boolean,
             val intentActive: Boolean,
             val nextExitLive: Boolean,
+            val visual: PowerVisual,
             val statusText: String,
             val exitText: String,
+            /** Proven exit country, flag plus name; "—" unless connected. */
+            val countryText: String,
             val powerLabel: String,
             val dotRes: Int,
             val key: String,
@@ -477,7 +559,7 @@ class BerimWidgetProvider : AppWidgetProvider() {
          * only, never the exit IP: the home screen is not
          * the place for it.
          */
-        private fun readDisplay(context: Context): Display {
+        internal fun readDisplay(context: Context): Display {
             runCatching { L10n.load(context) }
             val fa = L10n.isFa
             val enabled = isEnabled(context)
@@ -498,6 +580,31 @@ class BerimWidgetProvider : AppWidgetProvider() {
                         phase != Engine.Phase.OFF &&
                         phase != Engine.Phase.FAILED))
             val failed = phase == Engine.Phase.FAILED && !held
+
+            // Same priority as the text branches below, so
+            // the minimal widgets' color always matches the
+            // words the full widget shows.
+            val visual = when {
+                !enabled -> PowerVisual.DISABLED
+                held -> PowerVisual.HELD
+                connected -> PowerVisual.CONNECTED
+                connecting -> PowerVisual.CONNECTING
+                failed -> PowerVisual.FAILED
+                else -> PowerVisual.OFF
+            }
+            // The proven exit country only, and only while
+            // connected: every other state shows the dash,
+            // never a stale country from a dead tunnel.
+            val country = Engine.exitCountry
+            val countryText = when {
+                connected && country.isNotEmpty() -> {
+                    val flag = Countries.flagOf(country)
+                    val name = Countries.nameOf(country)
+                    if (flag.isEmpty()) name else "$flag $name"
+                }
+                connected -> "…"
+                else -> "—"
+            }
 
             val statusText: String
             val exitText: String
@@ -523,12 +630,12 @@ class BerimWidgetProvider : AppWidgetProvider() {
                 }
                 connected -> {
                     statusText = L10n.t("On our way")
-                    val country = Engine.exitCountry
                     exitText = if (country.isNotEmpty()) {
-                        val flag = Countries.flagOf(country)
-                        val name = Countries.nameOf(country)
-                        val shown = if (flag.isEmpty()) name else "$flag $name"
-                        if (fa) "خروجی: $shown" else "Exit: $shown"
+                        if (fa) {
+                            "خروجی: $countryText"
+                        } else {
+                            "Exit: $countryText"
+                        }
                     } else if (fa) {
                         "خروجی: در حال بررسی"
                     } else {
@@ -576,15 +683,17 @@ class BerimWidgetProvider : AppWidgetProvider() {
             }
             val nextExitLive = connected || held
             val key = listOf(
-                enabled, intentActive, nextExitLive, fa,
-                statusText, exitText, powerLabel, dotRes,
+                enabled, intentActive, nextExitLive, fa, visual,
+                statusText, exitText, countryText, powerLabel, dotRes,
             ).joinToString("|")
             return Display(
                 enabled = enabled,
                 intentActive = intentActive,
                 nextExitLive = nextExitLive,
+                visual = visual,
                 statusText = statusText,
                 exitText = exitText,
+                countryText = countryText,
                 powerLabel = powerLabel,
                 dotRes = dotRes,
                 key = key,

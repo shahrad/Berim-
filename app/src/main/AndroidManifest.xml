@@ -177,6 +177,38 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/berim_widget_info" />
         </receiver>
+        <!-- Minimal home-screen widgets (item 23): the 1x1
+             one-tap switch and the 2x1 switch with the exit
+             country. Same shape as the widget above: not
+             exported, system updates and this app's own tap
+             PendingIntents reach them, no other app can
+             forge a connect/disconnect tap. Shared state,
+             settings gate and refresh road are documented on
+             BerimWidgetMiniProviders. -->
+        <receiver
+            android:name=".BerimWidgetMiniProvider"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/berim_widget_mini_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/berim_widget_mini_info" />
+        </receiver>
+        <receiver
+            android:name=".BerimWidgetCountryProvider"
+            android:exported="false"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/berim_widget_country_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/berim_widget_country_info" />
+        </receiver>
         <!-- FileProvider: not exported, grants temporary
              per-URI read access only, so an exported log or
              config file can be shared to one chosen app

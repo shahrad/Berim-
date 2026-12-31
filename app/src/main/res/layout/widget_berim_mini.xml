@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim minimal home-screen widget (item 23), 1x1 switch:
+     only the app icon on a rounded background whose color
+     is the connection state, painted by
+     BerimWidgetMiniProvider through the shared display read
+     in BerimWidgetProvider. The whole widget is the tap.
+     Inflated by the launcher process as RemoteViews: only
+     RemoteViews-safe views, no vector drawable and no
+     bundled font, so the icon is the launcher PNG. The
+     default background is the off grey, what the picker
+     preview and the first paint before onUpdate show. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_mini_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_berim_mini_off"
+    android:contentDescription="@string/berim_widget_mini_name"
+    android:padding="8dp">
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter"
+        android:src="@mipmap/ic_launcher" />
+</FrameLayout>

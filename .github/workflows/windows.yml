@@ -55,6 +55,7 @@ jobs:
           git fetch --depth=1 origin "${{ github.sha }}"
           git checkout FETCH_HEAD
 
+
       - name: Set up .NET
         # Pinned by full commit SHA and exact SDK, never floating:
         # a silent SDK drift must not change a release build.
@@ -348,6 +349,25 @@ jobs:
       - name: Test Windows app head
         working-directory: windows
         run: dotnet test tests/WayOut.App.Tests -c Release
+
+      # A signed release without Berim's own Windows certificate
+      # secrets can only fail deep inside packaging. Name the
+      # blocker by name before packaging instead: the pin in
+      # windows/scripts/pins.env is still upstream WayOut's and
+      # Berim holds no matching private key. Unsigned push and
+      # dispatch builds never reach this gate.
+      - name: Refuse signed release without Berim signing secrets
+        if: inputs.release
+        shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERT_BASE64 -or
+              -not $env:WINDOWS_CERT_PASSWORD) {
+            throw 'Signed Windows release blocked: WINDOWS_CERT_BASE64 / WINDOWS_CERT_PASSWORD secrets are not set and Berim has no Windows signing certificate of its own yet. See docs/windows-signing.md. Release Android only (platforms=android) until signing exists.'
+          }
+          Write-Host 'Windows signing secrets present.'
 
       # Signing secrets exist only on the release step. A debug
       # package run never holds the certificate in its environment.

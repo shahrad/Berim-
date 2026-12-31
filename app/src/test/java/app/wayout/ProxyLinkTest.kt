@@ -7,6 +7,7 @@ import app.wayout.proxy.ProxyLink
 import app.wayout.proxy.ProxyProtocol
 import java.util.Base64
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -129,6 +130,42 @@ class ProxyLinkTest {
         val benign = ProxyLink.parse(link("""{"xPaddingBytes":"100-1000"}"""))
         assertNotNull(benign)
         assertNotNull(OutboundBuilder.buildOutboundChecked(benign!!).outbound)
+    }
+
+    @Test
+    fun nullAetherTagBuildsDirectOutboundWithoutDialerProxy() {
+        // Berim items 20/21: the disconnected config test dials
+        // the config direct, so a null aetherTag must stamp no
+        // sockopt at all; the default stays chained.
+        val vless = ProxyLink.parse(
+            "vless://123e4567-e89b-12d3-a456-426614174000@example.com:443" +
+                "?security=tls&type=ws#Direct",
+        )
+        assertNotNull(vless)
+        val chained = OutboundBuilder.buildOutboundChecked(vless!!).outbound
+        assertNotNull(chained)
+        assertTrue(chained.toString().contains("\"dialerProxy\":\"proxy-proxy-1\""))
+        val direct = OutboundBuilder.buildOutboundChecked(vless, aetherTag = null).outbound
+        assertNotNull(direct)
+        assertFalse(direct.toString().contains("dialerProxy"))
+        assertFalse(direct.toString().contains("sockopt"))
+        // The transport shape survives; only the chain is gone.
+        assertNotNull(direct!!["streamSettings"])
+
+        // A plain shadowsocks link has no streamSettings of its
+        // own: chained gains one carrying only the sockopt,
+        // direct gains none.
+        val ss = ProxyLink.parse(
+            "ss://${b64("aes-256-gcm:secretpass")}@example.com:8388#SS",
+        )
+        assertNotNull(ss)
+        val ssChained = OutboundBuilder.buildOutboundChecked(ss!!).outbound
+        assertNotNull(ssChained)
+        assertTrue(ssChained.toString().contains("\"dialerProxy\":\"proxy-proxy-1\""))
+        val ssDirect = OutboundBuilder.buildOutboundChecked(ss, aetherTag = null).outbound
+        assertNotNull(ssDirect)
+        assertNull(ssDirect!!["streamSettings"])
+        assertFalse(ssDirect.toString().contains("dialerProxy"))
     }
 
     @Test

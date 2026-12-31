@@ -17,48 +17,62 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Berim item 10: test the user's own configs (singles and
- * subscription caches) by TCP ping and by real data exchange,
- * then hand the conclusively dead ones to
- * [Subscriptions.removeConfigs] for deletion.
+ * Berim items 10, 20 and 21: test the user's own configs
+ * (singles and subscription caches) by TCP ping and by real
+ * data exchange, then hand the conclusively dead ones to
+ * [Subscriptions.removeConfigs] for deletion. The UI blocks
+ * the test while the tunnel is up, so in practice a run
+ * happens disconnected, on the device's plain network.
  *
- * The data-exchange road is the app's own candidate check,
- * [CoreManager.measureCandidateDelay]: the candidate outbound
- * chained behind the live Aether entry, measured natively
- * against the delay test URL, so real traffic crosses the
- * exact chain a connection would use and the config's server
- * is never dialed direct. That road needs the Aether entry
- * running, which in this app means a connection is up or
- * coming up; there is no honest data verdict while the entry
- * is down, so such configs read [Verdict.INCONCLUSIVE] with
- * [Reason.NO_ENTRY], never dead, and deletion never takes
- * them. The data layer cannot start the entry itself: that
- * is Engine's connect road, and a test tap while disconnected
- * can only ping.
+ * Two data-exchange roads, chosen per config by whether the
+ * Aether entry is running when its measure starts:
+ * - Entry live: the app's own candidate check,
+ *   [CoreManager.measureCandidateDelay], the candidate
+ *   outbound chained behind the entry and measured natively
+ *   against the delay test URL, so real traffic crosses the
+ *   exact chain a connection would use and the config's
+ *   server is never dialed direct. If the entry dies mid-run,
+ *   failures from that point judge the road, not the config:
+ *   the result is [Verdict.INCONCLUSIVE] with
+ *   [Reason.NO_ENTRY], never dead.
+ * - Entry down: [CoreManager.measureCandidateDelayDirect],
+ *   the same native measure with the outbound unchained (no
+ *   dialerProxy, no Aether outbound), so real traffic crosses
+ *   the config itself on the plain network and the verdict is
+ *   honest while disconnected. Privacy: the config's server
+ *   and the local network see a direct connection from the
+ *   device. The only credential sent is the config's own, to
+ *   its own server, as any use of the config sends; the only
+ *   payload is the delay-test request through it. No extra
+ *   credential or payload is added.
  *
  * TCP ping roads, chosen in [Options.tcpRoad]:
- * - [TcpRoad.VIA_ENTRY] (default): a SOCKS5 CONNECT through
- *   the Aether entry to the config's server and port. It
- *   measures the chain leg a connection really uses and
- *   exposes nothing to the server or the local network, but
- *   like the data test it needs the entry running.
- * - [TcpRoad.DIRECT]: a bare TCP connect from the device to
- *   the server, the v2rayNG tcping shape. It works while
- *   disconnected, but the server sees the user's address and
- *   the local network sees a connection to that endpoint; no
- *   credential or payload is sent. Only an explicit user
- *   choice should select it. While the VPN is up the app's
- *   own sockets may ride the tunnel instead, so a direct
- *   reading taken connected may not be direct at all.
- * - [TcpRoad.OFF]: no ping, data test only.
- * Hysteria2 is UDP: no TCP ping is attempted for it.
+ * - [TcpRoad.VIA_ENTRY] (default): prefer the entry, a SOCKS5
+ *   CONNECT through it to the config's server and port,
+ *   measuring the chain leg a connection really uses and
+ *   exposing nothing to the server or the local network.
+ *   While the entry is down it falls back to the direct ping
+ *   below, the same direct road the data test then takes, so
+ *   a disconnected run still reports a real ping.
+ * - [TcpRoad.DIRECT]: always a bare TCP connect from the
+ *   device to the server, the v2rayNG tcping shape, even
+ *   while the entry is live. The server sees the device's
+ *   address and the local network sees a connection to that
+ *   endpoint; no credential or payload is sent. While the VPN
+ *   is up the app's own sockets may ride the tunnel instead,
+ *   so a direct reading taken connected may not be direct.
+ * - [TcpRoad.OFF]: no ping, data test only. The data road
+ *   above still follows the entry state.
+ * Hysteria2 is UDP: no TCP ping is attempted for it; its
+ * data test runs on either road like any other config.
  *
- * A failed ping alone never condemns a config. Direct
- * reachability is exactly what filtering breaks and the
- * chain exists to bypass, so [Verdict.DEAD] requires the
- * data test itself to run and fail, twice when
- * [Options.dataConfirmRetry] stands, with the entry alive
- * throughout. Everything else inconclusive stays stored.
+ * A failed ping alone never condemns a config. [Verdict.DEAD]
+ * requires the data test itself to run and fail conclusively
+ * (a native no-reply, never a not-tested), twice when
+ * [Options.dataConfirmRetry] stands, on whichever road the
+ * run took, with the entry alive throughout a chained run.
+ * Data success is [Verdict.ALIVE] whatever the ping said.
+ * Everything else is inconclusive and stays stored.
  *
  * [test] blocks on the network and on native measures (up to
  * CoreManager's measure budget per config); call it off the
@@ -74,13 +88,13 @@ object ConfigTester {
     enum class Verdict { ALIVE, DEAD, INCONCLUSIVE }
 
     enum class Reason {
-        /** Real traffic crossed the chain; dataDelayMs stands. */
+        /** Real traffic crossed the config; dataDelayMs stands. */
         DATA_OK,
 
-        /** The data test ran behind a live entry and failed. */
+        /** The data test ran, chained or direct, and failed. */
         DATA_FAILED,
 
-        /** No Aether entry running, so no chain test could run. */
+        /** The entry died mid-run, so the chain test stopped judging. */
         NO_ENTRY,
 
         /** The data test was not run or returned not-tested. */
@@ -97,6 +111,7 @@ object ConfigTester {
     }
 
     class Options(
+        /** VIA_ENTRY prefers the entry and falls back to direct while it is down. */
         val tcpRoad: TcpRoad = TcpRoad.VIA_ENTRY,
         val dataTest: Boolean = true,
         val tcpTimeoutMs: Int = 3_000,
@@ -116,9 +131,9 @@ object ConfigTester {
      * One config's test outcome. [raw] is the deletion
      * identity, never displayed and never logged. A null
      * [tcpPingMs] with [tcpAttempted] false means no ping
-     * ran (road off, UDP protocol, or entry down); with
-     * [tcpAttempted] true it means the connect failed.
-     * [dataDelayMs] stands only on a passed data test.
+     * ran (road off or UDP protocol); with [tcpAttempted]
+     * true it means the connect failed. [dataDelayMs] stands
+     * only on a passed data test.
      */
     class Result(
         val entryId: String,
@@ -134,7 +149,23 @@ object ConfigTester {
     ) {
         /** True only when deletion may take this config. */
         val conclusivelyDead: Boolean get() = verdict == Verdict.DEAD
+
+        /** The ping to show and sort by: TCP ping, else the data delay. */
+        val pingMs: Long? get() = tcpPingMs ?: dataDelayMs
     }
+
+    /**
+     * Pure display order for test results: lowest ping first
+     * ([Result.pingMs], the TCP ping or, when no ping stands,
+     * the data delay), results with no ping last. The sort is
+     * stable, so equal pings and the no-ping tail keep their
+     * stored order. The input list is not mutated.
+     */
+    fun sortByPing(results: List<Result>): List<Result> =
+        results.sortedWith(
+            compareBy<Result> { it.pingMs == null }
+                .thenBy { it.pingMs ?: Long.MAX_VALUE },
+        )
 
     /**
      * Test user configs and return one [Result] per config
@@ -286,22 +317,25 @@ object ConfigTester {
         if (cancel?.cancelled == true) {
             return Measurement(null, false, null, Verdict.INCONCLUSIVE, Reason.CANCELLED)
         }
+        // One road per config, read once: entry live means the
+        // chained test, entry down the direct test on the plain
+        // network, ping and data alike. A chained run whose
+        // entry dies mid-measure stops judging (NO_ENTRY below)
+        // instead of silently switching roads halfway.
+        val entryLive = AetherSupervisor.isRunning()
         val timeoutMs = options.tcpTimeoutMs.coerceIn(200, 15_000)
         var tcpPingMs: Long? = null
         var tcpAttempted = false
         if (options.tcpRoad != TcpRoad.OFF &&
             candidate.protocol != ProxyProtocol.HYSTERIA2
         ) {
-            when (options.tcpRoad) {
-                TcpRoad.DIRECT -> {
-                    tcpAttempted = true
-                    tcpPingMs = tcpPingDirect(candidate.server, candidate.port, timeoutMs)
-                }
-                TcpRoad.VIA_ENTRY -> if (AetherSupervisor.isRunning()) {
-                    tcpAttempted = true
-                    tcpPingMs = tcpPingViaEntry(candidate.server, candidate.port, timeoutMs)
-                }
-                TcpRoad.OFF -> Unit
+            tcpAttempted = true
+            tcpPingMs = if (options.tcpRoad == TcpRoad.VIA_ENTRY && entryLive) {
+                tcpPingViaEntry(candidate.server, candidate.port, timeoutMs)
+            } else {
+                // DIRECT always, VIA_ENTRY as the disconnected
+                // fallback: a bare connect, nothing sent.
+                tcpPingDirect(candidate.server, candidate.port, timeoutMs)
             }
         }
 
@@ -310,46 +344,49 @@ object ConfigTester {
         var dataNotTested = false
         var noEntry = false
         if (options.dataTest) {
-            if (!AetherSupervisor.isRunning()) {
-                noEntry = true
-            } else {
-                val attempts = if (options.dataConfirmRetry) 2 else 1
-                for (attempt in 1..attempts) {
-                    if (cancel?.cancelled == true) break
-                    if (!AetherSupervisor.isRunning()) {
-                        // The entry died mid-run: failures from
-                        // here on judge the road, not the config.
-                        noEntry = true
-                        dataFailures = 0
+            val attempts = if (options.dataConfirmRetry) 2 else 1
+            for (attempt in 1..attempts) {
+                if (cancel?.cancelled == true) break
+                if (entryLive && !AetherSupervisor.isRunning()) {
+                    // The entry died mid-run: failures from
+                    // here on judge the road, not the config.
+                    noEntry = true
+                    dataFailures = 0
+                    break
+                }
+                val delay = if (entryLive) {
+                    CoreManager.measureCandidateDelay(candidate, batch)
+                } else {
+                    CoreManager.measureCandidateDelayDirect(candidate, batch)
+                }
+                when {
+                    cancel?.cancelled == true -> {
+                        CoreManager.cancelCandidateDelays(batch, "config test cancelled")
+                        return Measurement(
+                            tcpPingMs, tcpAttempted, null,
+                            Verdict.INCONCLUSIVE, Reason.CANCELLED,
+                        )
+                    }
+                    delay >= 0 -> {
+                        dataDelayMs = delay
                         break
                     }
-                    val delay = CoreManager.measureCandidateDelay(candidate, batch)
-                    when {
-                        cancel?.cancelled == true -> {
-                            CoreManager.cancelCandidateDelays(batch, "config test cancelled")
-                            return Measurement(
-                                tcpPingMs, tcpAttempted, null,
-                                Verdict.INCONCLUSIVE, Reason.CANCELLED,
-                            )
-                        }
-                        delay >= 0 -> {
-                            dataDelayMs = delay
+                    delay == -1L -> {
+                        if (entryLive && !AetherSupervisor.isRunning()) {
+                            noEntry = true
+                            dataFailures = 0
                             break
                         }
-                        delay == -1L -> {
-                            if (!AetherSupervisor.isRunning()) {
-                                noEntry = true
-                                dataFailures = 0
-                                break
-                            }
-                            dataFailures++
-                        }
-                        // -3 and anything else: never tested,
-                        // never a dead verdict.
-                        else -> {
-                            dataNotTested = true
-                            break
-                        }
+                        // Ran and no reply landed, on either
+                        // road: a conclusive failure, confirmed
+                        // by the retry before it can read DEAD.
+                        dataFailures++
+                    }
+                    // -3 and anything else: never tested,
+                    // never a dead verdict.
+                    else -> {
+                        dataNotTested = true
+                        break
                     }
                 }
             }
@@ -403,7 +440,8 @@ object ConfigTester {
     /**
      * Bare TCP connect timing, DNS included. Sends nothing;
      * the server and the local network still see the connect
-     * itself, which is why this road is opt-in only.
+     * itself. This is the disconnected road (and the explicit
+     * DIRECT road); the class doc carries the privacy note.
      */
     internal fun tcpPingDirect(server: String, port: Int, timeoutMs: Int): Long? {
         val start = System.nanoTime()

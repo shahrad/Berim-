@@ -91,7 +91,8 @@ import kotlin.math.abs
  *
  * Named adaptations: Bettbox dials through its mihomo core; WayOut
  * dials every connection through the serving chain's internal SOCKS
- * inbound (CoreManager.SOCKS_PORT, domain targets only, no phone DNS),
+ * inbound (CoreManager.SOCKS_PORT, domain or IP-literal targets
+ * resolved and dialed at the exit, no phone DNS),
  * so the test measures the chained exit and never leaks beside it.
  * HTTP/1.1 keep-alive connections replace Bettbox's Go client pool
  * (its h2/h3 roads are not copied; the SOCKS seam carries TCP only).
@@ -101,7 +102,23 @@ import kotlin.math.abs
  * and a disconnect mid-test cancels instead of falling back.
  * Provider answers are untrusted input: hosts, redirects and
  * bodies are validated and capped, and a provider may not point
- * the test at a private address. Sections: provider, size and
+ * the test at a private address. Berim item 25: an exit that
+ * lands on IPv6 (or a provider answering with an IPv6 literal
+ * server) must still test, so IP literals ride the SOCKS
+ * CONNECT with their own address type, never as a domain name
+ * the exit would try to resolve, and a provider host may be a
+ * bracketed or bare IPv6 literal with the private-address
+ * refusal unchanged. When the chosen provider cannot prepare
+ * or cannot answer latency on this exit, the other providers
+ * are tried in turn before the test is called failed; the
+ * effective provider replaces the chosen one in the snapshot
+ * so the sheet names the road actually measured. That
+ * fallback lives only in prepare and latency, where almost no
+ * data has moved: a download or upload failure never restarts
+ * the test on another provider and spends the user's data
+ * twice, and a cancel or a disconnect mid-test still stops
+ * the test outright, with no fallback and no direct road.
+ * Sections: provider, size and
  * state model; snapshot, listener and generation-scoped cancel;
  * the Tester prepare roads; latency and load measurement with
  * the phase counter; speed math; private-host refusal; then
@@ -317,6 +334,32 @@ object SpeedTest {
         notifyPublished(published)
     }
 
+    /**
+     * The provider a running test actually measures, after a
+     * prepare/latency fallback, replaces the chosen one in the
+     * snapshot at once: the sheet's provider chip and the
+     * finished result must name the road that produced the
+     * numbers, never the road that refused. A stale generation
+     * publishes nothing over a newer test.
+     */
+    private fun publishEffectiveProvider(gen: Int, provider: Provider, state: State) {
+        val published = synchronized(stateLock) {
+            if (gen != generation) return
+            currentProvider = provider
+            currentState = state
+            publishLocked()
+        }
+        notifyPublished(published)
+    }
+
+    /**
+     * Prepare/latency fallback order, pure and unit-tested:
+     * the chosen provider first, then the others in declared
+     * order, each at most once.
+     */
+    internal fun providerFallbackOrder(selected: Provider): List<Provider> =
+        listOf(selected) + Provider.entries.filter { it != selected }
+
     private fun cancelLocked(clearState: Boolean) {
         val old = generation
         generation++
@@ -354,10 +397,15 @@ object SpeedTest {
     )
 
     private class Tester(
-        private val provider: Provider,
+        chosenProvider: Provider,
         private val size: Size,
         private val gen: Int,
     ) {
+        // The effective provider: the chosen one until a
+        // prepare/latency fallback moves the test to another
+        // road, after which prepare, the Cloudflare upload
+        // shape and the snapshot all follow this value.
+        private var provider: Provider = chosenProvider
         private fun isCancelled(): Boolean = SpeedTest.isCancelled(gen)
 
         private fun push(state: State) {
@@ -371,10 +419,13 @@ object SpeedTest {
         @Volatile
         private var state = State()
         private val totalBytes = AtomicLong(0)
-        // One deadline for the whole prepare road, redirects and
-        // the Ookla retry included: a trickling provider cannot
-        // hold CONNECTING past two request timeouts.
-        private val prepareDeadlineMs = System.currentTimeMillis() + REQUEST_TIMEOUT_MS * 2L
+        // One deadline for one provider's whole prepare road,
+        // redirects and the Ookla retry included: a trickling
+        // provider cannot hold CONNECTING past two request
+        // timeouts. A fallback provider gets its own deadline,
+        // reset when its attempt starts, or the first provider
+        // eating its budget would fail every later road unread.
+        private var prepareDeadlineMs = System.currentTimeMillis() + REQUEST_TIMEOUT_MS * 2L
 
         private fun prepareRemainingMs(): Int {
             val remaining = prepareDeadlineMs - System.currentTimeMillis()
@@ -419,19 +470,7 @@ object SpeedTest {
         }
 
         private fun execute() {
-            val target = prepare()
-            checkAlive()
-            state = state.copy(
-                serverCountry = target.country,
-                serverCity = target.city,
-                serverColo = target.colo,
-                serverSponsor = target.sponsor,
-            )
-
-            state = state.copy(phase = Phase.LATENCY, progress = 0f, speedBps = 0.0)
-            val samples = measureLatency(target)
-            checkAlive()
-            if (samples.isEmpty()) throw Blocked()
+            val (target, samples) = prepareWithFallback()
             val (latency, jitter) = latencyStats(samples)
             state = state.copy(latencyMs = latency, jitterMs = jitter)
 
@@ -452,6 +491,63 @@ object SpeedTest {
             // never a DONE sheet with a blank upload tile.
             if (upload <= 0) throw Blocked()
             state = state.copy(uploadBps = upload)
+        }
+
+        /**
+         * Prepare plus latency, with provider fallback: an exit
+         * one provider refuses or cannot reach (an IPv6-only
+         * landing, a filtered config host) still gets its test
+         * from another provider. Only these two phases fall
+         * back, where almost no data has moved; download and
+         * upload failures in [execute] never restart the test.
+         * A cancel or a disconnect is not a provider failure:
+         * it stops the test at once, with no next provider and
+         * no direct road.
+         */
+        private fun prepareWithFallback(): Pair<Target, List<Double>> {
+            val order = providerFallbackOrder(provider)
+            var lastFailure: Exception? = null
+            for ((index, candidate) in order.withIndex()) {
+                checkAlive()
+                provider = candidate
+                prepareDeadlineMs =
+                    System.currentTimeMillis() + REQUEST_TIMEOUT_MS * 2L
+                // Nothing from a refused road may stand under
+                // the next provider's name: provider and the
+                // cleared state publish in one snapshot.
+                state = State()
+                publishEffectiveProvider(gen, candidate, state)
+                try {
+                    val target = prepare()
+                    checkAlive()
+                    state = state.copy(
+                        serverCountry = target.country,
+                        serverCity = target.city,
+                        serverColo = target.colo,
+                        serverSponsor = target.sponsor,
+                    )
+                    state = state.copy(
+                        phase = Phase.LATENCY, progress = 0f, speedBps = 0.0,
+                    )
+                    val samples = measureLatency(target)
+                    checkAlive()
+                    if (samples.isEmpty()) throw Blocked()
+                    return target to samples
+                } catch (e: Exception) {
+                    if (isCancelled()) throw e
+                    if (Engine.phase != Engine.Phase.CONNECTED) {
+                        // Disconnect mid-test cancels, exactly
+                        // as checkAlive does; it never falls
+                        // back to another provider.
+                        cancelIfCurrent(gen)
+                        throw e
+                    }
+                    lastFailure = e
+                    if (index == order.lastIndex) throw e
+                }
+            }
+            // Unreachable: the last candidate rethrows above.
+            throw lastFailure ?: Blocked()
         }
 
         private fun checkAlive() {
@@ -536,12 +632,13 @@ object SpeedTest {
             val threads = hosts.mapIndexed { index, server ->
                 thread(name = "wayout-speedtest-pick", isDaemon = true) {
                     runCatching {
-                        val conn = Conn.open(
-                            "https://${server.optString("host")}/latency.txt", gen,
-                            prepareRemainingMs(),
-                        )
+                        // A bare IPv6 host gains its brackets
+                        // here, or the URL never parses.
+                        val latencyUrl =
+                            "https://${providerHostForUrl(server.optString("host"))}/latency.txt"
+                        val conn = Conn.open(latencyUrl, gen, prepareRemainingMs())
                         conn.use {
-                            val (rtt, code) = it.latencyOnce("https://${server.optString("host")}/latency.txt")
+                            val (rtt, code) = it.latencyOnce(latencyUrl)
                             if (code == 200) latencies[index] = maxOf(rtt, 0.001)
                         }
                     }
@@ -569,7 +666,7 @@ object SpeedTest {
             }
             if (best < 0) throw Blocked()
             val server = hosts[best]
-            val base = "https://${server.optString("host")}"
+            val base = "https://${providerHostForUrl(server.optString("host"))}"
             return Target(
                 latencyUrl = "$base/latency.txt",
                 downloadUrl = "$base/download?size=$TRANSFER_BYTES",
@@ -578,18 +675,6 @@ object SpeedTest {
                 city = server.optString("name"),
                 sponsor = server.optString("sponsor"),
             )
-        }
-
-        private fun isValidProviderHost(host: String): Boolean {
-            if (host.isEmpty() || host.length > 259) return false
-            val colon = host.lastIndexOf(':')
-            val name = if (colon >= 0) host.substring(0, colon) else host
-            if (colon >= 0) {
-                val port = host.substring(colon + 1).toIntOrNull() ?: return false
-                if (port !in 1..65535) return false
-            }
-            val lower = name.lowercase()
-            return ProxyLink.isValidHost(lower) && !isPrivateProviderHost(lower)
         }
 
         private fun parseAppleEndpoint(host: String): Pair<String, String> {
@@ -643,6 +728,7 @@ object SpeedTest {
             var conn: Conn? = null
             try {
                 conn = Conn.open(target.latencyUrl, gen)
+                var failuresBeforeFirstSample = 0
                 for (i in 0 until LATENCY_COUNT) {
                     if (isCancelled()) break
                     try {
@@ -650,6 +736,14 @@ object SpeedTest {
                         if (code != 200) throw Blocked()
                         samples.add(rtt)
                     } catch (e: Exception) {
+                        // A road that has answered nothing after
+                        // three tries is a refused road, not a
+                        // slow one: stop here so the provider
+                        // fallback starts in seconds instead of
+                        // after twelve timed-out samples. Once a
+                        // sample stands, the old shape holds and
+                        // the phase rides out later failures.
+                        if (samples.isEmpty() && ++failuresBeforeFirstSample >= 3) break
                         runCatching { conn?.close() }
                         conn = runCatching { Conn.open(target.latencyUrl, gen) }.getOrNull() ?: break
                     }
@@ -1044,6 +1138,68 @@ object SpeedTest {
     }
 
     /**
+     * One provider-supplied host field (the Ookla server list):
+     * a bare hostname or IP literal, each with an optional
+     * port. IPv6 stands bracketed with an optional port
+     * ("[2606:4700::1]:8080", "[2606:4700::1]") or bare with
+     * no port ("2606:4700::1", where a trailing group is part
+     * of the address, never a port); splitting a bare IPv6 at
+     * its last colon, the old shape, refused every IPv6 server
+     * outright. Userinfo, a path, a query, a zone id and a
+     * private address in any spelling still refuse, so provider
+     * data cannot point the test at another road. Pure and
+     * unit-tested.
+     */
+    internal fun isValidProviderHost(host: String): Boolean {
+        if (host.isEmpty() || host.length > 259) return false
+        if (host.any { it.isWhitespace() || it.isISOControl() }) return false
+        val (name, port) = splitProviderHost(host) ?: return false
+        if (port != null && port !in 1..65535) return false
+        val lower = name.lowercase()
+        return ProxyLink.isValidHost(lower) && !isPrivateProviderHost(lower)
+    }
+
+    /** Host name and optional port of a provider host field, or null on bad shape. */
+    private fun splitProviderHost(host: String): Pair<String, Int?>? {
+        if (host.startsWith('[')) {
+            val close = host.indexOf(']')
+            if (close < 0) return null
+            val name = host.substring(1, close)
+            // Brackets are IPv6 syntax only; a bracketed name
+            // or IPv4 quad is not a host field this app dials.
+            if (!name.contains(':')) return null
+            val rest = host.substring(close + 1)
+            if (rest.isEmpty()) return name to null
+            if (!rest.startsWith(':')) return null
+            val port = parseProviderPort(rest.substring(1)) ?: return null
+            return name to port
+        }
+        if (host.contains('[') || host.contains(']')) return null
+        // Two or more colons: a bare IPv6 literal, no port.
+        if (host.count { it == ':' } >= 2) return host to null
+        val colon = host.indexOf(':')
+        if (colon < 0) return host to null
+        val port = parseProviderPort(host.substring(colon + 1)) ?: return null
+        return host.substring(0, colon) to port
+    }
+
+    /** Digits-only port, so "+443" and "-1" never parse as one. */
+    private fun parseProviderPort(text: String): Int? {
+        if (text.isEmpty() || text.length > 5 || !text.all { it.isDigit() }) return null
+        return text.toIntOrNull()
+    }
+
+    /**
+     * A validated provider host as it must stand in a URL: a
+     * bare IPv6 literal gains its brackets, everything else
+     * (hostname, IPv4, already bracketed IPv6, any port) stands
+     * as given. Without this a bare IPv6 server built an
+     * unparseable URL and the test died before dialing.
+     */
+    internal fun providerHostForUrl(host: String): String =
+        if (!host.startsWith('[') && host.count { it == ':' } >= 2) "[$host]" else host
+
+    /**
      * Provider data may not point the test at the phone's own
      * network: private literals in every spelling a resolver
      * might reinterpret (inet_aton, hex, expanded or mapped
@@ -1160,9 +1316,10 @@ object SpeedTest {
 
     /**
      * One keep-alive HTTPS connection through the serving SOCKS.
-     * SOCKS greeting and domain CONNECT copied from SocksHttp, the
-     * app's proven road; TLS SNI plus HTTPS endpoint identification
-     * the same.
+     * SOCKS greeting copied from SocksHttp, the app's proven
+     * road, and the CONNECT request from ConfigTester so an IP
+     * literal target keeps its address type; TLS SNI plus
+     * HTTPS endpoint identification the same.
      */
     private class Conn private constructor(
         private val socket: SSLSocket,
@@ -1206,13 +1363,16 @@ object SpeedTest {
                     if (greeting[0] != 0x05.toByte() || greeting[1] != 0x00.toByte()) {
                         throw IOException("SOCKS greeting refused")
                     }
-                    val hostBytes = host.toByteArray(Charsets.UTF_8)
-                    if (hostBytes.isEmpty() || hostBytes.size > 255) throw IOException("host out of range")
-                    val request = ByteArrayOutputStream()
-                    request.write(byteArrayOf(0x05, 0x01, 0x00, 0x03, hostBytes.size.toByte()))
-                    request.write(hostBytes)
-                    request.write(byteArrayOf((port shr 8).toByte(), port.toByte()))
-                    out.write(request.toByteArray())
+                    // The CONNECT target keeps its own address
+                    // type: a domain as 0x03, an IPv4 literal as
+                    // 0x01, an IPv6 literal as 0x04. Sending an
+                    // IP literal as a domain name, the old shape,
+                    // asked the exit to resolve "2606:..." as a
+                    // hostname and the test died on every IPv6
+                    // landing or IPv6 provider server.
+                    // ConfigTester's builder is the app's one
+                    // proven spelling of this request.
+                    out.write(ConfigTester.socksConnectRequest(host, port))
                     out.flush()
                     val head = readRaw(input, 4)
                     if (head[1] != 0x00.toByte()) throw IOException("SOCKS connect failed")

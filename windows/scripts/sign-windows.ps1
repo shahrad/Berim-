@@ -1,8 +1,13 @@
-# Authenticode signing, user ruling 2026-12-20: self-signed like
-# the APK, no certificate authority, no organization. Signs exe,
-# helper, installer and the Inno uninstaller with our own
-# long-lived WayOut certificate (CN=WayOut, RSA-4096, valid to
-# 2051). The PFX and password come from CI secrets only, never
+# Authenticode signing. Berim fork note: the pin in
+# scripts/pins.env is still the upstream WayOut certificate
+# (CN=WayOut, RSA-4096, valid to 2051); Berim does not hold
+# that private key and must never ship signed as WayOut.
+# Before the first signed Berim Windows release, replace the
+# pin with Berim's own signing identity (SignPath Foundation
+# application drafted; see docs/windows-signing.md) and set
+# the matching CI secrets. Signs exe, helper, installer and
+# the Inno uninstaller. The PFX and password come from CI
+# secrets only, never
 # from git: WINDOWS_CERT_BASE64 and WINDOWS_CERT_PASSWORD. A
 # release without them fails here on purpose: no unsigned
 # release asset ever ships. SmartScreen will still warn on
@@ -69,7 +74,7 @@ function Import-SigningCert {
   }
   if (-not $script:certBase64 -or
       -not $script:certPassword) {
-    throw "WINDOWS_CERT_BASE64 / WINDOWS_CERT_PASSWORD secrets are not set. Refusing to ship unsigned."
+    throw "WINDOWS_CERT_BASE64 / WINDOWS_CERT_PASSWORD secrets are not set. Berim has no Windows signing certificate yet (see docs/windows-signing.md). Refusing to ship unsigned."
   }
   # Unique temp name: a fixed path could collide with a
   # parallel run or leave a predictable certificate file
@@ -106,9 +111,9 @@ function Import-SigningCert {
     $wrongPath = "Cert:\CurrentUser\My\$($imported.Thumbprint)"
     Remove-Item $wrongPath -Force -ErrorAction SilentlyContinue
     if (Get-Item $wrongPath -ErrorAction SilentlyContinue) {
-      throw "Imported certificate is not the pinned WayOut certificate and could not be removed from the store."
+      throw "Imported certificate is not the pinned certificate and could not be removed from the store."
     }
-    throw "Imported certificate is not the pinned WayOut certificate."
+    throw "Imported certificate is not the pinned certificate."
   }
   $sha256 = [Security.Cryptography.SHA256]::Create()
   try {
@@ -123,7 +128,7 @@ function Import-SigningCert {
   if (-not $imported.HasPrivateKey) {
     Remove-Item $script:storePath -Force `
       -ErrorAction SilentlyContinue
-    throw "Imported WayOut certificate carries no private key."
+    throw "Imported certificate carries no private key."
   }
   return "imported"
 }
@@ -144,7 +149,7 @@ function Assert-SignedFile {
   # /pa is the wrong check. The right check is exact: a
   # signature exists, its hash matches the file, a
   # timestamp countersignature stands, and the signer is
-  # byte-for-byte the pinned WayOut certificate. The
+  # byte-for-byte the pinned certificate. The
   # observed status is logged so it can be allowlisted
   # from evidence, never guessed.
   $sig = Get-AuthenticodeSignature $File
@@ -179,7 +184,7 @@ function Assert-SignedFile {
       $sha256.ComputeHash($sig.SignerCertificate.RawData))
   } finally { $sha256.Dispose() }
   if ($actualSha256 -ne $script:pinSha256) {
-    throw "Signer SHA-256 mismatch for $File : not the pinned WayOut certificate"
+    throw "Signer SHA-256 mismatch for $File : not the pinned certificate"
   }
 }
 
@@ -200,7 +205,7 @@ if ($VerifyOnly) {
       throw "cannot verify missing file: $file"
     }
     Assert-SignedFile $file
-    Write-Host "Verified $file signed by pinned WayOut certificate"
+    Write-Host "Verified $file signed by pinned certificate"
   }
   return
 }
@@ -241,7 +246,7 @@ try {
       throw "signtool sign failed for $file after 3 attempts"
     }
     Assert-SignedFile $file
-    Write-Host "Signed $file with pinned WayOut certificate $script:pin"
+    Write-Host "Signed $file with pinned certificate $script:pin"
   }
 } finally {
   if ($session -eq "imported") {

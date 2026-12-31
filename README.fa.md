@@ -8,7 +8,7 @@
 
 # Berim
 
-**اتصال بی‌وقفه، با یک ضربه.**
+**اینترنت آزاد، با یک ضربه.**
 
 بریم پنل ابزارها (تست شبکه با پیشنهاد، اسکن آی‌پی تمیز،
 دی‌ان‌اس‌یاب، بررسی خروجی و نشت)، کپی لاگ و آپدیت دستی
@@ -18,7 +18,7 @@
 خروجی. خروجی هیچ‌وقت مستقیم گرفته نمی‌شود و همهٔ داده‌ها اول از
 ورودی رد می‌شوند.
 
-[![Version](https://img.shields.io/badge/version-v0.3.3--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.3-berim)
+[![Version](https://img.shields.io/badge/version-v0.3.4--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.4-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -49,30 +49,12 @@
 > این یک نسخهٔ آزمایشی عمومی است و هر روز روی شبکهٔ واقعی در ایران
 > آزمایش می‌شود. گزارش همراه لاگ بیشترین کمک را می‌کند.
 
-## 📸 اسکرین‌شات‌ها
-
-<div align="center">
-
-<img src="docs/screenshots/01-main-dark.png" width="200" alt="صفحه اصلی بریم، فارسی، تیره">
-<img src="docs/screenshots/02-main-light.png" width="200" alt="صفحه اصلی بریم، انگلیسی، روشن">
-<img src="docs/screenshots/03-main-amoled.png" width="200" alt="بریم متصل، مشکی خالص، بنر کافه اندروید">
-<img src="docs/screenshots/04-main-persian.png" width="200" alt="بریم متصل، فارسی">
-
-<img src="docs/screenshots/05-exit-country.png" width="200" alt="انتخاب کشور خروجی">
-<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="ابزارها: بررسی خروجی و نشت">
-<img src="docs/screenshots/07-speed-test.png" width="200" alt="تست سرعت">
-<img src="docs/screenshots/08-session-steps.png" width="200" alt="درباره بریم">
-
-<img src="docs/screenshots/09-windows.png" width="640" alt="بریم برای ویندوز، پنجره اصلی">
-
-</div>
-
 ## <a id="download"></a>⬇️ دانلود
 
 <div align="center">
 
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.3-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.3-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.4-berim/Berim-v0.3.4-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.4-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.4--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.4-berim/Berim-v0.3.4-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.4-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.4--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
@@ -107,6 +89,25 @@
 > داده‌های برنامه را پاک نکنید: هویت ذخیره‌شدهٔ WARP پاک می‌شود و
 > ثبت‌نام تازه ممکن است زیر تیغ شبکه بیفتد.
 
+
+
+## 📸 اسکرین‌شات‌ها
+
+<div align="center">
+
+<img src="docs/screenshots/01-main-dark.png" width="200" alt="صفحه اصلی بریم، فارسی، تیره">
+<img src="docs/screenshots/02-main-light.png" width="200" alt="صفحه اصلی بریم، انگلیسی، روشن">
+<img src="docs/screenshots/03-main-amoled.png" width="200" alt="بریم متصل، مشکی خالص، بنر کافه اندروید">
+<img src="docs/screenshots/04-main-persian.png" width="200" alt="بریم متصل، فارسی">
+
+<img src="docs/screenshots/05-exit-country.png" width="200" alt="انتخاب کشور خروجی">
+<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="ابزارها: بررسی خروجی و نشت">
+<img src="docs/screenshots/07-speed-test.png" width="200" alt="تست سرعت">
+<img src="docs/screenshots/08-session-steps.png" width="200" alt="درباره بریم">
+
+<img src="docs/screenshots/09-windows.png" width="640" alt="بریم برای ویندوز، پنجره اصلی">
+
+</div>
 
 ## <a id="features"></a>✨ امکانات
 
@@ -354,9 +355,62 @@ Berim نرم‌افزار آزاد است و با مجوز
 <bdi>GNU Affero General Public License</bdi> نسخهٔ ۳ منتشر می‌شود.
 متن کامل در فایل [`LICENSE`](LICENSE) است.
 
+## 🙏 سپاس
+
+بریم روی کار آزاد دیگران ایستاده است. از همهٔ اکانت‌هایی که
+ریپوهایشان ساخت این برنامه را ممکن کرد سپاسگزاریم:
+
+- [justVisiting992](https://github.com/justVisiting992) —
+  [WayOut](https://github.com/justVisiting992/WayOut)، برنامه‌ای
+  که بریم فورک آن است، و
+  [xray-Config-Collector](https://github.com/justVisiting992/xray-Config-Collector)
+  برای فهرست خروجی داخلی.
+- [patterniha](https://github.com/patterniha) —
+  [AndroidLibXrayLite](https://github.com/patterniha/AndroidLibXrayLite)،
+  [Aether](https://github.com/patterniha/Aether) و PattNG که
+  WayOut سازوکارهایش را از آن آموخت.
+- [XTLS](https://github.com/XTLS) —
+  [Xray-core](https://github.com/XTLS/Xray-core)، هستهٔ پروکسی.
+- [Noisemux](https://github.com/Noisemux) —
+  [Zeptun](https://github.com/Noisemux/zeptun).
+- [heiher](https://github.com/heiher) —
+  [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
+  و [CluvexStudio](https://github.com/CluvexStudio) —
+  [ZedSecure-Cores](https://github.com/CluvexStudio/ZedSecure-Cores)
+  برای ساخت‌های اندرویدی آن.
+- [FDeghy](https://github.com/FDeghy) —
+  داده‌های جغرافیایی
+  [Iran-v2ray-rules](https://github.com/FDeghy/Iran-v2ray-rules)
+  و [Loyalsoldier](https://github.com/Loyalsoldier) —
+  قوانین [geoip](https://github.com/Loyalsoldier/geoip).
+- [hagezi](https://github.com/hagezi) —
+  [dns-blocklists](https://github.com/hagezi/dns-blocklists).
+- [meisamodin](https://github.com/meisamodin) — V2Fall که پنل
+  ابزارهای بریم ابزارهای کمکی‌اش را بازپیاده‌سازی می‌کند.
+- [yammadev](https://github.com/yammadev) — آثار
+  [flag-icons](https://github.com/yammadev/flag-icons).
+- [rastikerdar](https://github.com/rastikerdar) — قلم
+  [وزیرمتن](https://github.com/rastikerdar/vazirmatn) و Indian
+  Type Foundry برای قلم Rajdhani.
+- [androidx](https://github.com/androidx) —
+  [AndroidX و CameraX](https://github.com/androidx/androidx)،
+  [zxing](https://github.com/zxing) —
+  رمزگشایی QR با [ZXing](https://github.com/zxing/zxing) و
+  [JetBrains](https://github.com/JetBrains) —
+  [Kotlin](https://github.com/JetBrains/kotlin) و
+  kotlinx.serialization.
+
+هر کدام مجوز خودش را دارد؛ متن‌ها در
+[`licenses/`](licenses/) و [`NOTICE`](NOTICE) است.
+
+امضای کد ویندوز: [سیاست امضای کد](docs/code-signing-policy.md) و
+[windows-signing.md](docs/windows-signing.md) را ببینید. ساخت‌های
+ویندوز هنوز امضا نشده‌اند و انتشار امضاشدهٔ ویندوز منتظر گواهی
+خود بریم است.
+
 <div align="center">
 
-**Berim** · اتصال بی‌وقفه، با یک ضربه · [⬆️ برگشت به بالا](#berim)
+**Berim** · اینترنت آزاد، با یک ضربه · [⬆️ برگشت به بالا](#berim)
 
 </div>
 

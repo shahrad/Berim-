@@ -38,7 +38,11 @@ public static class Provenance
     // unreachable. Provenance states signing facts only.
 
     // Public pin from scripts/pins.env, verified after signing in
-    // CI. This is the self-signed WayOut certificate, like the APK.
+    // CI. Berim fork note: this is still the upstream self-signed
+    // WayOut certificate. Replace both constants together with
+    // the pins.env values when Berim's own Windows signing
+    // identity exists (docs/windows-signing.md); until then no
+    // Berim build can honestly claim this signer.
     public const string OfficialCertificateSha256 =
         "25D0120899E7CD76359640B28B96D318A706B7410C49B33719422AE1FC9EAADA";
     public const string OfficialCertificateThumbprint =

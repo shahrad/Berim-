@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim minimal widget (item 23), 2x1 exit-country
+     switch, API 31+ twin of
+     res/xml/berim_widget_country_info.xml: same widget,
+     plus the 2x1 target cell size, the picker description
+     and a real preview layout. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_berim_country"
+    android:previewLayout="@layout/widget_berim_country"
+    android:description="@string/berim_widget_country_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim minimal widgets (item 23), connected state background:
+     rounded shape, color from values/widget_berim.xml (dark
+     twin in values-night), so the launcher recolors it with
+     the system night mode. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="22dp" />
+    <solid android:color="@color/widget_berim_mini_connected" />
+</shape>

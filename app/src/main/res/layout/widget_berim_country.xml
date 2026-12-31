@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim minimal home-screen widget (item 23), 2x1 switch:
+     the app icon plus the proven exit country beside it,
+     on the same state-colored rounded background as the
+     1x1 switch, painted by BerimWidgetCountryProvider
+     through the shared display read in BerimWidgetProvider.
+     The whole widget is the tap. RemoteViews-safe views
+     only: launcher PNG icon, platform sans text. The
+     default paint is the off grey with the dash, what the
+     picker preview and the first paint before onUpdate
+     show; live text and colors come from the provider. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_country_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_berim_mini_off"
+    android:contentDescription="@string/berim_widget_country_name"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:contentDescription="@null"
+        android:src="@mipmap/ic_launcher" />
+
+    <TextView
+        android:id="@+id/widget_country_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="@string/berim_widget_country_none"
+        android:textColor="@color/widget_berim_mini_on_off"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</LinearLayout>

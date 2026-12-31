@@ -6,7 +6,7 @@
 
 # Berim
 
-**Seamless connection, one tap.**
+**Free internet, one tap.**
 
 Berim adds a tools sheet (network test with recommendations,
 clean-IP scan, DNS finder, exit and leak check), copy-log, and
@@ -16,7 +16,7 @@ A WARP entry over MASQUE, your proxy config chained behind it as the
 exit. The exit is never dialed directly. Everything passes through
 the entry first.
 
-[![Version](https://img.shields.io/badge/version-v0.3.3--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.3-berim)
+[![Version](https://img.shields.io/badge/version-v0.3.4--berim-0ea472?style=for-the-badge&labelColor=404040)](https://github.com/shahrad/Berim-/releases/tag/v0.3.4-berim)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-orange?style=for-the-badge&labelColor=404040)](LICENSE)
 
 ![Entry](https://img.shields.io/badge/ENTRY-WARP_MASQUE-00838F?style=for-the-badge&labelColor=404040)
@@ -27,7 +27,7 @@ the entry first.
 ![Languages](https://img.shields.io/badge/LANGUAGES-ENGLISH_%C2%B7_PARSI-1E88E5?style=for-the-badge&labelColor=404040)
 ![Updates](https://img.shields.io/badge/UPDATES-VIA_GITHUB-FF9800?style=for-the-badge&labelColor=404040)
 
-**[⬇️ Download](#download) · [✨ Features](#features) · [🔗 How it works](#how-it-works) · [⚠️ Good to know](#good-to-know) · [🙏 Built on](#built-on)**
+**[پارسی ↓](README.fa.md#download) · [⬇️ Download](#download) · [✨ Features](#features) · [🔗 How it works](#how-it-works) · [⚠️ Good to know](#good-to-know) · [🙏 Built on](#built-on)**
 
 </div>
 
@@ -43,30 +43,12 @@ unless you want to.
 > This is a public beta, in daily testing on a real network in Iran.
 > Reports with a shared log help the most.
 
-## 📸 Screenshots
-
-<div align="center">
-
-<img src="docs/screenshots/01-main-dark.png" width="200" alt="Berim main screen, Persian, dark">
-<img src="docs/screenshots/02-main-light.png" width="200" alt="Berim main screen, English, light">
-<img src="docs/screenshots/03-main-amoled.png" width="200" alt="Berim connected, pure black, Android Coffee banner">
-<img src="docs/screenshots/04-main-persian.png" width="200" alt="Berim connected, Persian">
-
-<img src="docs/screenshots/05-exit-country.png" width="200" alt="Exit country picker">
-<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="Tools: exit and leak check">
-<img src="docs/screenshots/07-speed-test.png" width="200" alt="Speed test">
-<img src="docs/screenshots/08-session-steps.png" width="200" alt="About Berim">
-
-<img src="docs/screenshots/09-windows.png" width="640" alt="Berim for Windows, main window">
-
-</div>
-
 ## <a id="download"></a>⬇️ Download
 
 <div align="center">
 
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.3-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
-<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.3-berim/Berim-v0.3.3-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.3-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.3--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.4-berim/Berim-v0.3.4-berim-arm64-v8a.apk"><img alt="Download Berim v0.3.4-berim arm64-v8a APK" src="https://img.shields.io/badge/DOWNLOAD-arm64--v8a_v0.3.4--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
+<a href="https://github.com/shahrad/Berim-/releases/download/v0.3.4-berim/Berim-v0.3.4-berim-armeabi-v7a.apk"><img alt="Download Berim v0.3.4-berim armeabi-v7a APK" src="https://img.shields.io/badge/DOWNLOAD-armeabi--v7a_v0.3.4--berim-1F7A3D?style=for-the-badge&logo=android&logoColor=3DDC84&labelColor=404040"></a>
 
 </div>
 
@@ -93,6 +75,25 @@ release.
 > Do not clear the app data. That deletes the saved WARP identity,
 > and a fresh registration can be cut by the network.
 
+
+
+## 📸 Screenshots
+
+<div align="center">
+
+<img src="docs/screenshots/01-main-dark.png" width="200" alt="Berim main screen, Persian, dark">
+<img src="docs/screenshots/02-main-light.png" width="200" alt="Berim main screen, English, light">
+<img src="docs/screenshots/03-main-amoled.png" width="200" alt="Berim connected, pure black, Android Coffee banner">
+<img src="docs/screenshots/04-main-persian.png" width="200" alt="Berim connected, Persian">
+
+<img src="docs/screenshots/05-exit-country.png" width="200" alt="Exit country picker">
+<img src="docs/screenshots/06-ip-cleanness.png" width="200" alt="Tools: exit and leak check">
+<img src="docs/screenshots/07-speed-test.png" width="200" alt="Speed test">
+<img src="docs/screenshots/08-session-steps.png" width="200" alt="About Berim">
+
+<img src="docs/screenshots/09-windows.png" width="640" alt="Berim for Windows, main window">
+
+</div>
 
 ## <a id="features"></a>✨ Features
 
@@ -237,9 +238,62 @@ without the keystore stays unsigned on purpose.
 Berim is free software under the GNU Affero General Public License
 version 3. The full text is in the [`LICENSE`](LICENSE) file.
 
+## 🙏 Thanks
+
+Berim stands on other people's free work. Thank you to every
+account whose repositories made this app possible:
+
+- [justVisiting992](https://github.com/justVisiting992) —
+  [WayOut](https://github.com/justVisiting992/WayOut), the app
+  Berim forks, and
+  [xray-Config-Collector](https://github.com/justVisiting992/xray-Config-Collector)
+  for the built-in exit list.
+- [patterniha](https://github.com/patterniha) —
+  [AndroidLibXrayLite](https://github.com/patterniha/AndroidLibXrayLite),
+  [Aether](https://github.com/patterniha/Aether), and PattNG,
+  whose mechanisms WayOut learned from.
+- [XTLS](https://github.com/XTLS) —
+  [Xray-core](https://github.com/XTLS/Xray-core), the proxy core.
+- [Noisemux](https://github.com/Noisemux) —
+  [Zeptun](https://github.com/Noisemux/zeptun).
+- [heiher](https://github.com/heiher) —
+  [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel),
+  and [CluvexStudio](https://github.com/CluvexStudio) —
+  [ZedSecure-Cores](https://github.com/CluvexStudio/ZedSecure-Cores)
+  for its Android builds.
+- [FDeghy](https://github.com/FDeghy) —
+  [Iran-v2ray-rules](https://github.com/FDeghy/Iran-v2ray-rules)
+  geo data, and [Loyalsoldier](https://github.com/Loyalsoldier) —
+  [geoip](https://github.com/Loyalsoldier/geoip) rules.
+- [hagezi](https://github.com/hagezi) —
+  [dns-blocklists](https://github.com/hagezi/dns-blocklists).
+- [meisamodin](https://github.com/meisamodin) — V2Fall, whose
+  helper tools Berim's tools panel reimplements.
+- [yammadev](https://github.com/yammadev) —
+  [flag-icons](https://github.com/yammadev/flag-icons) artwork.
+- [rastikerdar](https://github.com/rastikerdar) —
+  [Vazirmatn](https://github.com/rastikerdar/vazirmatn) font,
+  and the Indian Type Foundry for the Rajdhani font.
+- [androidx](https://github.com/androidx) —
+  [AndroidX and CameraX](https://github.com/androidx/androidx),
+  [zxing](https://github.com/zxing) —
+  [ZXing](https://github.com/zxing/zxing) QR decoding, and
+  [JetBrains](https://github.com/JetBrains) —
+  [Kotlin](https://github.com/JetBrains/kotlin) and
+  kotlinx.serialization.
+
+Each keeps its own license; the texts live in
+[`licenses/`](licenses/) and [`NOTICE`](NOTICE).
+
+Windows code signing: see the
+[code signing policy](docs/code-signing-policy.md) and
+[windows-signing.md](docs/windows-signing.md). Windows builds are
+not signed yet; a signed Windows release waits for Berim's own
+certificate.
+
 <div align="center">
 
-**Berim** · seamless connection, one tap · [⬆️ Back to top](#berim)
+**Berim** · free internet, one tap · [⬆️ Back to top](#berim)
 
 </div>
 

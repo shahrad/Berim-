@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berim minimal widget (item 23), 1x1 switch, base info
+     for minSdk 26. The API 31 attributes (target cells,
+     description, preview layout) live in the xml-v31 twin.
+     updatePeriodMillis=0: no periodic wake-up; repaints on
+     placement, resize, tap, enable/disable and the shared
+     BerimWidgetProvider.refreshAll road. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="40dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="40dp"
+    android:minResizeHeight="40dp"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_berim_mini"
+    android:previewImage="@mipmap/ic_launcher"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

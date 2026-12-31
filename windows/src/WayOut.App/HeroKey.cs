@@ -499,10 +499,34 @@ public sealed class HeroKey : FrameworkElement
         (byte)Math.Round(a.G + (b.G - a.G) * t),
         (byte)Math.Round(a.B + (b.B - a.B) * t));
 
+    // State colours (Berim item 22, same as Android):
+    // disconnected grey, connecting halfway to the final
+    // bright primary, connected the bright primary itself.
+    private Color DiscBase()
+    {
+        var grey = Lerp(Palette.SurfaceContainerHigh,
+            Palette.OnSurfaceVariant, 0.35);
+        var mid = Lerp(grey, Palette.Primary, 0.55);
+        var fill = State switch
+        {
+            ConnectionState.Connected => Palette.Primary,
+            ConnectionState.Connecting => mid,
+            ConnectionState.Jammed => mid,
+            _ => grey,
+        };
+        return _pressed
+            ? Lerp(fill,
+                State is ConnectionState.Connected
+                    or ConnectionState.Connecting
+                    or ConnectionState.Jammed
+                    ? Palette.OnPrimary : Palette.OnSurfaceVariant,
+                0.18)
+            : fill;
+    }
+
     private void ApplyDiscColors(bool animate)
     {
-        var discBase = _pressed
-            ? Palette.PrimaryPressed : Palette.Primary;
+        var discBase = DiscBase();
         AnimateColor(_discStop0, "(GradientStop.Color)",
             Lighten(discBase, 1.08), animate, glow: false,
             c => _discStop0.Color = c);
@@ -529,7 +553,11 @@ public sealed class HeroKey : FrameworkElement
             Palette.Primary, animate, false,
             c => _focusBrush.Color = c);
         AnimateColor(_glyphBrush, "(SolidColorBrush.Color)",
-            Palette.OnPrimary, animate, false,
+            State is ConnectionState.Connected
+                or ConnectionState.Connecting
+                or ConnectionState.Jammed
+                ? Palette.OnPrimary : Palette.OnSurfaceVariant,
+            animate, false,
             c => _glyphBrush.Color = c);
         for (var i = 0; i < OrbitArcs.Length; i++)
         {
@@ -1050,8 +1078,8 @@ public sealed class HeroKey : FrameworkElement
         using (var dc = _disc.RenderOpen())
         {
             if (size <= 0) return;
-            // Disc fill is Primary in every state,
-            // PrimaryPressed while pressed, vertical gradient
+            // Disc fill follows the state colours (grey off,
+            // halfway connecting, bright connected), vertical gradient
             // lightened x1.08 on top.
             dc.DrawEllipse(_discBrush, null, center, discR, discR);
             // Edge ring inside the disc edge: Off hairline 1.5

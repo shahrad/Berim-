@@ -213,15 +213,15 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Another app's label in WayOut's standing language.
-     * PackageManager label resources can stay cached in
-     * the previous app locale across activity recreation:
-     * Persian WhatsApp kept its Persian name after the
-     * switch back to English (device report 2026-12-25).
-     * Read the label resource through a package context
-     * pinned to the standing locale instead, so every
-     * language switch refreshes Connections and the
-     * per-app picker. A label with no resource, or one
+     * Another app's original name (item 28): never the
+     * translated label. In the Persian theme the per-app
+     * list showed Persian translations of app names, which
+     * made apps hard to recognise; the name the app ships
+     * as its own stands in both languages. The label
+     * resource is read pinned to English, so an app with
+     * a Persian translation shows its original name, while
+     * an Iranian app whose default label is Persian keeps
+     * that Persian name. A label with no resource, or one
      * the package context cannot read, falls back to the
      * platform label and then the package name.
      */
@@ -234,7 +234,7 @@ class MainActivity : Activity() {
                 ?.takeIf { it.isNotBlank() } ?: fallback
         }
         return runCatching {
-            val locale = L10n.localeFor(L10n.language)
+            val locale = java.util.Locale.ENGLISH
             val config = Configuration(resources.configuration)
             config.setLocale(locale)
             config.setLayoutDirection(locale)
@@ -1317,6 +1317,29 @@ class MainActivity : Activity() {
             titleColumn,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
         )
+        // Add-config shortcut (item 24), beside the tools
+        // button: one tap opens the smart clipboard / QR /
+        // file menu and imports at once.
+        val addConfigButton = FrameLayout(this).apply {
+            contentDescription = L10n.t("Add subscription or config")
+            background = RippleDrawable(
+                ColorStateList.valueOf(rippleOf(palette.onSurface)),
+                rounded(palette.surfaceContainer, DesignTokens.Radius.Chip + 4, palette.outlineVariant),
+                rounded(Color.WHITE, DesignTokens.Radius.Chip + 4),
+            )
+            setHapticClickListener { showSmartAddMenu() }
+        }
+        addConfigButton.addView(
+            glyphView(Glyph.PLUS, palette.onSurface),
+            FrameLayout.LayoutParams(mainBox() / 2, mainBox() / 2)
+                .apply { gravity = Gravity.CENTER },
+        )
+        addPressScale(addConfigButton)
+        headerRow.addView(
+            addConfigButton,
+            LinearLayout.LayoutParams(mainBox(), mainBox())
+                .apply { marginEnd = layoutDp(8) },
+        )
         // Tools button (Berim fork): network test, clean IP,
         // DNS finder and exit check, same rounded square as
         // its neighbours.
@@ -1425,6 +1448,18 @@ class MainActivity : Activity() {
         // never from a fraction of the full window.
         val keySize = layoutDp(mainFit.keyDp)
         keySizePx = keySize
+        // One stack for glow, rings and key (item 19): the
+        // timer under the key moves the key up inside its
+        // column, and the border, shadow and glow must move
+        // with it in every state. Stacked in one frame they
+        // share the key's exact bounds by construction.
+        val keyStack = FrameLayout(this).apply {
+            clipChildren = false
+            clipToPadding = false
+            // Item 37: no square frame may stand behind the
+            // circular key, in any state.
+            setBackgroundColor(Color.TRANSPARENT)
+        }
         glowBack = View(this)
         glowFront = View(this)
         for (glow in listOf(glowBack, glowFront)) {
@@ -1434,7 +1469,7 @@ class MainActivity : Activity() {
             glow.scaleY = glow.scaleX
             // Center the wash on the disc, above the section's middle.
             glow.translationY = -layoutDp(12).toFloat()
-            keySection.addView(
+            keyStack.addView(
                 glow,
                 FrameLayout.LayoutParams(keySize, keySize).apply { gravity = Gravity.CENTER },
             )
@@ -1455,7 +1490,7 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         for (ring in listOf(pulseRing, burstRing)) {
-            keySection.addView(
+            keyStack.addView(
                 ring,
                 FrameLayout.LayoutParams(keySize, keySize).apply {
                     // Top-aligned with the key itself (the column starts
@@ -1471,6 +1506,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_HORIZONTAL
         }
         heroKey = HeroKeyView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
             contentDescription = L10n.t("Connect")
             // Windscribe copy: hapticClickable plays ContextClick, then
             // runs the click. Named adaptations, user orders
@@ -1483,8 +1519,12 @@ class MainActivity : Activity() {
                 toggle()
             }
         }
-        keyColumn.addView(
+        keyStack.addView(
             heroKey,
+            FrameLayout.LayoutParams(keySize, keySize).apply { gravity = Gravity.CENTER },
+        )
+        keyColumn.addView(
+            keyStack,
             LinearLayout.LayoutParams(keySize, keySize).apply { gravity = Gravity.CENTER_HORIZONTAL },
         )
         // Connection timer under the connect button: runs
@@ -1533,7 +1573,7 @@ class MainActivity : Activity() {
                     )
                 if (size != keySizePx) {
                     keySizePx = size
-                    for (view in listOf(glowBack, glowFront, pulseRing, burstRing, heroKey)) {
+                    for (view in listOf(keyStack, glowBack, glowFront, pulseRing, burstRing, heroKey)) {
                         val params = view.layoutParams
                         params.width = size
                         params.height = size
@@ -3306,7 +3346,13 @@ class MainActivity : Activity() {
     private fun glowDrawable(color: Int): GradientDrawable {
         val alphas = AdaptivePolicy.glowAlphas(darkMode, densityDpi)
         return GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
+            // Berim item 37: the glow is an oval wash, never a
+            // rectangle. A rectangular radial gradient left a
+            // visible square frame around the circular key on
+            // device; the oval shape plus a fully transparent
+            // outer stop well inside the bounds keeps every
+            // edge of the square view transparent.
+            shape = GradientDrawable.OVAL
             gradientType = GradientDrawable.RADIAL_GRADIENT
             // Local radius: the glow view is laid out at key size and
             // scaled to GlowSizeDp, so this radius lands at half the
@@ -3327,7 +3373,7 @@ class MainActivity : Activity() {
                     Color.argb(alphas[1], Color.red(color), Color.green(color), Color.blue(color)),
                     Color.TRANSPARENT,
                 ),
-                floatArrayOf(0f, 0.55f, 1f),
+                floatArrayOf(0f, 0.45f, 0.85f),
             )
         }
     }
@@ -4140,11 +4186,20 @@ class MainActivity : Activity() {
         val heroConnecting = heroPhase == Engine.Phase.ENTRY || heroPhase == Engine.Phase.LIST ||
             heroPhase == Engine.Phase.TESTING || heroPhase == Engine.Phase.PROVING
         val heroFailed = heroPhase == Engine.Phase.FAILED
-        // The hero key is the M3 primary filled control in every state;
-        // the state reads from the ring, the halo and the glow: a
-        // luminous primary ring when connected, the determinate connect
-        // arc while connecting, an error ring after a failure, a quiet
-        // outlineVariant hairline while off.
+        // State colours (item 22): disconnected is grey,
+        // connected is the final bright primary (the lamp
+        // lit inside), connecting stands halfway between
+        // the two, so the three states cannot be confused.
+        val heroGrey = DesignTokens.stateLayer(
+            palette.surfaceContainerHigh, palette.onSurfaceVariant, 0.35f,
+        )
+        val heroGreyPressed = DesignTokens.stateLayer(
+            heroGrey, palette.onSurfaceVariant, 0.18f,
+        )
+        val heroMid = DesignTokens.stateLayer(heroGrey, palette.primary, 0.55f)
+        val heroMidPressed = DesignTokens.stateLayer(
+            heroMid, palette.onPrimary, 0.18f,
+        )
         when {
             heroConnected -> {
                 heroKey.setLabel("Let's head back")
@@ -4166,7 +4221,7 @@ class MainActivity : Activity() {
                 // the motion, orbiting arc segments in the theme
                 // secondary over a breathing disc and glyph.
                 heroKey.setVisual(
-                    palette.primary, palette.primaryPressed, palette.onPrimary,
+                    heroMid, heroMidPressed, palette.onPrimary,
                     palette.secondary, palette.outlineVariant, HeroKeyView.RingMode.CONNECTING, animate = true,
                 )
                 setGlow(palette.secondary, animate = true)
@@ -4176,7 +4231,10 @@ class MainActivity : Activity() {
                 heroKey.setLabel(heldLabel)
                 if (heroKey.contentDescription != L10n.t(heldLabel)) heroKey.contentDescription = L10n.t(heldLabel)
                 heroKey.setVisual(
-                    palette.primary, palette.primaryPressed, palette.onPrimary,
+                    if (blockingHoldSnapshot) heroMid else heroGrey,
+                    if (blockingHoldSnapshot) heroMidPressed else heroGreyPressed,
+                    if (blockingHoldSnapshot) palette.onPrimary
+                    else palette.onSurfaceVariant,
                     palette.error, palette.outlineVariant, HeroKeyView.RingMode.STEADY, animate = true,
                 )
                 setGlow(palette.error, animate = true)
@@ -4185,7 +4243,7 @@ class MainActivity : Activity() {
                 heroKey.setLabel("Let's go?")
                 if (heroKey.contentDescription != L10n.t("Connect")) heroKey.contentDescription = L10n.t("Connect")
                 heroKey.setVisual(
-                    palette.primary, palette.primaryPressed, palette.onPrimary,
+                    heroGrey, heroGreyPressed, palette.onSurfaceVariant,
                     palette.outlineVariant, palette.outlineVariant, HeroKeyView.RingMode.HAIRLINE, animate = true,
                 )
                 setGlow(palette.outlineVariant, animate = true)
@@ -10666,6 +10724,51 @@ class MainActivity : Activity() {
         bypassLanRow.addView(bypassLanSwitch)
         routingBody.addView(bypassLanRow)
 
+        // Bypass domestic sites (item 30): Iranian domains
+        // and IPs go direct, on by default. This switch
+        // writes at once (the serving build reads it on the
+        // next connection), unlike the staged rows around
+        // it, so its note says exactly that.
+        val bypassDomesticSwitch = paletteSwitch(
+            Engine.bypassDomestic(this@MainActivity),
+        ) { isChecked ->
+            Engine.setBypassDomestic(this@MainActivity, isChecked)
+        }
+        bypassDomesticSwitch.contentDescription =
+            L10n.t("Bypass domestic sites")
+        val bypassDomesticRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(0, dp(DesignTokens.Space.S1), 0, dp(DesignTokens.Space.S1))
+            contentDescription = L10n.t("Bypass domestic sites")
+            setOnClickListener {
+                bypassDomesticSwitch.isChecked =
+                    !bypassDomesticSwitch.isChecked
+            }
+        }
+        val domesticTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        domesticTexts.addView(TextView(this).apply {
+            text = L10n.t("Bypass domestic sites")
+            textSize = DesignTokens.Type.Body
+            setTextColor(palette.onSurface)
+        })
+        domesticTexts.addView(TextView(this).apply {
+            text = L10n.t(
+                "Iranian sites go direct, so banks keep working. Applies on the next connection.",
+            )
+            textSize = DesignTokens.Type.Small
+            setTextColor(palette.onSurfaceVariant)
+        })
+        bypassDomesticRow.addView(
+            domesticTexts,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        bypassDomesticRow.addView(bypassDomesticSwitch)
+        routingBody.addView(bypassDomesticRow)
+
 
         // The routing data source rows, the country rows' shape with a
         // radio mark for the staged source.
@@ -12094,7 +12197,27 @@ class MainActivity : Activity() {
     // Subscription ids with a manual refresh running, so the
     // row button dims and cannot double-fire across re-renders.
     private val refreshingSubscriptionIds = HashSet<String>()
+    // Inline config test (items 20-21): results stand in
+    // front of each config in its own card until the next
+    // test replaces them; no separate window.
+    private val configTestResults =
+        HashMap<String, LinkedHashMap<String, app.wayout.engine.ConfigTester.Result>>()
+    private var configTestingEntryId: String? = null
+    private var configTestProgress: Pair<Int, Int>? = null
+    private var configTestDeleteArmedId: String? = null
     private val reqQrScan = 43
+    private val reqImportFile = 44
+    private val reqBackupFile = 45
+    // Smart add (item 24): a QR scan or file pick started
+    // from the home shortcut imports at once and announces
+    // what was added, instead of landing in the add dialog.
+    private var pendingSmartAdd = false
+    // AI access probe cache (item 26), keyed by exit IP so
+    // a re-render never re-probes the same exit.
+    private var aiAccessExitIp: String? = null
+    private var aiAccessResults: List<app.wayout.engine.AiAccess.Result>? =
+        null
+    private var aiAccessProbingIp: String? = null
 
     // Display name of the selected SUB:/ONE: pool, cached by code:
     // refresh() runs on a cadence and must not re-read the store.
@@ -12685,15 +12808,47 @@ class MainActivity : Activity() {
                         chipWeight(enabledChip),
                     ),
                 )
+                val testingThis = configTestingEntryId == entry.id
                 val testChip = actionChip(
-                    label = L10n.t("Test configs"),
+                    label = L10n.t(
+                        if (testingThis) "Testing…" else "Test configs",
+                    ),
                     iconRes = null,
-                    textColor = palette.onSurfaceVariant,
-                    normalColor = palette.surfaceContainerHigh,
+                    textColor = if (testingThis) {
+                        palette.onPrimary
+                    } else {
+                        palette.onSurfaceVariant
+                    },
+                    normalColor = if (testingThis) {
+                        palette.primary
+                    } else {
+                        palette.surfaceContainerHigh
+                    },
                     pressedColor = palette.primaryContainer,
                     description = L10n.t("Test configs") + " " +
                         L10n.isolate(entry.name),
-                ) { showConfigTest(entry.id, entry.name) }
+                ) {
+                    // Item 21: while the tunnel is up a test
+                    // would measure the tunnel road, not the
+                    // phone's own network, so it does not run.
+                    if (Engine.phase != Engine.Phase.OFF ||
+                        Engine.blockingHold
+                    ) {
+                        toast("Disconnect first, then try again")
+                        return@actionChip
+                    }
+                    if (configTestingEntryId != null) {
+                        return@actionChip
+                    }
+                    openSubscriptionId = entry.id
+                    openSubscriptionShown = maxOf(openSubscriptionShown, 200)
+                    preservedCountry = preservedCountry?.copy(
+                        openSubscriptionId = entry.id,
+                        openSubscriptionShown = openSubscriptionShown,
+                    )
+                    startInlineConfigTest(entry.id) { renderBody() }
+                    renderBody()
+                }
                 chipsRow2.addView(
                     testChip,
                     LinearLayout.LayoutParams(
@@ -12782,7 +12937,125 @@ class MainActivity : Activity() {
                         ),
                     )
                     detail.addView(wholeRow)
-                    val configs = Subscriptions.configsOf(this, entry.id)
+                    // Inline test status and results (item 20):
+                    // they stand here, in front of the configs,
+                    // until the next test replaces them.
+                    val testResultsHere = configTestResults[entry.id]
+                    if (configTestingEntryId == entry.id ||
+                        !testResultsHere.isNullOrEmpty()
+                    ) {
+                        val resultsList = testResultsHere?.values?.toList()
+                            .orEmpty()
+                        val aliveCount = resultsList.count {
+                            it.verdict ==
+                                app.wayout.engine.ConfigTester.Verdict.ALIVE
+                        }
+                        val deadCount = resultsList.count {
+                            it.conclusivelyDead
+                        }
+                        val unsureCount =
+                            resultsList.size - aliveCount - deadCount
+                        val progress = configTestProgress
+                        detail.addView(TextView(this).apply {
+                            text = if (configTestingEntryId == entry.id) {
+                                L10n.t("Testing…") + " " +
+                                    L10n.isolate(
+                                        "${progress?.first ?: 0}/" +
+                                            "${progress?.second ?: 0}",
+                                    )
+                            } else {
+                                L10n.t("Alive") + ": " + aliveCount +
+                                    " · " + L10n.t("Inactive") + ": " +
+                                    deadCount + " · " +
+                                    L10n.t("Unsure") + ": " + unsureCount
+                            }
+                            textSize = DesignTokens.Type.Detail
+                            typeface = rajdhaniBold
+                            setTextColor(palette.primary)
+                            setPadding(
+                                dp(DesignTokens.Space.S1), dp(8),
+                                dp(DesignTokens.Space.S1), dp(4),
+                            )
+                        })
+                        if (configTestingEntryId != entry.id &&
+                            deadCount > 0
+                        ) {
+                            val armedDelete =
+                                configTestDeleteArmedId == entry.id
+                            detail.addView(TextView(this).apply {
+                                text = L10n.t(
+                                    if (armedDelete) {
+                                        "Delete inactive?"
+                                    } else {
+                                        "Delete inactive"
+                                    },
+                                )
+                                textSize = DesignTokens.Type.Body
+                                typeface = rajdhaniBold
+                                gravity = Gravity.CENTER
+                                minHeight =
+                                    dp(DesignTokens.Component.MinTouchDp)
+                                setTextColor(palette.error)
+                                background = rounded(
+                                    palette.errorContainer,
+                                    DesignTokens.Radius.Full,
+                                )
+                                setHapticClickListener {
+                                    if (!armedDelete) {
+                                        configTestDeleteArmedId = entry.id
+                                        renderBody()
+                                        return@setHapticClickListener
+                                    }
+                                    configTestDeleteArmedId = null
+                                    val appContext = applicationContext
+                                    val results = resultsList
+                                    thread(
+                                        name = "berim-config-delete",
+                                        isDaemon = true,
+                                    ) {
+                                        val outcome = runCatching {
+                                            app.wayout.engine.ConfigTester
+                                                .removeDead(
+                                                    appContext, results,
+                                                )
+                                        }.getOrNull()
+                                        runOnUiThread {
+                                            if (!alive()) {
+                                                return@runOnUiThread
+                                            }
+                                            if (outcome != null) {
+                                                configTestResults
+                                                    .remove(entry.id)
+                                            }
+                                            toast(
+                                                if (outcome != null) {
+                                                    "Inactive configs deleted"
+                                                } else {
+                                                    "Could not delete"
+                                                },
+                                            )
+                                            renderBody()
+                                            refresh()
+                                        }
+                                    }
+                                }
+                            })
+                        }
+                    }
+                    val storedConfigs =
+                        Subscriptions.configsOf(this, entry.id)
+                    // After a test the configs stand sorted by
+                    // ping, lowest first (item 20); untested
+                    // ones keep their order after them.
+                    val configs = if (testResultsHere.isNullOrEmpty()) {
+                        storedConfigs
+                    } else {
+                        storedConfigs.sortedBy { config ->
+                            val result = testResultsHere[config.raw]
+                            result?.tcpPingMs ?: result?.dataDelayMs
+                                ?: Long.MAX_VALUE
+                        }
+                    }
                     if (configs.isEmpty()) {
                         detail.addView(TextView(this).apply {
                             text = L10n.t("No configs in this subscription.")
@@ -12846,6 +13119,25 @@ class MainActivity : Activity() {
                             setTextColor(palette.onSurfaceVariant)
                             fitText(DesignTokens.Type.Small)
                         })
+                        val testResult =
+                            configTestResults[entry.id]?.get(config.raw)
+                        if (testResult != null) {
+                            configTexts.addView(TextView(this).apply {
+                                text = configTestResultText(testResult)
+                                textSize = DesignTokens.Type.Small
+                                typeface = rajdhaniBold
+                                setTextColor(
+                                    when (testResult.verdict) {
+                                        app.wayout.engine.ConfigTester
+                                            .Verdict.ALIVE -> palette.primary
+                                        app.wayout.engine.ConfigTester
+                                            .Verdict.DEAD -> palette.error
+                                        else -> palette.onSurfaceVariant
+                                    },
+                                )
+                                fitText(DesignTokens.Type.Small)
+                            })
+                        }
                         configRow.addView(
                             selectedCheckSlot(
                                 code == entryCode && exactRaw == config.raw,
@@ -12857,6 +13149,26 @@ class MainActivity : Activity() {
                                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
                             ),
                         )
+                        // Berim item 36: edit this config's
+                        // name and address in place.
+                        configRow.addView(TextView(this).apply {
+                            text = L10n.t("Edit")
+                            textSize = DesignTokens.Type.Small
+                            typeface = rajdhaniBold
+                            gravity = Gravity.CENTER
+                            minHeight = dp(DesignTokens.Component.MinTouchDp)
+                            setPadding(dp(12), 0, dp(12), 0)
+                            setTextColor(palette.primary)
+                            background = rounded(
+                                palette.surfaceContainerHigh,
+                                DesignTokens.Radius.Full,
+                            )
+                            contentDescription = L10n.t("Edit config") +
+                                " " + L10n.isolate(config.name)
+                            setHapticClickListener {
+                                showEditConfigDialog(entry.id, config)
+                            }
+                        })
                         detail.addView(configRow)
                     }
                     if (configs.size > openSubscriptionShown) {
@@ -13026,6 +13338,279 @@ class MainActivity : Activity() {
      * blank, Add hands the blank to Subscriptions.add off the UI
      * thread, since a subscription link is fetched there.
      */
+    /**
+     * Smart add menu (item 24): three pictorial choices,
+     * clipboard, QR code and file. Each imports at once
+     * through Subscriptions.add, which tells a subscription
+     * link from one config and from a list of configs,
+     * adds several configs separately, and answers with
+     * what was added; that answer is announced here.
+     */
+    private fun showSmartAddMenu() {
+        val session = SheetSession(0.46f, 0.46f, modal = true)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(sheetTitle("Add subscription or config"))
+        content.addView(TextView(this).apply {
+            text = L10n.t(
+                "A subscription link, one config, or several " +
+                    "configs are recognised automatically.",
+            )
+            textSize = DesignTokens.Type.Detail
+            setTextColor(palette.onSurfaceVariant)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, dp(2), 0, dp(DesignTokens.Space.S2))
+        })
+        fun menuRow(glyph: Glyph, label: String, sub: String, action: () -> Unit) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(DesignTokens.Component.MinTouchDp + 8)
+                setPadding(dp(DesignTokens.Space.S2), dp(8), dp(DesignTokens.Space.S2), dp(8))
+                background = RippleDrawable(
+                    ColorStateList.valueOf(rippleOf(palette.onSurface)),
+                    rounded(
+                        palette.surfaceContainer, DesignTokens.Radius.Card,
+                        palette.outlineVariant,
+                    ),
+                    rounded(Color.WHITE, DesignTokens.Radius.Card),
+                )
+                contentDescription = L10n.t(label)
+                setHapticClickListener {
+                    session.dismiss()
+                    action()
+                }
+            }
+            addPressScale(row)
+            val iconBox = FrameLayout(this).apply {
+                background = rounded(
+                    palette.primaryContainer, DesignTokens.Radius.Full,
+                )
+            }
+            iconBox.addView(
+                glyphView(glyph, palette.onPrimaryContainer),
+                FrameLayout.LayoutParams(dp(22), dp(22))
+                    .apply { gravity = Gravity.CENTER },
+            )
+            row.addView(
+                iconBox,
+                LinearLayout.LayoutParams(dp(44), dp(44)),
+            )
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPaddingRelative(dp(DesignTokens.Space.S2), 0, 0, 0)
+            }
+            texts.addView(TextView(this).apply {
+                text = L10n.t(label)
+                textSize = DesignTokens.Type.Body
+                typeface = rajdhaniBold
+                setTextColor(palette.onSurface)
+            })
+            texts.addView(TextView(this).apply {
+                text = L10n.t(sub)
+                textSize = DesignTokens.Type.Small
+                setTextColor(palette.onSurfaceVariant)
+            })
+            row.addView(
+                texts,
+                LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                ),
+            )
+            content.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(DesignTokens.Space.S1) },
+            )
+        }
+        menuRow(
+            Glyph.PASTE, "Clipboard",
+            "Import the link or configs you copied",
+        ) {
+            val clipboard =
+                getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val clip: ClipData? = clipboard.primaryClip
+            val text = if (clip != null && clip.itemCount > 0) {
+                clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
+            } else {
+                ""
+            }
+            if (text.isBlank()) toast("Clipboard is empty.")
+            else smartImport(text)
+        }
+        menuRow(
+            Glyph.QR, "QR code",
+            "Scan a config or subscription QR code",
+        ) {
+            pendingSmartAdd = true
+            startActivityForResult(
+                Intent(this, QrScanActivity::class.java), reqQrScan,
+            )
+        }
+        menuRow(
+            Glyph.FILE, "File",
+            "Import configs from a text file",
+        ) {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(
+                    Intent.EXTRA_MIME_TYPES,
+                    arrayOf("text/plain", "text/*", "application/octet-stream"),
+                )
+            }
+            runCatching {
+                startActivityForResult(intent, reqImportFile)
+            }.onFailure { toast("That link could not be added.") }
+        }
+        finishSheet(session, content)
+    }
+
+    /** Import now and announce exactly what was added. */
+    private fun smartImport(input: String) {
+        val text = input.trim()
+        if (text.isEmpty()) {
+            toast("Paste or scan a link first.")
+            return
+        }
+        toast("Adding…")
+        val appContext = applicationContext
+        thread(name = "berim-smart-add", isDaemon = true) {
+            val message = runCatching {
+                Subscriptions.add(appContext, text)
+            }.getOrElse { e ->
+                e.message ?: "That link could not be added."
+            }
+            runOnUiThread {
+                if (!alive()) return@runOnUiThread
+                subLabelCode = null
+                Toast.makeText(
+                    this@MainActivity, L10n.t(message),
+                    Toast.LENGTH_LONG,
+                ).show()
+                refresh()
+            }
+        }
+    }
+
+    /**
+     * Berim item 36: edit one config's name and address.
+     * The sheet carries the current values; saving rewrites
+     * only those two parts of the link (Subscriptions.
+     * editConfig) and the row list re-renders with the new
+     * name and endpoint.
+     */
+    private fun showEditConfigDialog(
+        entryId: String,
+        config: Subscriptions.ConfigEntry,
+    ) {
+        val session = SheetSession(0.5f, 0.5f, modal = true)
+        val sheet = session.sheet
+        sheet.addView(TextView(this).apply {
+            text = L10n.t("Edit config")
+            textSize = DesignTokens.Type.SheetTitle
+            typeface = rajdhaniBold
+            setTextColor(palette.onSurface)
+        })
+        fun field(initial: String, hintKey: String): EditText =
+            EditText(this).apply {
+                hint = L10n.t(hintKey)
+                contentDescription = L10n.t(hintKey)
+                setText(initial)
+                setSelection(text.length)
+                textSize = DesignTokens.Type.Detail
+                typeface = bodyFont
+                setSingleLine(true)
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                setTextColor(palette.onSurface)
+                setHintTextColor(palette.onSurfaceVariant)
+                background = rounded(
+                    palette.surfaceContainer,
+                    DesignTokens.Radius.Chip,
+                    palette.outlineVariant,
+                )
+                setPadding(
+                    dp(DesignTokens.Space.S2), dp(12),
+                    dp(DesignTokens.Space.S2), dp(12),
+                )
+            }
+        val nameField = field(config.name, "Config name")
+        val addressField = field(config.address, "Address (host:port)")
+        addressField.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        addressField.textDirection = View.TEXT_DIRECTION_LTR
+        sheet.addView(
+            nameField,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(DesignTokens.Space.S2) },
+        )
+        sheet.addView(
+            addressField,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(DesignTokens.Space.S1) },
+        )
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(DesignTokens.Space.S2), 0, 0)
+        }
+        fun pill(label: String, filled: Boolean, action: () -> Unit): View =
+            TextView(this).apply {
+                text = L10n.t(label)
+                textSize = DesignTokens.Type.Body
+                typeface = rajdhaniBold
+                gravity = Gravity.CENTER
+                minHeight = dp(DesignTokens.Component.MinTouchDp)
+                setTextColor(
+                    if (filled) palette.onPrimary else palette.onSurface,
+                )
+                background = rounded(
+                    if (filled) palette.primary
+                    else palette.surfaceContainerHigh,
+                    DesignTokens.Radius.Full,
+                )
+                contentDescription = L10n.t(label)
+                setHapticClickListener { action() }
+            }
+        buttons.addView(
+            pill("Cancel", filled = false) { session.dismiss() },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        buttons.addView(
+            pill("Save", filled = true) {
+                val appContext = applicationContext
+                val name = nameField.text.toString()
+                val address = addressField.text.toString()
+                thread(name = "berim-config-edit", isDaemon = true) {
+                    val saved = runCatching {
+                        Subscriptions.editConfig(
+                            appContext, entryId, config.raw, name, address,
+                        )
+                    }.getOrDefault(false)
+                    runOnUiThread {
+                        if (!alive()) return@runOnUiThread
+                        if (saved) {
+                            session.dismiss()
+                            toast("Config saved")
+                            refresh()
+                        } else {
+                            toast("That name or address is not valid")
+                        }
+                    }
+                }
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginStart = dp(DesignTokens.Space.S1) },
+        )
+        sheet.addView(buttons)
+    }
+
     private fun showAddSubscriptionDialog(onAdded: () -> Unit) {
         if (addSubscriptionOpen) return
         addSubscriptionOpen = true
@@ -13251,7 +13836,7 @@ class MainActivity : Activity() {
     }
 
     /** The dialog and header glyphs, drawn unicolor in the close icon's stroke style. */
-    private enum class Glyph { PASTE, QR, PLUS }
+    private enum class Glyph { PASTE, QR, PLUS, FILE }
 
     private fun glyphView(glyph: Glyph, tint: Int): View = object : View(this) {
         init {
@@ -13292,6 +13877,17 @@ class MainActivity : Activity() {
                     )
                     canvas.drawLine(x(0.36f), y(0.46f), x(0.64f), y(0.46f), stroke)
                     canvas.drawLine(x(0.36f), y(0.64f), x(0.64f), y(0.64f), stroke)
+                }
+                Glyph.FILE -> {
+                    // Document with a folded corner.
+                    canvas.drawRoundRect(
+                        x(0.24f), y(0.08f), x(0.76f), y(0.92f),
+                        x(0.06f), y(0.06f), stroke,
+                    )
+                    canvas.drawLine(x(0.56f), y(0.08f), x(0.56f), y(0.28f), stroke)
+                    canvas.drawLine(x(0.56f), y(0.28f), x(0.76f), y(0.28f), stroke)
+                    canvas.drawLine(x(0.38f), y(0.50f), x(0.62f), y(0.50f), stroke)
+                    canvas.drawLine(x(0.38f), y(0.66f), x(0.62f), y(0.66f), stroke)
                 }
                 Glyph.QR -> {
                     // Three finder squares and loose modules.
@@ -16274,146 +16870,72 @@ class MainActivity : Activity() {
      * back, and a dismissed sheet never receives results.
      */
 
-    /** Test one entry's configs: ping + data, delete conclusively dead. */
-    private fun showConfigTest(entryId: String, entryName: String) {
-        val body = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(8), dp(16), dp(16))
-        }
-        body.addView(sheetTitle("Test configs"))
-        body.addView(TextView(this).apply {
-            text = L10n.t(
-                "Ping and real data are tested. Only configs proven " +
-                    "dead can be deleted; unsure ones stay. Connect " +
-                    "first for the data test.",
-            )
-            textSize = DesignTokens.Type.Small
-            setTextColor(palette.onSurfaceVariant)
-            setPadding(0, dp(4), 0, dp(10))
-        })
-        val status = TextView(this).apply {
-            text = L10n.isolate(entryName)
-            textSize = DesignTokens.Type.Detail
-            setTextColor(palette.onSurface)
-        }
-        body.addView(status)
-        val resultsBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        var lastResults: List<app.wayout.engine.ConfigTester.Result> = emptyList()
-        var armedDelete = false
-        val deleteButton = Button(this).apply {
-            text = L10n.t("Delete inactive")
-            isAllCaps = false
-            visibility = View.GONE
-            setHapticClickListener {
-                if (!armedDelete) {
-                    armedDelete = true
-                    text = L10n.t("Delete inactive?")
-                    return@setHapticClickListener
-                }
-                val appContext = applicationContext
-                val results = lastResults
-                thread(name = "berim-config-delete", isDaemon = true) {
-                    val outcome = runCatching {
-                        app.wayout.engine.ConfigTester.removeDead(
-                            appContext, results,
-                        )
-                    }.getOrNull()
+    /**
+     * Inline config test (items 20-21): runs in the
+     * subscription's own card, results land in front of
+     * each config as they arrive and stand until the next
+     * test. The caller has already refused while the
+     * tunnel is up, so the road measured is the phone's
+     * own network.
+     */
+    private fun startInlineConfigTest(
+        entryId: String,
+        rerender: () -> Unit,
+    ) {
+        configTestingEntryId = entryId
+        configTestProgress = 0 to 0
+        configTestDeleteArmedId = null
+        configTestResults[entryId] = LinkedHashMap()
+        val appContext = applicationContext
+        var lastRenderMs = 0L
+        thread(name = "berim-config-test", isDaemon = true) {
+            val results = runCatching {
+                app.wayout.engine.ConfigTester.test(
+                    appContext, entryId = entryId,
+                ) { done, total, result ->
                     runOnUiThread {
                         if (!alive()) return@runOnUiThread
-                        toast(
-                            if (outcome != null) "Inactive configs deleted"
-                            else "Could not delete",
-                        )
-                        refresh()
+                        configTestResults.getOrPut(entryId) {
+                            LinkedHashMap()
+                        }[result.raw] = result
+                        configTestProgress = done to total
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastRenderMs >= 600L) {
+                            lastRenderMs = now
+                            rerender()
+                        }
                     }
                 }
-                visibility = View.GONE
+            }.getOrElse { emptyList() }
+            runOnUiThread {
+                if (!alive()) return@runOnUiThread
+                val byRaw = LinkedHashMap<String,
+                    app.wayout.engine.ConfigTester.Result>()
+                for (result in results) byRaw[result.raw] = result
+                configTestResults[entryId] = byRaw
+                configTestingEntryId = null
+                configTestProgress = null
+                rerender()
             }
         }
-        val runButton = Button(this).apply {
-            text = L10n.t("Test configs")
-            isAllCaps = false
-            setHapticClickListener {
-                isEnabled = false
-                armedDelete = false
-                deleteButton.visibility = View.GONE
-                deleteButton.text = L10n.t("Delete inactive")
-                resultsBox.removeAllViews()
-                status.text = L10n.t("Testing…")
-                val appContext = applicationContext
-                thread(name = "berim-config-test", isDaemon = true) {
-                    val results = runCatching {
-                        app.wayout.engine.ConfigTester.test(
-                            appContext, entryId = entryId,
-                        ) { done, total, _ ->
-                            runOnUiThread {
-                                if (alive()) {
-                                    status.text = L10n.t("Testing…") +
-                                        " " + "$done/$total"
-                                }
-                            }
-                        }
-                    }.getOrElse { emptyList() }
-                    runOnUiThread {
-                        if (!alive()) return@runOnUiThread
-                        lastResults = results
-                        isEnabled = true
-                        val aliveCount = results.count {
-                            it.verdict ==
-                                app.wayout.engine.ConfigTester.Verdict.ALIVE
-                        }
-                        val deadCount = results.count {
-                            it.conclusivelyDead
-                        }
-                        val unsure = results.size - aliveCount - deadCount
-                        status.text = L10n.t("Alive") + ": " +
-                            aliveCount.toString() + " · " +
-                            L10n.t("Inactive") + ": " +
-                            deadCount.toString() + " · " +
-                            L10n.t("Unsure") + ": " +
-                            unsure.toString()
-                        for (result in results.take(100)) {
-                            val ping = result.tcpPingMs?.let {
-                                L10n.t("Ping") + " " +
-                                    it.toString() + " ms"
-                            } ?: L10n.t("Ping failed")
-                            val data = result.dataDelayMs?.let {
-                                L10n.t("Data") + " " +
-                                    it.toString() + " ms"
-                            } ?: L10n.t("No data")
-                            val verdict = when (result.verdict) {
-                                app.wayout.engine.ConfigTester.Verdict.ALIVE ->
-                                    L10n.t("Alive")
-                                app.wayout.engine.ConfigTester.Verdict.DEAD ->
-                                    L10n.t("Inactive")
-                                else -> L10n.t("Unsure")
-                            }
-                            resultsBox.addView(TextView(this@MainActivity).apply {
-                                text = verdict + " · " +
-                                    L10n.isolate(result.name) +
-                                    "\n" + ping + " · " + data
-                                textSize = DesignTokens.Type.Small
-                                setTextColor(palette.onSurface)
-                                setPadding(0, dp(6), 0, dp(6))
-                            })
-                        }
-                        deleteButton.visibility =
-                            if (deadCount > 0) View.VISIBLE else View.GONE
-                    }
-                }
-            }
+    }
+
+    /** One config's inline test line: verdict, ping and data. */
+    private fun configTestResultText(
+        result: app.wayout.engine.ConfigTester.Result,
+    ): String {
+        val verdict = when (result.verdict) {
+            app.wayout.engine.ConfigTester.Verdict.ALIVE -> L10n.t("Alive")
+            app.wayout.engine.ConfigTester.Verdict.DEAD -> L10n.t("Inactive")
+            else -> L10n.t("Unsure")
         }
-        body.addView(runButton)
-        body.addView(deleteButton)
-        body.addView(resultsBox)
-        val session = SheetSession(
-            DesignTokens.Component.SheetDefaultFraction,
-            DesignTokens.Component.SheetFullscreenFraction,
-        )
-        session.sheet.setPadding(pctW(0.04f), 0, pctW(0.04f), 0)
-        finishSheet(session, body)
+        val ping = result.tcpPingMs?.let {
+            L10n.t("Ping") + " " + L10n.isolate("$it ms")
+        } ?: L10n.t("Ping failed")
+        val data = result.dataDelayMs?.let {
+            L10n.t("Data") + " " + L10n.isolate("$it ms")
+        } ?: L10n.t("No data")
+        return verdict + " · " + ping + " · " + data
     }
 
     private fun showToolsSheet() {
@@ -16545,18 +17067,33 @@ class MainActivity : Activity() {
             copyValue: String? = null,
             actionLabel: String? = null,
             onAction: (() -> Unit)? = null,
+            selected: Boolean = false,
         ) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 minimumHeight = dp(DesignTokens.Component.MinTouchDp)
-                setPadding(0, dp(6), 0, dp(6))
+                // Selected rows (item 18, the chosen DNS) stand
+                // on a primary container with a primary border,
+                // so the choice reads at a glance.
+                if (selected) {
+                    background = rounded(
+                        palette.primaryContainer,
+                        DesignTokens.Radius.Chip, palette.primary,
+                    )
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                } else {
+                    setPadding(0, dp(6), 0, dp(6))
+                }
             }
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             texts.addView(TextView(this).apply {
                 text = main
                 textSize = DesignTokens.Type.Body
-                setTextColor(mainColor)
+                if (selected) typeface = rajdhaniBold
+                setTextColor(
+                    if (selected) palette.onPrimaryContainer else mainColor,
+                )
             })
             if (sub.isNotEmpty()) {
                 texts.addView(TextView(this).apply {
@@ -16860,13 +17397,67 @@ class MainActivity : Activity() {
             }, "berim-tools-clean-ip").start()
         }
 
-        // ---- DNS finder (ranking and copy only) ----
+        // ---- DNS finder (ranking, copy, chosen inside tunnel) ----
         val (dnsCard, dnsResults) = sectionCard(
             "DNS finder",
             "Ranks public DNS servers by real answers on this network. " +
                 "Choose one to use inside the Berim tunnel, or reset " +
                 "to the default.",
         )
+        var lastDnsRanked: List<NetworkTools.DnsProbeResult> = emptyList()
+        fun renderDnsRows() {
+            dnsResults.removeAllViews()
+            val ranked = lastDnsRanked
+            if (ranked.isEmpty()) return
+            if (ranked.none { it.ok }) {
+                noteRow(dnsResults, "No public DNS server answered correctly.")
+            }
+            val chosen = Engine.chosenDns(this@MainActivity)
+            for (result in ranked) {
+                val isChosen = chosen != null &&
+                    chosen == result.server.address
+                val sub = if (result.ok) {
+                    L10n.isolate("${result.latencyMs ?: 0} ms") +
+                        if (isChosen) {
+                            " · " + L10n.t("Selected inside the tunnel")
+                        } else {
+                            ""
+                        }
+                } else {
+                    L10n.t(
+                        when (result.error) {
+                            NetworkTools.DnsProbeError.TIMEOUT -> "no answer"
+                            NetworkTools.DnsProbeError.WRONG_ANSWER -> "wrong answer"
+                            NetworkTools.DnsProbeError.BAD_RESPONSE -> "bad answer"
+                            else -> "network error"
+                        },
+                    )
+                }
+                resultRow(
+                    dnsResults,
+                    L10n.isolate(result.server.address) + " · " +
+                        result.server.name,
+                    sub,
+                    mainColor = if (result.ok) {
+                        palette.onSurface
+                    } else {
+                        palette.onSurfaceVariant
+                    },
+                    copyValue = result.server.address,
+                    actionLabel = if (result.ok && !isChosen) "Use" else null,
+                    onAction = if (result.ok && !isChosen) {
+                        {
+                            Engine.setChosenDns(
+                                this@MainActivity, result.server.address,
+                            )
+                            toast("DNS set inside the tunnel")
+                            renderDnsRows()
+                        }
+                    } else null,
+                    selected = isChosen,
+                )
+            }
+        }
         actionButton(dnsCard, "Scan DNS servers") { button ->
             button.isEnabled = false
             dnsResults.removeAllViews()
@@ -16883,45 +17474,8 @@ class MainActivity : Activity() {
                     if (closed || !alive()) return@runOnUiThread
                     button.isEnabled = true
                     button.text = L10n.t("Scan DNS servers")
-                    dnsResults.removeAllViews()
-                    if (ranked.none { it.ok }) {
-                        noteRow(dnsResults, "No public DNS server answered correctly.")
-                    }
-                    for (result in ranked) {
-                        val sub = if (result.ok) {
-                            L10n.isolate("${result.latencyMs ?: 0} ms")
-                        } else {
-                            L10n.t(
-                                when (result.error) {
-                                    NetworkTools.DnsProbeError.TIMEOUT -> "no answer"
-                                    NetworkTools.DnsProbeError.WRONG_ANSWER -> "wrong answer"
-                                    NetworkTools.DnsProbeError.BAD_RESPONSE -> "bad answer"
-                                    else -> "network error"
-                                },
-                            )
-                        }
-                        resultRow(
-                            dnsResults,
-                            L10n.isolate(result.server.address) + " · " +
-                                result.server.name,
-                            sub,
-                            mainColor = if (result.ok) {
-                                palette.onSurface
-                            } else {
-                                palette.onSurfaceVariant
-                            },
-                            copyValue = result.server.address,
-                            actionLabel = if (result.ok) "Use" else null,
-                            onAction = if (result.ok) {
-                                {
-                                    Engine.setChosenDns(
-                                        this@MainActivity, result.server.address,
-                                    )
-                                    toast("DNS set inside the tunnel")
-                                }
-                            } else null,
-                        )
-                    }
+                    lastDnsRanked = ranked
+                    renderDnsRows()
                 }
             }, "berim-tools-dns").start()
         }
@@ -16929,7 +17483,154 @@ class MainActivity : Activity() {
         actionButton(dnsCard, "Reset DNS to default") {
             Engine.setChosenDns(this@MainActivity, null)
             toast("DNS reset to default")
+            renderDnsRows()
         }
+
+        // ---- Config backup and restore (item 32) ----
+        val (backupCard, backupResults) = sectionCard(
+            "Config backup",
+            "Save your subscriptions and configs to a file, or bring them back from one. The file holds your links; keep it private.",
+        )
+        actionButton(backupCard, "Save backup to Downloads") {
+            Thread({
+                val json = runCatching {
+                    app.wayout.engine.ConfigBackup
+                        .exportJson(applicationContext)
+                }.getOrNull()
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    if (json.isNullOrEmpty()) {
+                        toast("Could not save the file")
+                    } else {
+                        val name = "berim-backup-" +
+                            java.text.SimpleDateFormat(
+                                "yyyy-MM-dd-HHmm", java.util.Locale.US,
+                            ).format(java.util.Date()) + ".json"
+                        saveTextToDownloads(name, json)
+                    }
+                }
+            }, "berim-tools-backup").start()
+        }
+        actionButton(backupCard, "Restore from a backup file") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            runCatching {
+                startActivityForResult(intent, reqBackupFile)
+            }
+        }
+        noteRow(
+            backupResults,
+            "Restoring merges into what you have; nothing is deleted.",
+        )
+
+        // ---- Outage check (item 31) ----
+        // A real DNS tunnel needs a delegated domain and a
+        // server answering as its nameserver; Berim ships
+        // neither, so no tunnel is faked here. What the
+        // phone can prove on its own road is which layer
+        // still answers during a shutdown: DNS, raw TCP,
+        // or HTTPS. That tells the user whether a DNS
+        // tunnel could help at all.
+        val (outageCard, outageResults) = sectionCard(
+            "Internet outage check",
+            "When the international internet is cut, see which layer still answers: DNS, direct connection, or HTTPS.",
+        )
+        actionButton(outageCard, "Check the layers") { button ->
+            if (Engine.phase != Engine.Phase.OFF) {
+                toast("Disconnect first, then try again")
+                return@actionButton
+            }
+            button.isEnabled = false
+            outageResults.removeAllViews()
+            noteRow(outageResults, "Checking...")
+            Thread({
+                fun dnsOk(): Boolean = runCatching {
+                    java.net.InetAddress.getAllByName("example.com")
+                        .isNotEmpty()
+                }.getOrDefault(false)
+                fun tcpOk(): Boolean = runCatching {
+                    java.net.Socket().use {
+                        it.connect(
+                            java.net.InetSocketAddress("1.1.1.1", 443),
+                            4000,
+                        )
+                    }
+                    true
+                }.getOrDefault(false)
+                fun httpsOk(): Boolean = runCatching {
+                    val conn = java.net.URL("https://example.com/")
+                        .openConnection() as java.net.HttpURLConnection
+                    conn.connectTimeout = 4000
+                    conn.readTimeout = 4000
+                    conn.requestMethod = "HEAD"
+                    val code = conn.responseCode
+                    conn.disconnect()
+                    code in 200..499
+                }.getOrDefault(false)
+                val dns = dnsOk()
+                val tcp = tcpOk()
+                val https = httpsOk()
+                runOnUiThread {
+                    if (closed || !alive()) return@runOnUiThread
+                    button.isEnabled = true
+                    outageResults.removeAllViews()
+                    fun layer(name: String, ok: Boolean) {
+                        resultRow(
+                            outageResults, L10n.t(name),
+                            L10n.t(if (ok) "answers" else "no answer"),
+                            mainColor = if (ok) {
+                                palette.primary
+                            } else {
+                                palette.error
+                            },
+                        )
+                    }
+                    layer("DNS", dns)
+                    layer("Direct connection", tcp)
+                    layer("HTTPS", https)
+                    noteRow(
+                        outageResults,
+                        when {
+                            https -> "The international internet answers. Berim should connect normally."
+                            dns && !tcp ->
+                                "Only DNS answers. A DNS tunnel could work here, but it needs its own server and domain, which Berim does not have yet."
+                            dns ->
+                                "DNS and direct connections answer, but HTTPS does not. Try connecting with Berim."
+                            else ->
+                                "Nothing answers. This looks like a full cut; no app can pass until a layer returns."
+                        },
+                    )
+                }
+            }, "berim-tools-outage").start()
+        }
+
+        // ---- Psiphon (item 29) ----
+        // Built-in Psiphon needs propagation-channel and
+        // sponsor IDs issued by Psiphon Inc. to Berim;
+        // without them the core cannot join Psiphon's
+        // network, and borrowing another app's IDs is not
+        // done. Until Berim has its own, this card opens
+        // the official Psiphon app when installed, or its
+        // official download page.
+        val (psiphonCard, psiphonResults) = sectionCard(
+            "Psiphon",
+            "Built-in Psiphon needs IDs issued by Psiphon to Berim. Until then, open the official Psiphon app from here.",
+        )
+        actionButton(psiphonCard, "Open Psiphon") {
+            val launch = packageManager
+                .getLaunchIntentForPackage("com.psiphon3")
+            if (launch != null) {
+                runCatching { startActivity(launch) }
+            } else {
+                openExternal("https://psiphon.ca/en/download.html")
+            }
+        }
+        noteRow(
+            psiphonResults,
+            "If Psiphon is not installed, the official download page opens.",
+        )
 
         finishSheet(session, content, OverlayKind.TOOLS)
         staggerIn(content)
@@ -17152,6 +17853,7 @@ class MainActivity : Activity() {
         content.addView(scoreCard(risk), topMarginParams())
         addCheckGroups(content, risk)
         content.addView(infoCard(risk), topMarginParams())
+        content.addView(aiAccessCard(risk.ip) { renderContent() }, topMarginParams())
         // Bettbox's IpRiskSource: right aligned, small, quiet.
         content.addView(
             TextView(this).apply {
@@ -17900,6 +18602,103 @@ class MainActivity : Activity() {
      * organization / ASN, ISP when it differs, and hostname, each
      * full width under a hairline. No cells, no card.
      */
+    /**
+     * AI services on this exit (item 26): probed through
+     * the tunnel, coloured chips work, grey chips are
+     * blocked or unanswered. Cached per exit IP.
+     */
+    private fun aiAccessCard(exitIp: String, rerender: () -> Unit): View {
+        val card = cleanCard()
+        card.addView(eyebrow("AI services"))
+        val results = aiAccessResults?.takeIf { aiAccessExitIp == exitIp }
+        if (results == null) {
+            card.addView(TextView(this).apply {
+                text = L10n.t("Checking which AI services work on this exit…")
+                textSize = DesignTokens.Type.Detail
+                setTextColor(palette.onSurfaceVariant)
+                setPadding(0, dp(6), 0, 0)
+            })
+            if (aiAccessProbingIp != exitIp) {
+                aiAccessProbingIp = exitIp
+                thread(name = "berim-ai-access", isDaemon = true) {
+                    val probed = runCatching {
+                        app.wayout.engine.AiAccess.probeAll()
+                    }.getOrElse { emptyList() }
+                    runOnUiThread {
+                        if (aiAccessProbingIp == exitIp) {
+                            aiAccessProbingIp = null
+                        }
+                        if (!alive()) return@runOnUiThread
+                        // Only this exit's answer may stand
+                        // under this exit's name.
+                        if (Engine.exitIp == exitIp &&
+                            Engine.phase == Engine.Phase.CONNECTED
+                        ) {
+                            aiAccessExitIp = exitIp
+                            aiAccessResults = probed
+                            rerender()
+                        }
+                    }
+                }
+            }
+            return card
+        }
+        val flow = FlowLayout(this).apply {
+            horizontalGap = dp(8)
+            verticalGap = dp(8)
+            setPadding(0, dp(10), 0, 0)
+        }
+        // One colour per service, so a working chip reads
+        // coloured at a glance and a blocked one grey.
+        val brandColors = listOf(
+            0xFF10A37F.toInt(), 0xFFD97757.toInt(), 0xFF4285F4.toInt(),
+            0xFF00A4EF.toInt(), 0xFF20808D.toInt(), 0xFF7C3AED.toInt(),
+            0xFF4D6BFE.toInt(), 0xFF0082FB.toInt(),
+        )
+        for ((index, result) in results.withIndex()) {
+            val works = result.status ==
+                app.wayout.engine.AiAccess.Status.ACCESSIBLE
+            val brand = brandColors[index % brandColors.size]
+            flow.addView(TextView(this).apply {
+                text = (if (works) "✓ " else "✕ ") +
+                    L10n.isolate(result.service.name)
+                textSize = DesignTokens.Type.Detail
+                typeface = rajdhaniBold
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+                if (works) {
+                    setTextColor(toneOf(brand))
+                    background = rounded(
+                        alphaOf(brand, 0.18f),
+                        DesignTokens.Radius.Full, alphaOf(brand, 0.55f),
+                    )
+                } else {
+                    setTextColor(palette.onSurfaceVariant)
+                    alpha = 0.65f
+                    background = rounded(
+                        palette.surfaceContainer,
+                        DesignTokens.Radius.Full, palette.outlineVariant,
+                    )
+                }
+                contentDescription = result.service.name + " " + L10n.t(
+                    if (works) "works on this exit"
+                    else "does not work on this exit",
+                )
+            })
+        }
+        card.addView(flow)
+        card.addView(TextView(this).apply {
+            text = L10n.t(
+                "Coloured works on this exit; grey is blocked " +
+                    "or did not answer.",
+            )
+            textSize = DesignTokens.Type.Small
+            setTextColor(palette.onSurfaceVariant)
+            setPadding(0, dp(8), 0, 0)
+        })
+        return card
+    }
+
     private fun infoCard(risk: Cleanness.Result): View {
         fun cell(label: String, value: CharSequence): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -18168,11 +18967,85 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == reqImportFile) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) {
+                val appContext = applicationContext
+                thread(name = "berim-import-file", isDaemon = true) {
+                    val text = runCatching {
+                        appContext.contentResolver.openInputStream(uri)
+                            ?.use { input ->
+                                val bytes = input.readBytes()
+                                require(bytes.size <= 8 * 1024 * 1024) {
+                                    "too large"
+                                }
+                                bytes.toString(Charsets.UTF_8)
+                            }
+                    }.getOrNull()
+                    runOnUiThread {
+                        if (!alive()) return@runOnUiThread
+                        if (text.isNullOrBlank()) {
+                            toast("That link could not be added.")
+                        } else {
+                            smartImport(text)
+                        }
+                    }
+                }
+            }
+            return
+        }
+        if (requestCode == reqBackupFile) {
+            val uri = data?.data
+            if (resultCode == RESULT_OK && uri != null) {
+                val appContext = applicationContext
+                toast("Restoring backup...")
+                thread(name = "berim-backup-import", isDaemon = true) {
+                    val result = runCatching {
+                        val text = appContext.contentResolver
+                            .openInputStream(uri)?.use { input ->
+                                val bytes = input.readBytes()
+                                require(bytes.size <= 64 * 1024 * 1024) {
+                                    "too large"
+                                }
+                                bytes.toString(Charsets.UTF_8)
+                            } ?: error("no stream")
+                        app.wayout.engine.ConfigBackup
+                            .importJson(appContext, text)
+                    }.getOrNull()
+                    runOnUiThread {
+                        if (!alive()) return@runOnUiThread
+                        if (result == null) {
+                            toast("That backup file could not be read.")
+                        } else {
+                            toast(
+                                L10n.t("Backup restored") + ": " +
+                                    L10n.isolate(
+                                        "${result.totalAdded} " +
+                                            L10n.t("added") + ", " +
+                                            "${result.totalSkipped} " +
+                                            L10n.t("skipped"),
+                                    ),
+                            )
+                            refresh()
+                        }
+                    }
+                }
+            }
+            return
+        }
         if (requestCode == reqQrScan) {
-            // PattNG's SCAN_RESULT lands in the add dialog's blank.
+            // PattNG's SCAN_RESULT lands in the add dialog's blank,
+            // unless the home shortcut asked for a smart import.
             val target = pendingScanTarget ?: addSubscriptionBlank
             pendingScanTarget = null
             val text = data?.getStringExtra("SCAN_RESULT")
+            if (pendingSmartAdd) {
+                pendingSmartAdd = false
+                if (resultCode == RESULT_OK && !text.isNullOrEmpty()) {
+                    smartImport(text)
+                }
+                return
+            }
             if (resultCode == RESULT_OK && !text.isNullOrEmpty()) {
                 val scanned = text.trim()
                 preservedAddSubscription = PreservedAddSubscription(

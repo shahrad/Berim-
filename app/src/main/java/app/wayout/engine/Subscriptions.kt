@@ -90,7 +90,11 @@ import kotlin.concurrent.thread
  * selection, pool, connect or auto update uses it. The field
  * is additive in the version 1 store; a store written before
  * it reads enabled. Item 10's dead-config deletion is
- * [removeConfigs], driven by ConfigTester.
+ * [removeConfigs], driven by ConfigTester. Item 32's config
+ * backup (ConfigBackup) reads storage through
+ * [backupSnapshot] and merges back through [add] itself,
+ * with [entryIdForBackup] and [applyBackupMeta] as its only
+ * extra seats here.
  *
  * Nothing here logs a raw config, a subscription URL path or query,
  * or a credential. Logs carry host, road, status and counts only.
@@ -157,6 +161,9 @@ object Subscriptions {
         val raw: String,
         val name: String,
         val detail: String,
+        // Berim item 36: the editable endpoint, host:port
+        // (IPv6 bracketed), shown prefilled in the edit sheet.
+        val address: String = "",
     )
 
     /** Stored shape: PattNG SubscriptionItem fields this app keeps, plus the cached raws. */
@@ -547,9 +554,281 @@ object Subscriptions {
         remainingConfigs: Int,
     ): Boolean = remainingConfigs <= 0 && !(kind == Kind.SUB && hasUrl)
 
+    /** host:port text, IPv6 bracketed, for the edit sheet. */
+    internal fun endpointText(host: String, port: Int): String =
+        if (host.contains(':') && !host.startsWith("[")) "[$host]:$port"
+        else "$host:$port"
+
+    /**
+     * Berim item 36, pure half: rewrite one config link with a
+     * new display name and a new endpoint address (host, or
+     * host:port; a missing port keeps the old one). Only the
+     * name and the endpoint change; credential, transport and
+     * every other parameter stand. Null when the address is
+     * malformed or the result no longer parses as the same
+     * protocol at the asked endpoint, so a bad edit can never
+     * store a broken config. The raw is never logged.
+     */
+    internal fun editedRaw(
+        raw: String,
+        newName: String,
+        newAddress: String,
+    ): String? {
+        val before = ProxyLink.parse(raw) ?: return null
+        val name = cleanName(newName) ?: return null
+        val address = newAddress.trim()
+        if (address.isEmpty() || address.any { it.isWhitespace() }) return null
+        val host: String
+        val port: Int
+        if (address.startsWith("[")) {
+            val close = address.indexOf(']')
+            if (close < 0) return null
+            host = address.substring(1, close)
+            val rest = address.substring(close + 1)
+            port = when {
+                rest.isEmpty() -> before.port
+                rest.startsWith(":") -> rest.drop(1).toIntOrNull() ?: return null
+                else -> return null
+            }
+        } else {
+            val colon = address.lastIndexOf(':')
+            if (colon > 0 && address.indexOf(':') == colon) {
+                host = address.substring(0, colon)
+                port = address.substring(colon + 1).toIntOrNull() ?: return null
+            } else {
+                host = address
+                port = before.port
+            }
+        }
+        if (host.isEmpty() || port !in 1..65535) return null
+        val edited = if (raw.startsWith("vmess://", ignoreCase = true)) {
+            val body = raw.substring(8).substringBefore('#')
+            val jsonText = runCatching {
+                String(
+                    Base64.decode(body, Base64.DEFAULT),
+                    Charsets.UTF_8,
+                )
+            }.getOrNull() ?: return null
+            val json = runCatching { JSONObject(jsonText) }.getOrNull()
+                ?: return null
+            json.put("ps", name)
+            json.put("add", host)
+            json.put("port", port.toString())
+            "vmess://" + Base64.encodeToString(
+                json.toString().toByteArray(Charsets.UTF_8),
+                Base64.NO_WRAP,
+            )
+        } else {
+            val hash = raw.indexOf('#')
+            val noFragment = if (hash >= 0) raw.substring(0, hash) else raw
+            val schemeEnd = noFragment.indexOf("://")
+            if (schemeEnd < 0) return null
+            val rest = noFragment.substring(schemeEnd + 3)
+            val authorityEnd = rest.indexOfFirst { it == '/' || it == '?' }
+                .let { if (it < 0) rest.length else it }
+            val authority = rest.substring(0, authorityEnd)
+            val tail = rest.substring(authorityEnd)
+            val userinfo = authority.substringBeforeLast('@', "")
+            val hostPort = endpointText(host, port)
+            val newAuthority =
+                if (userinfo.isEmpty()) hostPort else "$userinfo@$hostPort"
+            noFragment.substring(0, schemeEnd + 3) + newAuthority + tail +
+                "#" + java.net.URLEncoder.encode(name, "UTF-8")
+                    .replace("+", "%20")
+        }
+        val after = ProxyLink.parse(edited) ?: return null
+        if (after.protocol != before.protocol) return null
+        if (after.port != port) return null
+        if (!after.server.equals(host, ignoreCase = true)) return null
+        return edited
+    }
+
+    /**
+     * Berim item 36: edit one stored config's name and
+     * address in place, in its entry, one persisted write
+     * with rollback on failure. False when the entry or
+     * config is gone, the edit is malformed, or the write
+     * failed and the old config stands.
+     */
+    fun editConfig(
+        context: Context,
+        entryId: String,
+        oldRaw: String,
+        newName: String,
+        newAddress: String,
+    ): Boolean {
+        val newRaw = editedRaw(oldRaw, newName, newAddress) ?: return false
+        var saved = false
+        synchronized(lock) {
+            ensureLoaded(context)
+            val entry = entries.firstOrNull { it.id == entryId }
+                ?: return false
+            when (entry.kind) {
+                Kind.SINGLE -> {
+                    if (entry.raw != oldRaw) return false
+                    val oldName = entry.name
+                    entry.raw = newRaw
+                    entry.name = cleanName(newName) ?: oldName
+                    entry.detailCache = null
+                    bumpVersion()
+                    if (persist(context)) {
+                        saved = true
+                    } else {
+                        entry.raw = oldRaw
+                        entry.name = oldName
+                        entry.detailCache = null
+                        bumpVersion()
+                    }
+                }
+                Kind.SUB -> {
+                    val index = entry.configs.indexOf(oldRaw)
+                    if (index < 0) return false
+                    val oldConfigs = entry.configs
+                    entry.configs = oldConfigs.toMutableList()
+                        .also { it[index] = newRaw }
+                    bumpVersion()
+                    if (persist(context)) {
+                        saved = true
+                    } else {
+                        entry.configs = oldConfigs
+                        bumpVersion()
+                    }
+                }
+            }
+        }
+        if (!saved) {
+            LivingLog.log("SUB", "config edit not saved, old config kept")
+            return false
+        }
+        LivingLog.log("SUB", "config edited")
+        Engine.onSubscriptionRefreshed(context, entryId)
+        return true
+    }
+
     /** Pure migration verdict, unit-tested: a store written before the switch reads enabled. */
     internal fun storedEnabled(hasField: Boolean, value: Boolean): Boolean =
         !hasField || value
+
+    // ------------------------------------------------- backup (item 32)
+
+    /**
+     * One stored entry whole, for ConfigBackup's export:
+     * [all] deliberately carries no URL and no raw, so the
+     * backup road reads storage through this snapshot
+     * instead. Disabled entries stand included, a backup
+     * must carry them too. Plain class, never logged: it
+     * holds the URL and the raws.
+     */
+    internal class BackupSnapshot(
+        val kind: Kind,
+        val name: String,
+        val url: String?,
+        val raw: String?,
+        val configs: List<String>,
+        val enabled: Boolean,
+        val autoUpdate: Boolean,
+        val updateIntervalMinutes: Long,
+    )
+
+    internal fun backupSnapshot(context: Context): List<BackupSnapshot> =
+        synchronized(lock) {
+            ensureLoaded(context)
+            entries.map { entry ->
+                BackupSnapshot(
+                    kind = entry.kind,
+                    name = entry.name,
+                    url = entry.url,
+                    raw = entry.raw,
+                    configs = ArrayList(entry.configs),
+                    enabled = entry.enabled,
+                    autoUpdate = entry.autoUpdate,
+                    updateIntervalMinutes = entry.updateIntervalMinutes,
+                )
+            }
+        }
+
+    /**
+     * The stored entry a backup entry would duplicate, by
+     * the same identities [add] dedupes on: a subscription
+     * by its URL (after the same space/pipe fix the add
+     * road applies), a single by its raw, a pasted list by
+     * its config set. Exactly one argument stands. Null
+     * means importing it would create a new entry.
+     */
+    internal fun entryIdForBackup(
+        context: Context,
+        url: String? = null,
+        singleRaw: String? = null,
+        listConfigs: List<String>? = null,
+    ): String? = synchronized(lock) {
+        ensureLoaded(context)
+        when {
+            url != null -> {
+                val fixed = url.replace(" ", "%20").replace("|", "%7C")
+                entries.firstOrNull { it.kind == Kind.SUB && it.url == fixed }?.id
+            }
+            singleRaw != null ->
+                entries.firstOrNull {
+                    it.kind == Kind.SINGLE && it.raw == singleRaw
+                }?.id
+            listConfigs != null -> {
+                val asSet = listConfigs.toHashSet()
+                entries.firstOrNull {
+                    it.kind == Kind.SUB && it.url == null &&
+                        it.configs.toHashSet() == asSet
+                }?.id
+            }
+            else -> null
+        }
+    }
+
+    /**
+     * Berim item 32: the backup's name and auto-update
+     * settings onto a just-imported entry, in one
+     * persist-or-rollback write. A null argument leaves
+     * that seat as the add road set it; auto-update seats
+     * apply to a URL subscription only. The enable switch
+     * is not here: it rides [setEnabled], whose Engine
+     * notification a restore needs too. False when the
+     * entry is gone or the write failed and the old values
+     * stand.
+     */
+    internal fun applyBackupMeta(
+        context: Context,
+        id: String,
+        name: String?,
+        autoUpdate: Boolean?,
+        updateIntervalMinutes: Long?,
+    ): Boolean = synchronized(lock) {
+        ensureLoaded(context)
+        val entry = entries.firstOrNull { it.id == id } ?: return false
+        val oldName = entry.name
+        val oldAutoUpdate = entry.autoUpdate
+        val oldInterval = entry.updateIntervalMinutes
+        cleanName(name)?.let { entry.name = it }
+        if (entry.kind == Kind.SUB && entry.url != null) {
+            autoUpdate?.let { entry.autoUpdate = it }
+            updateIntervalMinutes?.let {
+                entry.updateIntervalMinutes =
+                    it.coerceIn(MIN_UPDATE_INTERVAL_MINUTES, 30L * 24 * 60)
+            }
+        }
+        if (entry.name == oldName && entry.autoUpdate == oldAutoUpdate &&
+            entry.updateIntervalMinutes == oldInterval
+        ) {
+            return true
+        }
+        bumpVersion()
+        if (!persist(context)) {
+            entry.name = oldName
+            entry.autoUpdate = oldAutoUpdate
+            entry.updateIntervalMinutes = oldInterval
+            bumpVersion()
+            LivingLog.log("SUB", "backup meta not saved, old values kept")
+            return false
+        }
+        true
+    }
 
     // ------------------------------------------------- Engine-facing
 
@@ -659,6 +938,7 @@ object Subscriptions {
                     raw = candidate.raw,
                     name = cleanName(candidate.name) ?: defaultSingleName(candidate),
                     detail = "${candidate.protocol.name} · ${maskedEndpoint(candidate)}",
+                    address = endpointText(candidate.server, candidate.port),
                 ),
             )
         }

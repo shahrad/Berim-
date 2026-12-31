@@ -18,6 +18,22 @@
     <color name="widget_berim_dot_warn">#B45309</color>
     <color name="widget_berim_dot_off">#9AA79D</color>
     <color name="widget_berim_dot_failed">#BA1A1A</color>
+    <!-- Minimal widgets (item 23): the background IS the
+         state, same rule as the main screen connect button
+         (item 22): grey off, the in-between tone while
+         connecting, the final bright seed green once
+         connected, amber held, red failed. The on_* colors
+         keep the exit-country text readable on each. -->
+    <color name="widget_berim_mini_off">#B9C2BB</color>
+    <color name="widget_berim_mini_on_off">#2E3A30</color>
+    <color name="widget_berim_mini_connecting">#6FAF7D</color>
+    <color name="widget_berim_mini_on_connecting">#0B2E16</color>
+    <color name="widget_berim_mini_connected">#22C55E</color>
+    <color name="widget_berim_mini_on_connected">#062B12</color>
+    <color name="widget_berim_mini_held">#D97706</color>
+    <color name="widget_berim_mini_on_held">#2B1500</color>
+    <color name="widget_berim_mini_failed">#BA1A1A</color>
+    <color name="widget_berim_mini_on_failed">#FFFFFF</color>
 
     <string name="berim_widget_name">Berim</string>
     <string name="berim_widget_description">Connection status, next exit, and the connect button</string>
@@ -28,4 +44,10 @@
     <string name="berim_widget_exit_hint">Next exit unlocks once connected</string>
     <string name="berim_widget_power_go">Let\'s go?</string>
     <string name="berim_widget_next_exit">Next exit</string>
+    <!-- Minimal widgets (item 23) picker text. -->
+    <string name="berim_widget_mini_name">Berim switch</string>
+    <string name="berim_widget_mini_description">One-tap connect switch; its color shows the connection state</string>
+    <string name="berim_widget_country_name">Berim exit country</string>
+    <string name="berim_widget_country_description">One-tap connect switch with the exit country beside it</string>
+    <string name="berim_widget_country_none">—</string>
 </resources>

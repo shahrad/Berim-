@@ -68,6 +68,12 @@ object RoutingRules {
         // the one direct rule whose names must never be
         // faked or sent to the domestic localhost scope.
         val inDnsScope: Boolean = true,
+        // The two Iran bypass rules (domain and IP). When
+        // the user turns domestic bypass off these drop
+        // out of the preset and Iranian destinations take
+        // the catch-all chain like everything else; every
+        // other rule, the rebinding guard included, stands.
+        val domestic: Boolean = false,
     )
 
     // Blocked for LAN guests. RFC 1918 (10/8, 172.16/12,
@@ -179,7 +185,11 @@ object RoutingRules {
     // Manual rules ride ahead of this preset in
     // CoreManager, so a manual name or address is exempt
     // by order; private and Iran names are exempt by the
-    // direct rules above the guard; a bare private address
+    // direct rules above the guard while domestic bypass
+    // stands; with it off the Iran rules drop out and an
+    // Iran name dialing a private or reserved address
+    // meets the guard and blocks, never a direct road,
+    // while its public destinations chain. A bare private address
     // with no sniffed name does not match the guard's
     // domain condition and keeps its LAN direct road.
     // Named residual: a private destination dialed with
@@ -205,7 +215,7 @@ object RoutingRules {
         // "Direct LAN domains"
         Rule(outboundTag = "direct", domain = listOf("geosite:private"), source = listOf("127.0.0.1/32"), inboundTag = listOf("socks")),
         // "Bypass Iran domains"
-        Rule(outboundTag = "direct", domain = listOf("domain:ir", "geosite:category-ir"), inboundTag = listOf("socks")),
+        Rule(outboundTag = "direct", domain = listOf("domain:ir", "geosite:category-ir"), inboundTag = listOf("socks"), domestic = true),
         // Rebinding guard: any sniffed name left, dialing
         // a private or reserved address, blocked. The
         // domain condition is any name at all; the
@@ -222,20 +232,34 @@ object RoutingRules {
         // "Direct LAN IP"
         Rule(outboundTag = "direct", ip = listOf("geoip:private"), source = listOf("127.0.0.1/32"), inboundTag = listOf("socks")),
         // "Bypass Iran IP"
-        Rule(outboundTag = "direct", ip = listOf("geoip:ir"), inboundTag = listOf("socks")),
+        Rule(outboundTag = "direct", ip = listOf("geoip:ir"), inboundTag = listOf("socks"), domestic = true),
     )
 
-    // Built once: the preset and the guard are constants, and a
-    // serving rebuild beside live traffic must not reallocate
-    // them. The JSON elements are immutable.
-    private val presetRules: JsonArray by lazy { buildPresetRules() }
+    // Built once per shape: the preset and the guard are
+    // constants, and a serving rebuild beside live traffic
+    // must not reallocate them. The JSON elements are
+    // immutable.
+    private val presetRules: JsonArray by lazy { buildPresetRules(bypassDomestic = true) }
+    private val presetRulesNoDomestic: JsonArray by lazy {
+        buildPresetRules(bypassDomestic = false)
+    }
     private val guardRules: JsonArray by lazy { buildLanGuardRules() }
 
-    /** The preset as routing rules JSON, in preset order, with PattNG's geoip rewrite applied. */
-    fun buildRules(): JsonArray = presetRules
+    /**
+     * The preset as routing rules JSON, in preset order, with
+     * PattNG's geoip rewrite applied. [bypassDomestic] false
+     * drops exactly the two Iran direct rules (domain and IP);
+     * the rest of the preset, the rebinding guard included,
+     * stands in the same order, so Iranian destinations chain
+     * through the exit and an Iran name dialing private space
+     * still blocks at the guard.
+     */
+    fun buildRules(bypassDomestic: Boolean = true): JsonArray =
+        if (bypassDomestic) presetRules else presetRulesNoDomestic
 
-    private fun buildPresetRules(): JsonArray = buildJsonArray {
+    private fun buildPresetRules(bypassDomestic: Boolean): JsonArray = buildJsonArray {
         for (rule in PRESET) {
+            if (rule.domestic && !bypassDomestic) continue
             add(
                 buildJsonObject {
                     // PattNG RulesBean key order.
@@ -316,8 +340,21 @@ object RoutingRules {
         PRESET.filter { it.outboundTag == "direct" && it.inDnsScope }.flatMap { it.domain.orEmpty() }.distinct()
     }
 
-    /** Contract: distinct direct domain scopes, preset order; DnsConfig is the consumer. */
-    fun directDomains(): List<String> = directDomainList
+    private val directDomainListNoDomestic: List<String> by lazy {
+        PRESET.filter { it.outboundTag == "direct" && it.inDnsScope && !it.domestic }
+            .flatMap { it.domain.orEmpty() }.distinct()
+    }
+
+    /**
+     * Contract: distinct direct domain scopes, preset order;
+     * DnsConfig is the consumer. [bypassDomestic] false leaves
+     * the Iran scopes out, matching [buildRules], so a caller
+     * wiring the setting into the DNS section scopes fakedns
+     * and the domestic localhost server to exactly the names
+     * that still go direct.
+     */
+    fun directDomains(bypassDomestic: Boolean = true): List<String> =
+        if (bypassDomestic) directDomainList else directDomainListNoDomestic
 
     /**
      * The "direct" outbound the preset's direct rules name.

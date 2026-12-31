@@ -230,22 +230,24 @@ class ConnectionsUiTest {
         // expand road itself is silent so a card tap and
         // its secondary closes never buzz twice, and the
         // only plain click sites left are the helper and
-        // the three switch rows whose flip buzzes in the
-        // checked-change road.
+        // the four switch rows whose flip buzzes in the
+        // checked-change road (the fourth is Berim's
+        // bypass-domestic row, item 30).
         assertTrue(main.contains("private fun View.playMainHaptic()"))
         assertTrue(main.contains("HapticFeedbackConstants.CONFIRM"))
         assertTrue(main.contains("HapticFeedbackConstants.LONG_PRESS"))
         assertFalse(main.contains("wrapper.performHapticFeedback("))
-        assertEquals(4, main.split("setOnClickListener {").size - 1)
+        assertEquals(5, main.split("setOnClickListener {").size - 1)
         // Exactly 81 haptic click sites stand: 72 upstream,
         // plus the Berim tools header button, its action
         // button and copy rows, the copy/share log row, the
         // footer channel link, the About channel row, the
         // IP-health more-information link and the config
-        // test run/delete buttons.
+        // test run/delete buttons and the smart-add header
+        // button (item 24).
         // Exact, so a button losing its haptic or a new
         // silent button fails here.
-        assertEquals(81, main.split("setHapticClickListener {").size - 1)
+        assertEquals(82, main.split("setHapticClickListener {").size - 1)
         // Helper definition, click road, two switch roads
         // and the sheet handle tap road.
         assertEquals(5, main.split("playMainHaptic()").size - 1)
@@ -268,15 +270,16 @@ class ConnectionsUiTest {
     @Test
     fun appLabelsFollowStandingLanguage() {
         val main = source("java/app/wayout/MainActivity.kt")
-        // PackageManager labels can stay cached in the
-        // previous app locale across recreation: Persian
-        // app names stood in Connections after switching
-        // back to English (device report 2026-12-25).
-        // The label resource reads through a package
-        // context pinned to the standing locale.
+        // Item 28: app names are never translated. In the
+        // Persian theme the per-app list showed Persian
+        // translations, so the label resource reads
+        // through a package context pinned to English:
+        // an app with a Persian translation shows its
+        // original name, an Iranian app whose default
+        // label is Persian keeps it.
         val helper = main.substringAfter("private fun localizedAppLabel(")
             .substringBefore("private fun localeTextDirection(")
-        assertTrue(helper.contains("L10n.localeFor(L10n.language)"))
+        assertTrue(helper.contains("java.util.Locale.ENGLISH"))
         assertTrue(helper.contains("config.setLocale(locale)"))
         assertTrue(helper.contains("createPackageContext(info.packageName, 0)"))
         assertTrue(helper.contains(".resources.getString(info.labelRes)"))

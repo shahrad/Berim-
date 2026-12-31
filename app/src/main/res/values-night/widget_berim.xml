@@ -17,4 +17,17 @@
     <color name="widget_berim_dot_warn">#FBBF24</color>
     <color name="widget_berim_dot_off">#6A7B6C</color>
     <color name="widget_berim_dot_failed">#FFB4AB</color>
+    <!-- Minimal widgets (item 23), dark tones: same state
+         rule as the light set, connected stays the bright
+         seed green so "lit" reads the same at night. -->
+    <color name="widget_berim_mini_off">#3A443C</color>
+    <color name="widget_berim_mini_on_off">#D5DED6</color>
+    <color name="widget_berim_mini_connecting">#2E7D46</color>
+    <color name="widget_berim_mini_on_connecting">#E4F5E7</color>
+    <color name="widget_berim_mini_connected">#22C55E</color>
+    <color name="widget_berim_mini_on_connected">#062B12</color>
+    <color name="widget_berim_mini_held">#B45309</color>
+    <color name="widget_berim_mini_on_held">#FFF3E0</color>
+    <color name="widget_berim_mini_failed">#93000A</color>
+    <color name="widget_berim_mini_on_failed">#FFDAD6</color>
 </resources>

@@ -3029,6 +3029,12 @@ object Engine {
         if (exitIp.isEmpty()) return
         connectedSinceMs = System.currentTimeMillis()
         countSuccessfulConnection(gen)
+        // Network memory (item 34): this exit country just
+        // proved itself on this network; remember it so
+        // Automatic tries it first here next time.
+        if (!isWarpOnly()) {
+            appContext?.let { NetworkMemory.recordSuccess(it, exitCountry) }
+        }
         setPhase(Phase.CONNECTED, "Connected")
         scoreCleanness(gen, exitIp)
         logSpareReadiness("connected on exit proof")
@@ -3046,6 +3052,9 @@ object Engine {
         // exact pick consumption above.
         activeCandidate?.let { recordRecentExit(it) }
         connectedSinceMs = System.currentTimeMillis()
+        if (exitCountry.isNotEmpty() && !isWarpOnly()) {
+            appContext?.let { NetworkMemory.recordSuccess(it, exitCountry) }
+        }
         LivingLog.log("CHAIN", "connected on watcher real delay reply, exit ip proof still retrying")
         countSuccessfulConnection(gen)
         setPhase(Phase.CONNECTED, "Connected")
@@ -4218,6 +4227,18 @@ object Engine {
     fun bypassLan(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).safeBoolean(KEY_BYPASS_LAN, true)
 
+    /**
+     * Domestic (Iran) bypass: Iranian domains and IPs go
+     * direct instead of through the chain. On by default,
+     * the long-standing preset behavior; off sends Iranian
+     * destinations through the exit like everything else.
+     * Read at every serving build (CoreManager), so a change
+     * lands on the next connection or serving rebuild, the
+     * same road as bypassLan.
+     */
+    fun bypassDomestic(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).safeBoolean(KEY_BYPASS_DOMESTIC, true)
+
     fun appThemeId(context: Context): String =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .safeString(KEY_APP_THEME, "system") ?: "system"
@@ -4251,6 +4272,15 @@ object Engine {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(KEY_BYPASS_LAN, enabled).apply()
         LivingLog.log("APP", if (enabled) "bypass lan turned on" else "bypass lan turned off")
+    }
+
+    fun setBypassDomestic(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean(KEY_BYPASS_DOMESTIC, enabled).apply()
+        LivingLog.log(
+            "APP",
+            if (enabled) "bypass domestic turned on" else "bypass domestic turned off",
+        )
     }
 
     fun geoSource(context: Context): String {
@@ -5925,6 +5955,16 @@ object Engine {
                         if (phase == Phase.PROVING) {
                             markConnectedIfProven(gen)
                         } else {
+                            // Already CONNECTED on the watcher
+                            // reply; the country is proven only
+                            // now (item 34).
+                            if (!isWarpOnly()) {
+                                appContext?.let {
+                                    NetworkMemory.recordSuccess(
+                                        it, proof.country,
+                                    )
+                                }
+                            }
                             scoreCleanness(gen, proof.ip)
                         }
                         narrateCountryMismatch(proof.country)
@@ -6795,12 +6835,48 @@ object Engine {
      * absent from the current list are parsed from their saved
      * links, so Favorites works even when the list rotated them out.
      */
+    /**
+     * Automatic pool with network memory first (item 34):
+     * under Automatic only, candidates flagged with the
+     * exit country that last proved itself on this
+     * network lead the pool, capped by
+     * [NetworkMemory.composePreferredFirst] so a dead
+     * remembered country cannot own the whole scan. A
+     * manual pool (including a picked single) is never
+     * steered. No memory, no change.
+     */
+    private fun automaticWithNetworkMemory(
+        selected: String?,
+    ): List<ProxyCandidate> {
+        val pool = automaticCandidates()
+        val context = appContext ?: return pool
+        val preferred = NetworkMemory.preferredCountry(context, selected)
+            ?: return pool
+        val (first, rest) = pool.partition {
+            ProxyLink.countryCodeOf(it.name)
+                ?.equals(preferred, ignoreCase = true) == true
+        }
+        if (first.isEmpty()) return pool
+        LivingLog.log(
+            "POOL", "network memory preferred country first",
+            mapOf(
+                "country" to preferred,
+                "preferred" to first.size.toString(),
+                "pool" to pool.size.toString(),
+            ),
+        )
+        return NetworkMemory.composePreferredFirst(
+            first, rest, pool.size,
+        ) { it.raw }
+    }
+
     private fun poolCandidates(): List<ProxyCandidate> {
         val selected = selectedCountryCode
         return when {
             // WARP-only selects no config, ever.
             selected == WARP_CODE -> emptyList()
-            selected == null || oneIdOf(selected) != null -> automaticCandidates()
+            selected == null || oneIdOf(selected) != null ->
+                automaticWithNetworkMemory(selected)
             subIdOf(selected) != null -> {
                 val context = appContext ?: return emptyList()
                 val subId = subIdOf(selected)!!
@@ -13707,6 +13783,7 @@ object Engine {
     private const val KEY_MANUAL_BYPASS = "manual_bypass"
     private const val KEY_CHOSEN_DNS = "chosen_dns"
     private const val KEY_BYPASS_LAN = "bypass_lan"
+    private const val KEY_BYPASS_DOMESTIC = "bypass_domestic"
     private const val KEY_MODE = "pref_mode"
     private const val KEY_KILL_SWITCH = "pref_kill_switch"
     private const val KEY_GPS_ENABLED = "gps_spoof_enabled"

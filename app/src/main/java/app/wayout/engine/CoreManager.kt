@@ -1573,25 +1573,39 @@ object CoreManager {
      * .measureOutboundDelay, which is the native batch measurement
      * against the primary delay test URL. The candidate outbound
      * dials the Aether SOCKS port, so its own server is reached
-     * only through the chain, never directly. Returns round-trip
+     * only through the chain, never directly. With [direct] the
+     * same measure runs unchained instead: no dialerProxy, no
+     * Aether outbound in the config, the candidate's server
+     * dialed on the device's own network. That road is only for
+     * the explicit user-config test while disconnected, where
+     * the server and the local network see the direct connection
+     * (the config's own credentials to its own server and the
+     * delay-test request through it, nothing extra); candidate
+     * selection and serving must never pass it. Returns round-trip
      * milliseconds, -1 only when the native measure ran and no
      * reply landed (batch cancel included), and -3 when the
      * candidate was never tested: config rejected, permit wait
      * spent or interrupted, worker could not start or threw,
      * or the caller was interrupted. Callers count -3 as not
-     * tested, never as a dead candidate.
+     * tested, never as a dead candidate. Timeout, permit and
+     * batch-cancel behavior are the same on both roads.
      */
-    fun measureCandidateDelay(candidate: ProxyCandidate, batch: String): Long {
+    fun measureCandidateDelay(
+        candidate: ProxyCandidate,
+        batch: String,
+        direct: Boolean = false,
+    ): Long {
         val probeStart = System.currentTimeMillis()
         fun candidateFields(): Map<String, String> = mapOf(
             "name" to candidate.name, "batch" to batch.take(8),
+            "direct" to direct.toString(),
             "candidatePermitsFree" to candidateMeasurePermits.availablePermits().toString(),
             "candidatePermitsWaiting" to candidateMeasurePermits.queueLength.toString(),
             "servingPermitsFree" to servingMeasurePermits.availablePermits().toString(),
             "elapsedMs" to (System.currentTimeMillis() - probeStart).toString(),
         ) + controllerFields()
         LivingLog.log("PROBE", "candidate measure start", candidateFields())
-        val config = speedtestConfig(candidate) ?: run {
+        val config = speedtestConfig(candidate, direct) ?: run {
             LivingLog.log("PROBE", "candidate measure end, config rejected", candidateFields())
             return -3L
         }
@@ -1697,6 +1711,19 @@ object CoreManager {
         )
         return result.get()
     }
+
+    /**
+     * The direct, unchained form of [measureCandidateDelay]:
+     * real data exchange through the candidate itself on the
+     * device's own network, for the user-config test while the
+     * Aether entry is down. Same return contract (-1 ran with
+     * no reply, -3 never tested), same budget, permit and
+     * batch cancel. Never for candidate selection or serving:
+     * the config's server and the local network see the direct
+     * connection.
+     */
+    fun measureCandidateDelayDirect(candidate: ProxyCandidate, batch: String): Long =
+        measureCandidateDelay(candidate, batch, direct = true)
 
     /**
      * PattNG CoreNativeManager.cancelOutboundDelays: ends the
@@ -1808,12 +1835,21 @@ object CoreManager {
      * The speedtest configuration for one candidate: PattNG's
      * postProcessForSpeedtest shape. Only the primary outbound,
      * tagged proxy (PattNG TAG_PROXY), plus the Aether outbound it
-     * dials through. No target strategy anywhere; mux stays
+     * dials through. With [direct] the primary outbound carries
+     * no dialerProxy and the Aether outbound is absent from the
+     * list, so the measure dials the candidate's server on the
+     * device's own network; the rest of the shape is unchanged.
+     * No target strategy anywhere; mux stays
      * explicitly disabled as OutboundBuilder emits it for serving,
      * where PattNG's trim clears it to absent. Both mean mux off.
      */
-    private fun speedtestConfig(candidate: ProxyCandidate): String? {
-        val built = OutboundBuilder.buildOutboundChecked(candidate, tag = "proxy", includeMux = false)
+    private fun speedtestConfig(candidate: ProxyCandidate, direct: Boolean = false): String? {
+        val built = OutboundBuilder.buildOutboundChecked(
+            candidate,
+            aetherTag = if (direct) null else "proxy-proxy-1",
+            tag = "proxy",
+            includeMux = false,
+        )
         val outbound = built.outbound ?: run {
             LivingLog.log(
                 "CHAIN", "candidate rejected, outbound not built",
@@ -1825,7 +1861,8 @@ object CoreManager {
         // config trimmed, inbounds and routing rules cleared,
         // dns/stats/policy absent, mux and targetStrategy removed
         // from every outbound. Outbound list and order are the
-        // serving list: chain hops, direct, block, dns-out.
+        // serving list: chain hops, direct, block, dns-out. The
+        // direct form drops the Aether hop, nothing else moves.
         val json = buildJsonObject {
             put("remarks", candidate.name)
             put("log", buildJsonObject { put("loglevel", "warning") })
@@ -1834,7 +1871,7 @@ object CoreManager {
                 "outbounds",
                 buildJsonArray {
                     add(outbound)
-                    add(aetherOutbound(includeMux = false))
+                    if (!direct) add(aetherOutbound(includeMux = false))
                     add(RoutingRules.directOutbound())
                     add(RoutingRules.blockOutbound())
                     add(DnsConfig.dnsOutbound())
@@ -2386,7 +2423,12 @@ object CoreManager {
      * two outbounds, direct and block, join the outbounds after dns-out:
      * LAN and Iranian traffic and BitTorrent go direct, ads and
      * UDP 443 are blocked, domestic names resolve on the phone,
-     * and the rest still takes the chain. Routing is active only
+     * and the rest still takes the chain. With the domestic
+     * bypass setting off (Engine.bypassDomestic, default on)
+     * the two Iran direct rules drop out of the preset and
+     * Iranian destinations chain like the rest, while the
+     * rebinding guard still blocks an Iran name dialing
+     * private space. Routing is active only
      * when the preference is on and the geo files are present (see
      * startServing); otherwise the preset is absent and the only
      * direct roads are the manual bypass entries and their
@@ -2450,6 +2492,12 @@ object CoreManager {
         // manual destinations with everything else instead of
         // leaking them direct.
         val manualCtx = appContext
+        // Domestic bypass, re-read at every serving build
+        // like the manual list below: a settings change
+        // lands on the next connection or serving rebuild,
+        // never by polling beside live traffic. No context
+        // keeps the default on, the preset's old shape.
+        val bypassDomestic = manualCtx?.let { Engine.bypassDomestic(it) } ?: true
         // Fallback shapes drop the manual pieces by building
         // without them, never by editing the stored text: the
         // next ordinary build reads the user's list again.
@@ -2799,6 +2847,7 @@ object CoreManager {
                 DnsConfig.buildDnsSection(
                     routingActive, manualDomains, privateManualDomains,
                     appContext?.let { Engine.chosenDns(it) },
+                    bypassDomestic,
                 ),
             )
             put(
@@ -2831,7 +2880,12 @@ object CoreManager {
                             // so a guest never leaves direct here.
                             for (rule in manualRules) add(rule)
                             if (routingActive) {
-                                for (rule in RoutingRules.buildRules()) add(rule)
+                                // Domestic bypass off drops
+                                // the two Iran direct rules;
+                                // the preset's guard and the
+                                // rest stand, and Iranian
+                                // destinations chain.
+                                for (rule in RoutingRules.buildRules(bypassDomestic)) add(rule)
                             }
                             // Explicit catch-all last: every
                             // destination no rule above claimed

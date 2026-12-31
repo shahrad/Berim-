@@ -14,11 +14,13 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 /**
- * Berim item 10: a config is alive only when real traffic
- * crossed the chain, dead only when the data test ran behind
- * a live entry and failed its full count, and inconclusive
- * in every other shape, ping results included. Deletion
- * takes the dead and nothing else.
+ * Berim items 10, 20 and 21: a config is alive only when real
+ * traffic crossed it, chained behind a live entry or direct
+ * while disconnected, dead only when the data test ran and
+ * failed its full count, and inconclusive in every other
+ * shape, ping results included. Deletion takes the dead and
+ * nothing else. Display order is lowest ping first, no ping
+ * last, stable.
  */
 class ConfigTesterTest {
 
@@ -118,15 +120,17 @@ class ConfigTesterTest {
         entryId: String,
         raw: String,
         verdict: ConfigTester.Verdict,
+        tcpPingMs: Long? = null,
+        dataDelayMs: Long? = null,
     ) = ConfigTester.Result(
         entryId = entryId,
         raw = raw,
         name = "name",
         detail = "VLESS · example.*** : 443",
         protocol = ProxyProtocol.VLESS,
-        tcpPingMs = null,
-        tcpAttempted = false,
-        dataDelayMs = null,
+        tcpPingMs = tcpPingMs,
+        tcpAttempted = tcpPingMs != null,
+        dataDelayMs = dataDelayMs,
         verdict = verdict,
         reason = ConfigTester.Reason.DATA_FAILED,
     )
@@ -151,6 +155,54 @@ class ConfigTesterTest {
             removals,
         )
         assertTrue(ConfigTester.deadRemovals(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun sortByPingLowestFirstNoPingLastStable() {
+        val slow = result("e", "raw-slow", ConfigTester.Verdict.ALIVE, tcpPingMs = 300)
+        val fast = result("e", "raw-fast", ConfigTester.Verdict.ALIVE, tcpPingMs = 40)
+        val mid = result("e", "raw-mid", ConfigTester.Verdict.ALIVE, tcpPingMs = 120)
+        // No TCP ping: the data delay is the ping that sorts.
+        val dataOnly = result(
+            "e", "raw-data", ConfigTester.Verdict.ALIVE, dataDelayMs = 80,
+        )
+        val noPingA = result("e", "raw-none-a", ConfigTester.Verdict.INCONCLUSIVE)
+        val noPingB = result("e", "raw-none-b", ConfigTester.Verdict.DEAD)
+        val input = listOf(slow, noPingA, mid, dataOnly, noPingB, fast)
+        assertEquals(
+            listOf(fast, dataOnly, mid, slow, noPingA, noPingB),
+            ConfigTester.sortByPing(input),
+        )
+        // Input order is untouched.
+        assertEquals(slow, input[0])
+        assertTrue(ConfigTester.sortByPing(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun sortByPingPrefersTcpPingOverDataDelayAndKeepsEqualOrder() {
+        // TCP ping wins over a lower data delay for the key.
+        val tcpKeyed = result(
+            "e", "raw-tcp", ConfigTester.Verdict.ALIVE,
+            tcpPingMs = 200, dataDelayMs = 30,
+        )
+        val dataKeyed = result(
+            "e", "raw-data", ConfigTester.Verdict.ALIVE, dataDelayMs = 100,
+        )
+        assertEquals(
+            listOf(dataKeyed, tcpKeyed),
+            ConfigTester.sortByPing(listOf(tcpKeyed, dataKeyed)),
+        )
+        assertEquals(200L, tcpKeyed.pingMs)
+        assertEquals(100L, dataKeyed.pingMs)
+        assertNull(result("e", "raw-none", ConfigTester.Verdict.DEAD).pingMs)
+        // Equal pings keep stored order.
+        val first = result("e", "raw-1", ConfigTester.Verdict.ALIVE, tcpPingMs = 50)
+        val second = result("e", "raw-2", ConfigTester.Verdict.ALIVE, tcpPingMs = 50)
+        val third = result("e", "raw-3", ConfigTester.Verdict.ALIVE, dataDelayMs = 50)
+        assertEquals(
+            listOf(first, second, third),
+            ConfigTester.sortByPing(listOf(first, second, third)),
+        )
     }
 
     @Test

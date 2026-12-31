@@ -125,6 +125,14 @@ object DnsConfig {
     private val dnsSectionActive: JsonObject by lazy {
         buildDnsSectionUncached(true, emptyList(), emptyList())
     }
+    // Domestic bypass off (item 30): the Iran scopes leave
+    // the FakeDNS/domestic DNS scopes too, so Iranian
+    // names resolve through the chain like the rest.
+    private val dnsSectionActiveNoDomestic: JsonObject by lazy {
+        buildDnsSectionUncached(
+            true, emptyList(), emptyList(), null, bypassDomestic = false,
+        )
+    }
     private val dnsSectionOff: JsonObject by lazy {
         buildDnsSectionUncached(false, emptyList(), emptyList())
     }
@@ -143,14 +151,20 @@ object DnsConfig {
         manualDomains: List<String> = emptyList(),
         privateManualDomains: List<String> = emptyList(),
         chosenDns: String? = null,
+        bypassDomestic: Boolean = true,
     ): JsonObject =
         if (manualDomains.isEmpty() && privateManualDomains.isEmpty() &&
             chosenDns.isNullOrBlank()
         ) {
-            if (routingActive) dnsSectionActive else dnsSectionOff
+            when {
+                !routingActive -> dnsSectionOff
+                bypassDomestic -> dnsSectionActive
+                else -> dnsSectionActiveNoDomestic
+            }
         } else {
             buildDnsSectionUncached(
-                routingActive, manualDomains, privateManualDomains, chosenDns,
+                routingActive, manualDomains, privateManualDomains,
+                chosenDns, bypassDomestic,
             )
         }
 
@@ -159,6 +173,7 @@ object DnsConfig {
         manualDomains: List<String>,
         privateManualDomains: List<String>,
         chosenDns: String? = null,
+        bypassDomestic: Boolean = true,
     ): JsonObject = buildJsonObject {
         // Private names stay out of the FakeDNS and domestic
         // scopes and ride the localhost scope below.
@@ -168,7 +183,7 @@ object DnsConfig {
         // scope. Scopes bounded at the manual cap, preset
         // scopes included in the count.
         val presetDomains = if (routingActive) {
-            RoutingRules.directDomains()
+            RoutingRules.directDomains(bypassDomestic)
                 .filter { !ManualRouting.isPrivateDomainScope(it) }
         } else {
             emptyList()

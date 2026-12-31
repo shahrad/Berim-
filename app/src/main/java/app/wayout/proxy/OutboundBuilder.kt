@@ -13,8 +13,11 @@ import kotlinx.serialization.json.put
 
 /**
  * Turns a parsed share link into the Xray outbound for it, chained through the Aether
- * entry: the outbound carries sockopt.dialerProxy pointing at the local Aether SOCKS
- * outbound, so the config's server is only ever reached inside the MASQUE tunnel.
+ * entry by default: the outbound carries sockopt.dialerProxy pointing at the local
+ * Aether SOCKS outbound, so the config's server is only ever reached inside the
+ * MASQUE tunnel. A null aetherTag is the one deliberate exception, the direct
+ * config test while disconnected (see the caller contract below): no dialerProxy
+ * is stamped and the core dials the config's server on the device's own network.
  *
  * The settings shape is the forked core's flat single-endpoint format (address and
  * port at the top level), not upstream's vnext/servers arrays: the fork's config
@@ -55,14 +58,21 @@ import kotlinx.serialization.json.put
  * link for credentials and parameters but takes protocol,
  * server and port from the candidate, so a hand-forged or
  * edited candidate can build an outbound that matches neither.
- * The caller also owns the tags: [buildOutboundChecked] always
- * stamps streamSettings.sockopt.dialerProxy with aetherTag,
- * replacing any sockopt the protocol road produced and adding
- * streamSettings when a plain shadowsocks link had none, but
- * it cannot prove an outbound with that tag exists in the
+ * The caller also owns the tags: with a non-null aetherTag,
+ * [buildOutboundChecked] stamps streamSettings.sockopt.dialerProxy
+ * with it, replacing any sockopt the protocol road produced and
+ * adding streamSettings when a plain shadowsocks link had none,
+ * but it cannot prove an outbound with that tag exists in the
  * caller's config or that the tag is unique. The chain holds
- * only when the caller defines that Aether outbound; an exit
- * server must never be dialed direct from Iran, where the
+ * only when the caller defines that Aether outbound. A null
+ * aetherTag stamps no sockopt at all (and adds no streamSettings
+ * to a plain shadowsocks link): the outbound dials its server
+ * direct, so the server and the local network see the device's
+ * own connection. That road exists only for the explicit config
+ * test while disconnected, where the user asks whether their
+ * own config works on the plain network; serving and candidate
+ * selection must never pass null, an exit server must never be
+ * dialed direct from Iran on the connection road, where the
  * direct road is filtered and exposes the attempt.
  *
  * Credential rule: the built outbound, Parts and every
@@ -118,16 +128,18 @@ object OutboundBuilder {
     }
 
     /** The outbound alone; null on rejection, with the reason
-     *  dropped. Prefer the checked road when the reason matters. */
+     *  dropped. Prefer the checked road when the reason matters.
+     *  A null [aetherTag] builds the direct, unchained outbound;
+     *  see the caller contract in the class doc. */
     fun buildOutbound(
         candidate: ProxyCandidate,
-        aetherTag: String = "proxy-proxy-1",
+        aetherTag: String? = "proxy-proxy-1",
         tag: String = "proxy",
     ): JsonObject? = buildOutboundChecked(candidate, aetherTag, tag).outbound
 
     fun buildOutboundChecked(
         candidate: ProxyCandidate,
-        aetherTag: String = "proxy-proxy-1",
+        aetherTag: String? = "proxy-proxy-1",
         tag: String = "proxy",
         includeMux: Boolean = true,
     ): Result {
@@ -154,7 +166,10 @@ object OutboundBuilder {
                             // streamSettings.sockopt, never at the outbound's
                             // top level. A top-level sockopt is an unknown field
                             // the core ignores, so the config server would be
-                            // dialed directly, outside the Aether tunnel.
+                            // dialed directly, outside the Aether tunnel. A null
+                            // aetherTag is the direct config-test road: any
+                            // sockopt the protocol road produced is still
+                            // stripped, and none is stamped back.
                             "settings" -> put("settings", reorder(value as JsonObject, SETTINGS_ORDER))
                             "streamSettings" -> put(
                                 "streamSettings",
@@ -169,7 +184,9 @@ object OutboundBuilder {
                                             put(streamKey, streamValue)
                                         }
                                     }
-                                    put("sockopt", buildJsonObject { put("dialerProxy", aetherTag) })
+                                    if (aetherTag != null) {
+                                        put("sockopt", buildJsonObject { put("dialerProxy", aetherTag) })
+                                    }
                                 },
                             )
                             else -> put(key, value)
@@ -180,7 +197,7 @@ object OutboundBuilder {
                     if (includeMux) {
                         put("mux", buildJsonObject { put("enabled", false); put("concurrency", -1) })
                     }
-                    if ("streamSettings" !in outbound) {
+                    if ("streamSettings" !in outbound && aetherTag != null) {
                         put(
                             "streamSettings",
                             buildJsonObject {
@@ -753,7 +770,8 @@ object OutboundBuilder {
      * untrusted JSON passed through to the core except the
      * forbidden routing keys, which reject at any depth.
      * This road never writes sockopt; the checked build stamps
-     * the dialerProxy chain over whatever stands here.
+     * the dialerProxy chain over whatever stands here, or, for
+     * the direct config test, strips it and stamps none.
      */
     private fun streamSettings(
         candidate: ProxyCandidate,

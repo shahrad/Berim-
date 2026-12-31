@@ -57,7 +57,7 @@ fun writeIfChanged(target: File, bytes: ByteArray) {
 // Berim fork: base 20, so arm64-v8a ships versionCode 21
 // and armeabi-v7a 22, above 0.3.0-berim (11/12) so this
 // build installs over it.
-val baseVersionCode = 40
+val baseVersionCode = 50
 
 android {
     namespace = "app.wayout"
@@ -68,7 +68,7 @@ android {
         // it is only the code/R namespace, and renaming it
         // would churn every file for no user-visible gain.
         applicationId = "ir.azadnet.app"
-        // Android 10 floor (API 29), as in 0.3.2: the bundled
+        // Android 10 floor (API 29), as in 0.3.2/0.3.3: the bundled
         // cores are the pinned upstream release artifacts
         // built for API 29, fetched by scripts/fetch-cores.sh.
         // Android 8 support was set aside for now on
@@ -79,7 +79,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = baseVersionCode
-        versionName = "0.3.3-berim"
+        versionName = "0.3.4-berim"
         // Log header truth: exact build and core versions,
         // read from the one pins file and the CI commit, so
         // an exported log names its build without guessing.
