@@ -238,16 +238,17 @@ class ConnectionsUiTest {
         assertTrue(main.contains("HapticFeedbackConstants.LONG_PRESS"))
         assertFalse(main.contains("wrapper.performHapticFeedback("))
         assertEquals(5, main.split("setOnClickListener {").size - 1)
-        // Exactly 81 haptic click sites stand: 72 upstream,
+        // Exactly 84 haptic click sites stand: 72 upstream,
         // plus the Berim tools header button, its action
         // button and copy rows, the copy/share log row, the
         // footer channel link, the About channel row, the
         // IP-health more-information link and the config
-        // test run/delete buttons and the smart-add header
-        // button (item 24).
+        // test run/delete buttons, the smart-add header
+        // button (item 24), and the config Edit row button
+        // with its edit-sheet pill helper (item 36).
         // Exact, so a button losing its haptic or a new
         // silent button fails here.
-        assertEquals(82, main.split("setHapticClickListener {").size - 1)
+        assertEquals(84, main.split("setHapticClickListener {").size - 1)
         // Helper definition, click road, two switch roads
         // and the sheet handle tap road.
         assertEquals(5, main.split("playMainHaptic()").size - 1)

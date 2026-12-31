@@ -1237,6 +1237,13 @@ public class NoDonationAnnouncementTests
 
 public sealed class AnnouncementStoreTests : IDisposable
 {
+    // The bundled Android Coffee seed stands at the end of
+    // every merged queue, gated on five successful
+    // connections, so it is the newest eligible entry
+    // whenever the count reaches its gate.
+    private const string SeedId =
+        "2026-12-29-android-coffee-telegram";
+
     private static readonly DateTimeOffset Now =
         new(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
 
@@ -1266,9 +1273,11 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.False(store.WelcomeSeen);
         Assert.Null(store.NextCheckAt);
         Assert.Empty(store.DismissedIds);
-        // Berim bundles no announcement: a fresh store has an
-        // empty queue.
-        Assert.Empty(store.CachedEntries);
+        // A fresh store carries only the bundled Android
+        // Coffee seed, still gated below five connections.
+        Assert.Equal(
+            new[] { SeedId },
+            store.CachedEntries.Select(e => e.Id));
         Assert.Null(store.NextEligible("en", "1.0", Now));
     }
 
@@ -1472,6 +1481,12 @@ public sealed class AnnouncementStoreTests : IDisposable
             Assert.Null(store.NextEligible("en", "1.0", Now));
         }
         Assert.Equal(5, store.RecordSuccessfulConnection());
+        // The bundled seed shares the gate and stands after
+        // the cached entry, so it drains first; the cached
+        // invite surfaces once the seed is dismissed.
+        Assert.Equal(SeedId,
+            store.NextEligible("en", "1.0", Now)?.Id);
+        Assert.True(store.Dismiss(SeedId));
         Assert.Equal("invite",
             store.NextEligible("en", "1.0", Now)?.Id);
     }
@@ -1495,8 +1510,11 @@ public sealed class AnnouncementStoreTests : IDisposable
             await store.FetchIfDueAsync(fetch, Now));
         var reopened = Open();
         // Berim filters donation announcements out of the
-        // queue, fetched or cached: nothing stands.
-        Assert.Empty(reopened.CachedEntries);
+        // queue, fetched or cached: only the bundled seed
+        // stands, still gated at zero connections.
+        Assert.Equal(
+            new[] { SeedId },
+            reopened.CachedEntries.Select(e => e.Id));
         Assert.Null(reopened.NextEligible("en", "1.0", Now));
     }
 
@@ -1505,7 +1523,9 @@ public sealed class AnnouncementStoreTests : IDisposable
     {
         // The launch road: a persisted queue is offered before
         // connecting, gated on the previous sessions' count.
-        // No bundled donation entry joins it in Berim.
+        // The upstream telegram invite is filtered out of a
+        // persisted queue; the bundled Android Coffee seed
+        // stands in its place, gated on five connections.
         var telegram = "\"cached_announcements\":[{" +
             "\"id\":\"2026-12-18-telegram-channel-invite\"," +
             "\"body_en\":\"join\"," +
@@ -1513,16 +1533,18 @@ public sealed class AnnouncementStoreTests : IDisposable
         Seed("{\"successful_connections\":10," + telegram + "}");
         var store = Open();
         Assert.Equal(
-            "2026-12-18-telegram-channel-invite",
+            SeedId,
             store.NextEligible("en", "1.0", Now)?.Id);
         Assert.Equal(
-            new[] { "2026-12-18-telegram-channel-invite" },
+            new[] { SeedId },
             store.CachedEntries.Select(e => e.Id));
         Seed("{\"successful_connections\":25}");
-        Assert.Null(Open().NextEligible("fa", "1.0", Now));
+        Assert.Equal(
+            SeedId,
+            Open().NextEligible("fa", "1.0", Now)?.Id);
         Seed("{\"successful_connections\":9," + telegram + "}");
         Assert.Equal(
-            "2026-12-18-telegram-channel-invite",
+            SeedId,
             Open().NextEligible("en", "1.0", Now)?.Id);
         Seed("{\"successful_connections\":4," + telegram + "}");
         Assert.Null(Open().NextEligible("en", "1.0", Now));
@@ -1547,11 +1569,14 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(17, store.SuccessfulConnections);
         Assert.True(store.WelcomeSeen);
         Assert.Equal(new[] { "old-note" }, store.DismissedIds);
+        // The persisted upstream invite is filtered out; the
+        // bundled seed is what the migrated store offers.
         Assert.Equal(
-            "2026-12-18-telegram-channel-invite",
+            SeedId,
             store.NextEligible("en", "1.0", Now)?.Id);
         Assert.True(store.Dismiss(
             "2026-12-18-telegram-channel-invite"));
+        Assert.True(store.Dismiss(SeedId));
         var reopened = Open();
         Assert.Equal(17, reopened.SuccessfulConnections);
         Assert.True(reopened.WelcomeSeen);
@@ -1560,6 +1585,7 @@ public sealed class AnnouncementStoreTests : IDisposable
             {
                 "old-note",
                 "2026-12-18-telegram-channel-invite",
+                SeedId,
             },
             reopened.DismissedIds);
         Assert.Null(reopened.NextEligible("en", "1.0", Now));
@@ -1589,8 +1615,15 @@ public sealed class AnnouncementStoreTests : IDisposable
             "\"body_en\":\"after it\"}]}");
         var store = Open();
         Assert.Equal(
-            new[] { "newer" },
+            new[] { "newer", SeedId },
             store.CachedEntries.Select(e => e.Id));
+        // The seed stands after the kept entry and drains
+        // first at ten connections; dismissing it surfaces
+        // the entry that stood behind the donation ask.
+        Assert.Equal(
+            SeedId,
+            store.NextEligible("en", "1.0", Now)?.Id);
+        Assert.True(store.Dismiss(SeedId));
         Assert.Equal(
             "after it",
             store.NextEligible("en", "1.0", Now)?.BodyEn);
@@ -1613,8 +1646,13 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        Assert.Empty(store.CachedEntries);
-        Assert.Null(store.NextEligible("en", "1.0", Now));
+        // Only the bundled seed stands, eligible at ten.
+        Assert.Equal(
+            new[] { SeedId },
+            store.CachedEntries.Select(e => e.Id));
+        Assert.Equal(
+            SeedId,
+            store.NextEligible("en", "1.0", Now)?.Id);
         Assert.Equal(10, Open().SuccessfulConnections);
     }
 
@@ -1633,17 +1671,23 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        Assert.Empty(store.CachedEntries);
-        Assert.Null(store.NextEligible("en", "1.0", Now));
-        Assert.Null(Open().NextEligible("en", "1.0", Now));
+        Assert.Equal(
+            new[] { SeedId },
+            store.CachedEntries.Select(e => e.Id));
+        Assert.Equal(
+            SeedId,
+            store.NextEligible("en", "1.0", Now)?.Id);
+        Assert.Equal(
+            SeedId,
+            Open().NextEligible("en", "1.0", Now)?.Id);
     }
 
 
     [Fact]
-    public async Task FetchWithoutDonationEntryStandsAlone()
+    public async Task FetchWithoutDonationEntryStandsWithSeed()
     {
-        // A fetched file stands as fetched: no bundled entry
-        // merges over it in Berim.
+        // A fetched file stands as fetched, with the bundled
+        // seed merged after it, newest first.
         Seed("{\"successful_connections\":10}");
         var store = Open();
         AnnouncementFetch fetch = _ => Task.FromResult<string?>(
@@ -1653,8 +1697,12 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
         Assert.Equal(
-            new[] { "note" },
+            new[] { "note", SeedId },
             store.CachedEntries.Select(e => e.Id));
+        Assert.Equal(
+            SeedId,
+            store.NextEligible("en", "1.0", Now)?.Id);
+        Assert.True(store.Dismiss(SeedId));
         Assert.Equal(
             "note",
             store.NextEligible("en", "1.0", Now)?.Id);
@@ -1673,10 +1721,12 @@ public sealed class AnnouncementStoreTests : IDisposable
             "{\"id\":\"bad-delay\",\"body_en\":\"x\"," +
             "\"dismiss_delay_seconds\":61}]}");
         Assert.Equal(
-            new[] { "good" },
+            new[] { "good", SeedId },
             Open().CachedEntries.Select(e => e.Id));
         Seed("{\"cached_announcements\":\"not a list\"}");
-        Assert.Empty(Open().CachedEntries);
+        Assert.Equal(
+            new[] { SeedId },
+            Open().CachedEntries.Select(e => e.Id));
     }
 
     [Fact]
@@ -1687,7 +1737,7 @@ public sealed class AnnouncementStoreTests : IDisposable
             "[{\"id\":\"queued\",\"body_en\":\"x\"}]"));
         var entries = Open().CachedEntries;
         Assert.Equal(
-            new[] { "queued" },
+            new[] { "queued", SeedId },
             entries.Select(e => e.Id));
     }
 
@@ -1734,9 +1784,11 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
+        // The seed is gated at zero connections, so the
+        // fetched entry is the one on offer.
         Assert.Equal("new", store.NextEligible("en", "1.0", Now)?.Id);
         Assert.Equal(
-            new[] { "new" },
+            new[] { "new", SeedId },
             store.CachedEntries.Select(e => e.Id));
     }
 
@@ -1749,8 +1801,11 @@ public sealed class AnnouncementStoreTests : IDisposable
         Assert.Equal(
             AnnouncementFetchResult.Fetched,
             await store.FetchIfDueAsync(fetch, Now));
-        // The broken file fetched an empty queue.
-        Assert.Empty(store.CachedEntries);
+        // The broken file fetched an empty queue; only the
+        // bundled seed stands, gated at zero connections.
+        Assert.Equal(
+            new[] { SeedId },
+            store.CachedEntries.Select(e => e.Id));
         Assert.Null(store.NextEligible("en", "1.0", Now));
         Assert.Equal(Now.AddHours(1), store.NextCheckAt);
     }
@@ -1794,7 +1849,9 @@ public sealed class AnnouncementStoreTests : IDisposable
             AnnouncementFetchResult.Refused,
             await store.FetchIfDueAsync(fetch, Now));
         Assert.Equal(Now.AddMinutes(15), store.NextCheckAt);
-        Assert.Empty(store.CachedEntries);
+        Assert.Equal(
+            new[] { SeedId },
+            store.CachedEntries.Select(e => e.Id));
     }
 
     [Fact]

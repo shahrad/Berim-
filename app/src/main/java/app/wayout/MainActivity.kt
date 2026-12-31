@@ -13608,7 +13608,19 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { marginStart = dp(DesignTokens.Space.S1) },
         )
-        sheet.addView(buttons)
+        // MATCH_PARENT like every other button row: added
+        // bare, the row wraps its content and the two
+        // weighted pills measure wider than the sheet inner
+        // width and draw over each other (the add-subscription
+        // row bug, device screenshot 2026-12-28).
+        sheet.addView(
+            buttons,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        session.show()
     }
 
     private fun showAddSubscriptionDialog(onAdded: () -> Unit) {

@@ -122,12 +122,13 @@ public class RoutingDnsSettingsTests
     [Theory]
     [InlineData("fa", "Invalid lines: ۲, ۵ and 3 more",
         "خط‌های نامعتبر: ۲, ۵ و ۳ تای دیگر")]
+    // Removed languages (zh, ru) read the English source.
     [InlineData("zh", "Invalid lines: 2, 5 and 3 more",
-        "无效行：2, 5，还有 3 行")]
+        "Invalid lines: 2, 5 and 3 more")]
     [InlineData("ru", "Invalid lines: 2, 5 and 3 more",
-        "Неверные строки: 2, 5 и ещё 3")]
+        "Invalid lines: 2, 5 and 3 more")]
     [InlineData("fa", "+4 more", "+۴ تای دیگر")]
-    [InlineData("zh", "3 valid entries", "3 条有效")]
+    [InlineData("zh", "3 valid entries", "3 valid entries")]
     public void ValidationPatternsTranslate(
         string lang, string text, string want)
     {

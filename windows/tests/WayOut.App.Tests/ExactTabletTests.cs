@@ -249,8 +249,9 @@ public class ExactTabletTests
     }
 
     // Android dynamic patterns exact: Persian digits only
-    // where Android uses faNum, Chinese counts with 个,
-    // Russian plural agreement on every count.
+    // where Android uses faNum. Berim ships Persian and
+    // English only, so a removed language (zh, ru) reads
+    // the English source text unchanged.
     [Theory]
     [InlineData("3 selected", "fa", "۳ برنامه انتخاب شده")]
     [InlineData("12 configs in list", "fa", "۱۲ کانفیگ در فهرست")]
@@ -258,28 +259,10 @@ public class ExactTabletTests
     [InlineData("Show more apps (7 more)", "fa",
         "نمایش برنامه‌های بیشتر (7 تای دیگر)")]
     [InlineData("3 flagged", "fa", "3 مورد علامت خورده")]
-    [InlineData("3 selected", "zh", "已选 3 个应用")]
-    [InlineData("1 config", "zh", "1 个配置")]
-    [InlineData("Show more apps (7 more)", "zh",
-        "显示更多应用（还有 7 个）")]
-    [InlineData("1 selected", "ru", "Выбрано: 1 приложение")]
-    [InlineData("3 selected", "ru", "Выбрано: 3 приложения")]
-    [InlineData("12 selected", "ru", "Выбрано: 12 приложений")]
-    [InlineData("21 configs", "ru", "21 конфиг")]
-    [InlineData("22 configs", "ru", "22 конфига")]
-    [InlineData("25 configs", "ru", "25 конфигов")]
-    [InlineData("111 configs in list", "ru",
-        "В списке 111 конфигов")]
-    [InlineData("1 flagged", "ru", "1 отметка")]
-    [InlineData("4 flagged", "ru", "4 отметки")]
-    [InlineData("Show more apps (7 more)", "ru",
-        "Показать ещё приложения (осталось 7)")]
-    [InlineData("Only the first 3 links were added", "ru",
-        "Добавлены только первые 3 ссылки")]
-    [InlineData("Subscription added: mine (3 configs)", "ru",
-        "Подписка «mine» добавлена (3 конфига)")]
-    [InlineData("Fraud score 42", "ru",
-        "Оценка мошенничества: 42")]
+    [InlineData("3 selected", "en", "3 selected")]
+    [InlineData("3 selected", "zh", "3 selected")]
+    [InlineData("21 configs", "ru", "21 configs")]
+    [InlineData("Fraud score 42", "ru", "Fraud score 42")]
     public void DynamicL10nMatchesAndroidPatterns(
         string text, string lang, string want) =>
         Assert.Equal(want, L10n.Translate(text, lang));
@@ -287,26 +270,27 @@ public class ExactTabletTests
     // Windows section title rides the same table road as
     // every other section, never hardcoded English; the
     // split picker Back row and the share QR making note
-    // carry their Android words in all four languages.
+    // carry their Android words in Persian, and a removed
+    // language (zh, ru) reads the English source.
     [Theory]
     [InlineData("Windows", "fa", "ویندوز")]
     [InlineData("Windows", "zh", "Windows")]
     [InlineData("Windows", "ru", "Windows")]
     [InlineData("Back to settings", "fa", "برگشت به تنظیمات")]
-    [InlineData("Back to settings", "zh", "返回设置")]
-    [InlineData("Back to settings", "ru", "Назад к настройкам")]
+    [InlineData("Back to settings", "zh", "Back to settings")]
+    [InlineData("Back to settings", "ru", "Back to settings")]
     [InlineData("Making QR code", "fa", "در حال ساختن کد QR")]
-    [InlineData("Making QR code", "zh", "正在生成 QR 码")]
-    [InlineData("Making QR code", "ru", "Создание QR-кода")]
+    [InlineData("Making QR code", "zh", "Making QR code")]
+    [InlineData("Making QR code", "ru", "Making QR code")]
     public void WindowsTitleBackRowAndQrNoteAreLocalized(
         string text, string lang, string want) =>
         Assert.Equal(want, L10n.Translate(text, lang));
 
-    // Android SUPPORTED order is the picker order:
-    // Persian, English, Simplified Chinese, Russian.
+    // Berim SUPPORTED order is the picker order:
+    // Persian, English only.
     [Fact]
     public void SupportedOrderMatchesAndroidPicker() =>
         Assert.Equal(
-            new[] { "fa", "en", "zh", "ru" }, L10n.Supported);
+            new[] { "fa", "en" }, L10n.Supported);
 
 }

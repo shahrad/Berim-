@@ -222,7 +222,10 @@ class AdaptivePolicyTest {
         )
         val main = candidates.first { it.exists() }.readText()
         assertTrue(main.contains("neonShadow(5, wordColor, 140, 65)"))
-        assertTrue(main.contains("floatArrayOf(0f, 0.55f, 1f)"))
+        // Item 37: the key glow is an oval wash whose outer
+        // stop is fully transparent well inside the bounds,
+        // so no square frame stands around the circular key.
+        assertTrue(main.contains("floatArrayOf(0f, 0.45f, 0.85f)"))
         assertFalse(main.contains("setGradientPositions"))
         assertTrue(main.contains("AdaptivePolicy.Ambient.STATIC"))
         assertFalse(main.contains("AdaptivePolicy.Ambient.FULL"))
