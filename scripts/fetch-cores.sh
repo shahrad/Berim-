@@ -95,6 +95,13 @@ fi
 work="$(mktemp -d)"
 seed_tmp=""
 trap 'rm -rf "$work"; [ -z "$seed_tmp" ] || rm -f "$seed_tmp"' EXIT
+# The GitHub-hosted runner is small (4 cores, 16 GB RAM,
+# 14 GB disk for a public repo) and this script builds two
+# fat-LTO Rust ABIs after a gomobile build in one job. On
+# failure, print the disk and memory state so the log shows
+# whether the runner ran out of either.
+trap 'echo "fetch-cores: failed; disk and memory state:" >&2; df -h . "$work" >&2 || true; free -m >&2 || true' ERR
+df -h . "$work" || true
 
 mkdir -p app/libs app/src/main/jniLibs/arm64-v8a app/src/main/jniLibs/armeabi-v7a \
   app/src/main/assets
@@ -223,6 +230,15 @@ unzip -p "$work/libv2ray.aar" jni/armeabi-v7a/libgojni.so > "$work/gojni/armeabi
 scripts/verify-apk.sh --native-api \
   "$work/gojni/arm64-v8a/libgojni.so" "$work/gojni/armeabi-v7a/libgojni.so"
 mv -f "$work/libv2ray.aar" app/libs/libv2ray.aar
+# The gomobile build cache and module cache are gigabytes
+# the runner does not have to spare for the two Rust builds
+# below, and nothing after this section needs Go. Free
+# them, and the libxray clone and upstream AAR, before
+# Section 5 starts.
+go clean -cache -modcache || true
+rm -rf "$work/libxray" "$work/libv2ray-upstream.aar" \
+  "$work/libv2ray-upstream" "$work/gojni" "$work/gobin"
+df -h . "$work" || true
 
 # Section 5: Aether rebuilt at API 26, the upstream release
 # recipe with only the platform lowered: cargo-ndk,
@@ -239,7 +255,8 @@ fi
 # proven and invoked through `cargo ndk`, never directly.
 if ! { command -v cargo-ndk >/dev/null 2>&1 && \
        cargo ndk --version 2>/dev/null | grep -q "$CARGO_NDK_VERSION"; }; then
-  cargo install cargo-ndk --locked --version "$CARGO_NDK_VERSION" \
+  CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
+    cargo install cargo-ndk --locked --version "$CARGO_NDK_VERSION" \
     --root "$work/cargo-root"
   PATH="$work/cargo-root/bin:$PATH"
   export PATH
@@ -249,9 +266,20 @@ build_aether() {
   local abi="$1" target="$2"
   local under
   under="$(printf '%s' "$target" | tr '-' '_')"
+  echo "Aether $abi: disk and memory before build:"
+  df -h . "$work" || true
+  free -m || true
   (
     cd "$work/aether-src/aether"
+    # Two parallel rustc jobs, not one per core: the final
+    # fat-LTO codegen of this crate peaks at several GB, and
+    # four heavy crates at once can exhaust the runner's
+    # 16 GB, which kills cargo with exit 101 (the shape of
+    # the v0.3.3 release failure, whose log was not readable
+    # from outside; the df/free prints above and the ERR
+    # trap exist so a repeat names itself in the log).
     env "BORING_BSSL_RUST_CPPLIB_${under}=static:-bundle=c++" \
+      CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}" \
       cargo ndk -t "$abi" --platform "$CORE_ANDROID_API" \
       build --release --features tor
   )
@@ -269,6 +297,11 @@ build_aether() {
   fi
   cp "$bin" "app/src/main/jniLibs/$abi/libaether.so"
   chmod +x "app/src/main/jniLibs/$abi/libaether.so"
+  # The binary has landed; this ABI's intermediate target
+  # tree is over a gigabyte the next ABI (and Gradle after
+  # it) needs as free disk on the runner.
+  rm -rf "$work/aether-src/aether/target/$target"
+  df -h . "$work" || true
 }
 build_aether arm64-v8a aarch64-linux-android
 build_aether armeabi-v7a armv7-linux-androideabi
