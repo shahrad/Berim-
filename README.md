@@ -70,11 +70,11 @@ unless you want to.
 
 </div>
 
-Android 8 (API 26) and up, arm64 and armv7 phones and tablets.
+Android 10 (API 29) and up, arm64 and armv7 phones and tablets.
 Each release carries two APKs: `arm64-v8a` for almost every phone
 since 2015, and `armeabi-v7a` for older 32-bit ARM phones. If you
 are not sure, try arm64 first; it refuses to install on a phone
-that cannot run it, and then the armv7 one is yours. Android 8 is
+that cannot run it, and then the armv7 one is yours. Android 10 is
 the floor for both: the bundled cores are built for it, so an older
 Android cannot install Berim at all, armv7 or not. Older versions
 live on the

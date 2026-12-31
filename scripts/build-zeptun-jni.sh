@@ -104,9 +104,5 @@ build_abi() {
   echo "build-zeptun-jni: $out built against $core"
 }
 
-# Android 8 floor (API 26, CORE_ANDROID_API in pins.env):
-# the clang target level is what stamps the ELF Android
-# note, so the bridge is built for android26, never 29.
-# scripts/verify-apk.sh --native-api proves the note.
-build_abi arm64-v8a "aarch64-linux-android$CORE_ANDROID_API"
-build_abi armeabi-v7a "armv7a-linux-androideabi$CORE_ANDROID_API"
+build_abi arm64-v8a aarch64-linux-android29
+build_abi armeabi-v7a armv7a-linux-androideabi29

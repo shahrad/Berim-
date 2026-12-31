@@ -68,26 +68,15 @@ android {
         // it is only the code/R namespace, and renaming it
         // would churn every file for no user-visible gain.
         applicationId = "ir.azadnet.app"
-        // Android 8 floor (API 26). The Kotlin code fits it:
-        // notification channels and java.time start at 26,
-        // and every later-API call (setMetered, isAlwaysOn
-        // and isLockdownEnabled at 29, the rest above) is
-        // guarded by exact SDK level in WayOutVpnService
-        // and BatteryReliability. The bundled cores are the
-        // real floor, so they are built for 26, not taken
-        // from the upstream API 29 release artifacts:
-        // scripts/fetch-cores.sh rebuilds Aether and
-        // AndroidLibXrayLite (libgojni.so) from their pinned
-        // sources at API 26 and builds the Zeptun JNI bridge
-        // for android26, while hev already ships at API 24
-        // and the Zeptun core carries no API note and no
-        // libc dependency beyond getauxval. scripts/
-        // verify-apk.sh reads the ELF Android note of every
-        // shipped native library and fails the build if any
-        // one stands above this floor, so lowering this
-        // number alone can never claim an Android the cores
-        // cannot load on.
-        minSdk = 26
+        // Android 10 floor (API 29), as in 0.3.2: the bundled
+        // cores are the pinned upstream release artifacts
+        // built for API 29, fetched by scripts/fetch-cores.sh.
+        // Android 8 support was set aside for now on
+        // 2026-12-31 because rebuilding the cores at API 26
+        // in CI kept exhausting the hosted runner; the SDK
+        // guards added for it stay in the code, harmless at
+        // this floor, for when that work resumes.
+        minSdk = 29
         targetSdk = 35
         versionCode = baseVersionCode
         versionName = "0.3.3-berim"

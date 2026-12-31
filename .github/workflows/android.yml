@@ -44,171 +44,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # One heavy core per fresh runner. Building gomobile
-  # plus both Rust ABIs in a single job died on the
-  # hosted runner three times on 2026-12-31 (exit 101 in
-  # the fetch step), even with one cargo job, thin LTO,
-  # swap and freed disk. Each part job below runs
-  # scripts/fetch-cores.sh with BERIM_CORES_PART naming
-  # its slice and uploads exactly the file that slice
-  # lands; the build job downloads them into place and
-  # runs the 'rest' slice (pinned downloads, seed list,
-  # Zeptun JNI bridge, native API floor check).
-  cores-go:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
     steps:
       # Same hand checkout, exact github.sha, as every job.
-      - name: Checkout
-        run: |
-          git init -b main --object-format=sha256 .
-          git remote add origin https://github.com/${{ github.repository }}.git
-          git fetch --depth=1 origin "${{ github.sha }}"
-          git checkout FETCH_HEAD
-          chmod +x gradlew scripts/*.sh
-
-      - name: Read toolchain pins
-        id: pins
-        run: |
-          set -euo pipefail
-          . scripts/pins.env
-          echo "go=$GO_VERSION" >> "$GITHUB_OUTPUT"
-          echo "rust=$RUST_VERSION" >> "$GITHUB_OUTPUT"
-
-      # gomobile shells out to javac for the AAR's Java
-      # side, so this job needs the JDK too.
-      - name: Set up JDK 17
-        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.pins.outputs.go }}
-
-      # The hosted runner is small (4 cores, 16 GB RAM,
-      # about 14 GB free disk). Free the large preinstalled
-      # toolchains this job never uses and add swap. The
-      # Android SDK stays: fetch-cores.sh installs the
-      # pinned NDK into it only when absent, so deleting
-      # the preinstalled NDKs only buys a re-download.
-      - name: Free runner disk and add swap
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
-          sudo fallocate -l 10G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          df -h . || true
-          free -m || true
-
-      - name: Build AndroidLibXrayLite core (gomobile, API 26)
-        env:
-          BERIM_CORES_PART: go
-        run: |
-          set -o pipefail
-          bash scripts/fetch-cores.sh 2>&1 | tee fetch-cores-go.log
-
-      - name: Upload core build log on failure
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: berim-core-go-log
-          path: fetch-cores-go.log
-          if-no-files-found: ignore
-
-      - name: Upload libv2ray.aar
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: berim-core-go
-          path: app/libs/libv2ray.aar
-          if-no-files-found: error
-
-  cores-aether:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - abi: arm64-v8a
-            target: aarch64-linux-android
-          - abi: armeabi-v7a
-            target: armv7-linux-androideabi
-    steps:
-      - name: Checkout
-        run: |
-          git init -b main --object-format=sha256 .
-          git remote add origin https://github.com/${{ github.repository }}.git
-          git fetch --depth=1 origin "${{ github.sha }}"
-          git checkout FETCH_HEAD
-          chmod +x gradlew scripts/*.sh
-
-      - name: Read toolchain pins
-        id: pins
-        run: |
-          set -euo pipefail
-          . scripts/pins.env
-          echo "go=$GO_VERSION" >> "$GITHUB_OUTPUT"
-          echo "rust=$RUST_VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch, 2026-12-30
-        with:
-          toolchain: ${{ steps.pins.outputs.rust }}
-          targets: ${{ matrix.target }}
-
-      # The hosted runner is small (4 cores, 16 GB RAM,
-      # about 14 GB free disk). Free the large preinstalled
-      # toolchains this job never uses and add swap. The
-      # Android SDK stays: fetch-cores.sh installs the
-      # pinned NDK into it only when absent, so deleting
-      # the preinstalled NDKs only buys a re-download.
-      - name: Free runner disk and add swap
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
-          sudo fallocate -l 10G /mnt/swapfile
-          sudo chmod 600 /mnt/swapfile
-          sudo mkswap /mnt/swapfile
-          sudo swapon /mnt/swapfile
-          df -h . || true
-          free -m || true
-
-      - name: Build Aether core (${{ matrix.abi }}, API 26)
-        env:
-          BERIM_CORES_PART: aether-${{ matrix.abi }}
-        run: |
-          set -o pipefail
-          bash scripts/fetch-cores.sh 2>&1 | tee fetch-cores-aether-${{ matrix.abi }}.log
-
-      - name: Upload core build log on failure
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: berim-core-aether-${{ matrix.abi }}-log
-          path: fetch-cores-aether-${{ matrix.abi }}.log
-          if-no-files-found: ignore
-
-      - name: Upload libaether.so (${{ matrix.abi }})
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: berim-core-aether-${{ matrix.abi }}
-          path: app/src/main/jniLibs/${{ matrix.abi }}/libaether.so
-          if-no-files-found: error
-
-  build:
-    needs: [cores-go, cores-aether]
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
-    steps:
       - name: Checkout
         run: |
           git init -b main --object-format=sha256 .
@@ -235,61 +77,21 @@ jobs:
           fi
 
       # Actions are pinned by full commit SHA, verified against
-      # the official action repositories: actions/setup-java
-      # v4.9.1, actions/upload-artifact v4.6.2 and
-      # actions/download-artifact v4.3.0 on 2026-12-17;
-      # actions/setup-go v7.1.0 and dtolnay/rust-toolchain
-      # (stable branch) on 2026-12-30, when the Android 8
-      # core rebuilds joined this workflow.
+      # the official action repositories on 2026-12-17:
+      # actions/setup-java v4.9.1, actions/upload-artifact
+      # v4.6.2, actions/download-artifact v4.3.0.
       - name: Set up JDK 17
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: "17"
 
-      # The heavy cores, built by the part jobs above from
-      # the same github.sha, land exactly where
-      # fetch-cores.sh would have put them.
-      - name: Download libv2ray.aar
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: berim-core-go
-          path: app/libs
-
-      - name: Download libaether.so (arm64-v8a)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: berim-core-aether-arm64-v8a
-          path: app/src/main/jniLibs/arm64-v8a
-
-      - name: Download libaether.so (armeabi-v7a)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: berim-core-aether-armeabi-v7a
-          path: app/src/main/jniLibs/armeabi-v7a
-
-      # The remaining pinned cores and the seed list, by
-      # the same repo script a human runs from a fresh
-      # clone: Zeptun and hev downloads verified by sha256,
-      # the Zeptun JNI bridge built for android26, and the
-      # ELF Android note of every landed library proven at
-      # or below API 26 before packaging. Versions, commits,
-      # URLs and sha256 pins live in scripts/pins.env, so a
-      # core bump needs no workflow edit.
-      - name: Fetch remaining pinned engine artifacts
-        env:
-          BERIM_CORES_PART: rest
-        run: |
-          set -o pipefail
-          bash scripts/fetch-cores.sh 2>&1 | tee fetch-cores-rest.log
-
-      - name: Upload core build log on failure
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: berim-core-rest-log
-          path: fetch-cores-rest.log
-          if-no-files-found: ignore
+      # The pinned native cores, fetched by the same repo script
+      # a human runs from a fresh clone. Versions, URLs and
+      # sha256 pins live in scripts/pins.env, so a core bump
+      # needs no workflow edit.
+      - name: Fetch pinned engine artifacts
+        run: bash scripts/fetch-cores.sh
 
       # The committed Gradle wrapper builds the app, in CI and
       # locally alike. No setup-gradle step: the wrapper version
@@ -297,13 +99,6 @@ jobs:
       # gradle/wrapper/gradle-wrapper.properties.
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
-
-      # Lint at the Android 8 floor: with minSdk 26 the
-      # NewApi check fails on any unguarded call above API
-      # 26, so a future API 29 call without an SDK guard
-      # reddens CI instead of crashing on Android 8.
-      - name: Run lint
-        run: ./gradlew :app:lintDebug --no-daemon --stacktrace
 
       # Copied from HWA Converter's workflow: tagged builds are the
       # public releases, so they must be signed with the real
